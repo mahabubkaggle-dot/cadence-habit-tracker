@@ -1954,14 +1954,16 @@ app.delete('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) =
   }
 });
 
-// Serve SPA for /, /admin, /settings, /reset-password, etc. with absolute og:image URLs
-const indexHtmlTemplate = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+// Serve SPA for /, /tasks, /focus, /admin, /settings, /reset-password, etc. with absolute og:image URLs
+const indexHtmlPath = path.join(__dirname, 'index.html');
+const cachedIndexHtml = fs.readFileSync(indexHtmlPath, 'utf8');
 
 app.get('*', (req, res) => {
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
   const host = req.headers.host;
   const baseUrl = host ? `${proto}://${host}` : getAppBaseUrl(req);
-  const html = indexHtmlTemplate.replace(/__APP_BASE_URL__/g, baseUrl);
+  const template = process.env.NODE_ENV === 'production' ? cachedIndexHtml : fs.readFileSync(indexHtmlPath, 'utf8');
+  const html = template.replace(/__APP_BASE_URL__/g, baseUrl);
   res.type('html').send(html);
 });
 
