@@ -4357,6 +4357,39 @@
     reader.readAsText(file);
   });
 
+  // PWA Service Worker registration & 1-tap Install App prompt
+  const installAppMenuBtn = document.getElementById('installAppMenuBtn');
+  let deferredInstallPrompt = null;
+
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => { /* ignore */ });
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installAppMenuBtn) installAppMenuBtn.classList.remove('hidden');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (installAppMenuBtn) installAppMenuBtn.classList.add('hidden');
+    showToast('Cadence installed on your device!');
+  });
+
+  if (installAppMenuBtn) {
+    installAppMenuBtn.addEventListener('click', async () => {
+      closeProfileDropdown();
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice.catch(() => null);
+      deferredInstallPrompt = null;
+      installAppMenuBtn.classList.add('hidden');
+    });
+  }
+
   // Initial setup: keep #appView hidden until hydrateFromApi verifies authentication
   buildIconPicker();
   applyTheme();

@@ -116,11 +116,19 @@ const PUBLIC_FILES = new Set([
   '/promo.html',
   '/promo-engine.js',
   '/favicon.svg',
+  '/manifest.webmanifest',
+  '/sw.js',
 ]);
 
 app.use('/assets', express.static(path.join(__dirname, 'assets'), { dotfiles: 'ignore' }));
 
 app.get(Array.from(PUBLIC_FILES), (req, res) => {
+  if (req.path === '/sw.js') {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Service-Worker-Allowed', '/');
+  } else if (req.path === '/manifest.webmanifest') {
+    res.type('application/manifest+json');
+  }
   res.sendFile(path.join(__dirname, req.path.slice(1)));
 });
 
