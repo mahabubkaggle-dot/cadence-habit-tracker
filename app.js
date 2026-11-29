@@ -371,6 +371,7 @@
   const sunIcon = document.getElementById('sunIcon');
   const moonIcon = document.getElementById('moonIcon');
   const addHabitBtn = document.getElementById('addHabitBtn');
+  const mobileAddHabitFab = document.getElementById('mobileAddHabitFab');
   const shareProgressBtn = document.getElementById('shareProgressBtn');
   const emptyAddHabitBtn = document.getElementById('emptyAddHabitBtn');
 
@@ -903,6 +904,7 @@
     dateNavGroup.classList.toggle('hidden', !isHabitsView);
     shareProgressBtn.classList.toggle('hidden', !isHabitsView);
     addHabitBtn.classList.toggle('hidden', !isHabitsView);
+    if (mobileAddHabitFab) mobileAddHabitFab.classList.toggle('hidden', !isHabitsView);
 
     if (updateUrl && window.location.protocol !== 'file:') {
       const targetPath = isSettingsView
@@ -1714,6 +1716,14 @@
 
       habitList.appendChild(item);
     }
+
+    // Subtle inline quick-add ghost row at the bottom of the habit list
+    const inlineAddBtn = document.createElement('button');
+    inlineAddBtn.type = 'button';
+    inlineAddBtn.className = 'inline-add-habit-row';
+    inlineAddBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Add another habit</span>`;
+    inlineAddBtn.addEventListener('click', () => openHabitModal(null));
+    habitList.appendChild(inlineAddBtn);
   }
 
   function renderJournal() {
@@ -2034,6 +2044,7 @@
   });
 
   addHabitBtn.addEventListener('click', () => openHabitModal(null));
+  if (mobileAddHabitFab) mobileAddHabitFab.addEventListener('click', () => openHabitModal(null));
   emptyAddHabitBtn.addEventListener('click', () => openHabitModal(null));
   closeModalBtn.addEventListener('click', closeHabitModal);
   cancelModalBtn.addEventListener('click', closeHabitModal);

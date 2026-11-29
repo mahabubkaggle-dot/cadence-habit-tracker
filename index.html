@@ -293,11 +293,6 @@
           <span>Share</span>
         </button>
 
-        <button id="addHabitBtn" class="btn btn-primary">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          <span>New Habit</span>
-        </button>
-
         <div id="userMenuGroup" class="profile-menu-wrap hidden">
           <button id="profileMenuBtn" type="button" class="profile-trigger" aria-haspopup="menu" aria-expanded="false">
             <span id="userAvatarInitials" class="avatar-circle" aria-hidden="true">U</span>
@@ -385,14 +380,19 @@
     <main class="workspace-grid">
       <!-- Left Column: Daily Habits Checklist & Per-Habit Notes -->
       <section class="card habits-panel" aria-label="Daily habits">
-        <div class="panel-header">
+        <div class="panel-header habits-panel-header">
           <div>
             <h2 class="panel-title">Daily Habits</h2>
             <p class="panel-subtitle">Check off habits and jot down quick progress notes.</p>
           </div>
-          <div class="filter-pills" id="categoryFilterBar" role="tablist" aria-label="Filter by category">
-            <!-- Populated dynamically -->
-          </div>
+          <button id="addHabitBtn" type="button" class="btn btn-primary btn-sm panel-add-habit-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>New Habit</span>
+          </button>
+        </div>
+
+        <div class="filter-pills habits-filter-row" id="categoryFilterBar" role="tablist" aria-label="Filter by category">
+          <!-- Populated dynamically -->
         </div>
 
         <div id="habitList" class="habit-list">
@@ -465,6 +465,11 @@
         </div>
       </section>
     </main>
+
+    <!-- Mobile Thumb-Zone Floating Action Button -->
+    <button id="mobileAddHabitFab" type="button" class="mobile-fab" aria-label="Add new habit" title="New Habit">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    </button>
     </div>
 
     <!-- Admin Dashboard View (Admin Role Only) -->
