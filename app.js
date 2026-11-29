@@ -981,13 +981,18 @@
     } else {
       appBrandSub.textContent = tr('brandSub');
       settingsBackLabel.textContent = tr('backToMyHabits');
+      const p = window.location.pathname;
       if (wantsSettings) {
-        if (window.location.protocol !== 'file:' && window.location.pathname !== '/settings') {
+        if (window.location.protocol !== 'file:' && p !== '/settings') {
           window.history.replaceState({}, '', '/settings');
         }
         setActiveView('settings', false);
+      } else if (p === '/tasks') {
+        setActiveView('tasks', false);
+      } else if (p === '/focus') {
+        setActiveView('focus', false);
       } else {
-        if (window.location.protocol !== 'file:' && window.location.pathname !== '/') {
+        if (window.location.protocol !== 'file:' && p !== '/') {
           window.history.replaceState({}, '', '/');
         }
         setActiveView('habits', false);
@@ -995,21 +1000,43 @@
     }
   }
 
+  const workspaceTabs = document.getElementById('workspaceTabs');
+  const tasksWorkspace = document.getElementById('tasksWorkspace');
+  const focusWorkspace = document.getElementById('focusWorkspace');
+
   function setActiveView(view, updateUrl = true) {
     const isAdmin = isAdminRole(currentUser?.role);
     if (view === 'settings') {
       activeView = 'settings';
     } else if (view === 'admin' && isAdmin) {
       activeView = 'admin';
+    } else if (view === 'tasks' && !isAdmin) {
+      activeView = 'tasks';
+    } else if (view === 'focus' && !isAdmin) {
+      activeView = 'focus';
     } else {
       activeView = 'habits';
     }
 
     const isHabitsView = activeView === 'habits';
+    const isTasksView = activeView === 'tasks';
+    const isFocusView = activeView === 'focus';
     const isAdminView = activeView === 'admin';
     const isSettingsView = activeView === 'settings';
+    const isUserWorkspace = isHabitsView || isTasksView || isFocusView;
+
+    if (workspaceTabs) {
+      workspaceTabs.classList.toggle('hidden', !isUserWorkspace);
+      workspaceTabs.querySelectorAll('.workspace-tab').forEach((btn) => {
+        const active = btn.dataset.workspace === activeView;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+    }
 
     habitWorkspace.classList.toggle('hidden', !isHabitsView);
+    if (tasksWorkspace) tasksWorkspace.classList.toggle('hidden', !isTasksView);
+    if (focusWorkspace) focusWorkspace.classList.toggle('hidden', !isFocusView);
     adminDashboard.classList.toggle('hidden', !isAdminView);
     settingsPage.classList.toggle('hidden', !isSettingsView);
     dateNavGroup.classList.toggle('hidden', !isHabitsView);
@@ -1020,7 +1047,13 @@
     if (updateUrl && window.location.protocol !== 'file:') {
       const targetPath = isSettingsView
         ? isAdmin ? '/admin/settings' : '/settings'
-        : isAdminView ? '/admin' : '/';
+        : isAdminView
+          ? '/admin'
+          : isTasksView
+            ? '/tasks'
+            : isFocusView
+              ? '/focus'
+              : '/';
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
@@ -1032,6 +1065,10 @@
     } else if (isSettingsView) {
       updateProfileUi();
       setSettingsTab(settingsTab);
+    } else if (isTasksView && typeof renderTasksView === 'function') {
+      renderTasksView();
+    } else if (isFocusView && typeof renderFocusView === 'function') {
+      renderFocusView();
     }
   }
 
@@ -1150,6 +1187,15 @@
         return;
       }
 
+      if (eventType === 'tasks') {
+        await loadTasksFromApi();
+        return;
+      }
+      if (eventType === 'focus') {
+        await loadFocusSessionsFromApi();
+        return;
+      }
+
       const activeEl = document.activeElement;
       const editingJournal = activeEl === dailyJournalInput;
       const journalDraft = editingJournal ? dailyJournalInput.value : null;
@@ -1240,6 +1286,7 @@
     saveState();
     storageStatusText.textContent = 'Synced in real time with PostgreSQL.';
     renderAll();
+    Promise.all([loadTasksFromApi(), loadFocusSessionsFromApi()]).catch(() => {});
     connectRealtimeSync();
   }
 
@@ -4615,6 +4662,637 @@
     });
   }
 
+  // ============================================================
+  // Workspace Navigation (Habits · Tasks · Focus)
+  // ============================================================
+  if (workspaceTabs) {
+    workspaceTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.workspace-tab');
+      if (!btn || !btn.dataset.workspace) return;
+      setActiveView(btn.dataset.workspace, true);
+    });
+  }
+
+  window.addEventListener('popstate', () => {
+    if (!currentUser || isAdminRole(currentUser.role)) return;
+    const p = window.location.pathname;
+    if (p === '/tasks') setActiveView('tasks', false);
+    else if (p === '/focus') setActiveView('focus', false);
+    else if (p === '/settings') setActiveView('settings', false);
+    else setActiveView('habits', false);
+  });
+
+  // ============================================================
+  // Tasks Manager (/tasks)
+  // ============================================================
+  const TASKS_STORAGE_KEY = 'cadence_tasks_v1';
+  const tasksOpenBadge = document.getElementById('tasksOpenBadge');
+  const tasksOpenCount = document.getElementById('tasksOpenCount');
+  const tasksDueTodayCount = document.getElementById('tasksDueTodayCount');
+  const tasksCompletedCount = document.getElementById('tasksCompletedCount');
+  const taskQuickAddForm = document.getElementById('taskQuickAddForm');
+  const taskTitleInput = document.getElementById('taskTitleInput');
+  const taskPriorityInput = document.getElementById('taskPriorityInput');
+  const taskDueDateInput = document.getElementById('taskDueDateInput');
+  const taskFilterBar = document.getElementById('taskFilterBar');
+  const tasksListEl = document.getElementById('tasksList');
+  const emptyTasksState = document.getElementById('emptyTasksState');
+
+  let tasksData = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  })();
+  let taskFilter = 'all';
+
+  function saveTasksLocal() {
+    try {
+      localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasksData));
+    } catch { /* ignore */ }
+  }
+
+  async function loadTasksFromApi() {
+    if (!useApi) {
+      renderTasksView();
+      return;
+    }
+    try {
+      const data = await apiRequest('/api/tasks');
+      tasksData = Array.isArray(data.tasks) ? data.tasks : [];
+      saveTasksLocal();
+      renderTasksView();
+      populateFocusLinkOptions();
+    } catch { /* ignore */ }
+  }
+
+  function formatTaskPriority(priority) {
+    if (priority === 'high') return tr('priorityHigh');
+    if (priority === 'low') return tr('priorityLow');
+    return tr('priorityMedium');
+  }
+
+  function renderTasksView() {
+    if (!tasksListEl) return;
+    const todayKey = toDateKey(new Date());
+    const openTasks = tasksData.filter((t) => !t.completed);
+    const completedTasks = tasksData.filter((t) => t.completed);
+    const dueTodayTasks = openTasks.filter((t) => t.dueDate === todayKey);
+
+    if (tasksOpenBadge) {
+      tasksOpenBadge.textContent = trNum(openTasks.length);
+      tasksOpenBadge.classList.toggle('hidden', openTasks.length === 0);
+    }
+    if (tasksOpenCount) tasksOpenCount.textContent = trNum(openTasks.length);
+    if (tasksDueTodayCount) tasksDueTodayCount.textContent = trNum(dueTodayTasks.length);
+    if (tasksCompletedCount) tasksCompletedCount.textContent = trNum(completedTasks.length);
+
+    let visible = tasksData;
+    if (taskFilter === 'today') {
+      visible = tasksData.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayKey);
+    } else if (taskFilter === 'upcoming') {
+      visible = tasksData.filter((t) => !t.completed && (!t.dueDate || t.dueDate > todayKey));
+    } else if (taskFilter === 'completed') {
+      visible = completedTasks;
+    }
+
+    tasksListEl.innerHTML = '';
+    if (visible.length === 0) {
+      emptyTasksState?.classList.remove('hidden');
+      return;
+    }
+    emptyTasksState?.classList.add('hidden');
+
+    for (const task of visible) {
+      const row = document.createElement('article');
+      row.className = `task-item${task.completed ? ' completed' : ''}`;
+
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'task-check-btn';
+      checkBtn.setAttribute('aria-label', `Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`);
+      checkBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+      checkBtn.addEventListener('click', () => {
+        task.completed = !task.completed;
+        saveTasksLocal();
+        renderTasksView();
+        populateFocusLinkOptions();
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { completed: task.completed }));
+      });
+
+      const main = document.createElement('div');
+      main.className = 'task-main';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'task-title';
+      titleEl.textContent = task.title;
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+
+      const prioEl = document.createElement('span');
+      prioEl.className = `priority-pill ${task.priority || 'medium'}`;
+      prioEl.textContent = formatTaskPriority(task.priority);
+      meta.appendChild(prioEl);
+
+      if (task.dueDate) {
+        const dueEl = document.createElement('span');
+        const isOverdue = !task.completed && task.dueDate < todayKey;
+        const isToday = task.dueDate === todayKey;
+        dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : ''}`;
+        dueEl.textContent = isOverdue ? `${tr('overdue')} · ${formatDateLabel(task.dueDate)}` : formatDateLabel(task.dueDate);
+        meta.appendChild(dueEl);
+      }
+
+      main.append(titleEl, meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      if (!task.completed) {
+        const focusBtn = document.createElement('button');
+        focusBtn.type = 'button';
+        focusBtn.className = 'task-focus-btn';
+        focusBtn.title = tr('focusOnTask');
+        focusBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>${tr('focusOnTask')}</span>`;
+        focusBtn.addEventListener('click', () => {
+          launchFocusForTarget('task', task.id, task.title);
+        });
+        actions.appendChild(focusBtn);
+      }
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon-btn';
+      delBtn.title = tr('remove');
+      delBtn.setAttribute('aria-label', `Delete ${task.title}`);
+      delBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+      delBtn.addEventListener('click', () => {
+        tasksData = tasksData.filter((t) => t.id !== task.id);
+        saveTasksLocal();
+        renderTasksView();
+        populateFocusLinkOptions();
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'DELETE'));
+      });
+      actions.appendChild(delBtn);
+
+      row.append(checkBtn, main, actions);
+      tasksListEl.appendChild(row);
+    }
+  }
+
+  if (taskFilterBar) {
+    taskFilterBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-task-filter]');
+      if (!btn) return;
+      taskFilter = btn.dataset.taskFilter;
+      taskFilterBar.querySelectorAll('[data-task-filter]').forEach((b) => {
+        const active = b.dataset.taskFilter === taskFilter;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      renderTasksView();
+    });
+  }
+
+  if (taskQuickAddForm) {
+    taskQuickAddForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = (taskTitleInput.value || '').trim();
+      if (!title) return;
+      const priority = taskPriorityInput?.value || 'medium';
+      const dueDate = taskDueDateInput?.value || '';
+      const newTask = {
+        id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        notes: '',
+        priority,
+        dueDate,
+        completed: false,
+        completedAt: null,
+      };
+      tasksData.unshift(newTask);
+      saveTasksLocal();
+      taskTitleInput.value = '';
+      if (taskFilter === 'completed') {
+        taskFilter = 'all';
+        taskFilterBar?.querySelectorAll('[data-task-filter]').forEach((b) => {
+          const active = b.dataset.taskFilter === 'all';
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+      }
+      renderTasksView();
+      populateFocusLinkOptions();
+      syncToApi(() => apiRequest('/api/tasks', 'POST', newTask));
+    });
+  }
+
+  // ============================================================
+  // Focus Studio (/focus)
+  // ============================================================
+  const FOCUS_RING_CIRC = 2 * Math.PI * 96;
+  const FOCUS_STORAGE_KEY = 'cadence_focus_sessions_v1';
+  const focusRunningDot = document.getElementById('focusRunningDot');
+  const focusModeBar = document.getElementById('focusModeBar');
+  const focusModeBadge = document.getElementById('focusModeBadge');
+  const focusRingFill = document.getElementById('focusRingFill');
+  const focusTimerDisplay = document.getElementById('focusTimerDisplay');
+  const focusMinus5Btn = document.getElementById('focusMinus5Btn');
+  const focusPlus5Btn = document.getElementById('focusPlus5Btn');
+  const focusLinkSelect = document.getElementById('focusLinkSelect');
+  const focusCustomLabelInput = document.getElementById('focusCustomLabelInput');
+  const focusStartPauseBtn = document.getElementById('focusStartPauseBtn');
+  const focusPlayIcon = document.getElementById('focusPlayIcon');
+  const focusPauseIcon = document.getElementById('focusPauseIcon');
+  const focusStartPauseLabel = document.getElementById('focusStartPauseLabel');
+  const focusResetBtn = document.getElementById('focusResetBtn');
+  const focusCompleteBtn = document.getElementById('focusCompleteBtn');
+  const focusSoundToggle = document.getElementById('focusSoundToggle');
+  const focusTodayMinutesEl = document.getElementById('focusTodayMinutes');
+  const focusTodaySessionsFoot = document.getElementById('focusTodaySessionsFoot');
+  const focusWeekMinutesEl = document.getElementById('focusWeekMinutes');
+  const focusSessionsListEl = document.getElementById('focusSessionsList');
+  const emptyFocusLogEl = document.getElementById('emptyFocusLog');
+
+  const BASE_DOC_TITLE = document.title;
+  const FOCUS_MODE_DEFAULTS = { focus: 25, deep: 50, short_break: 5, long_break: 15 };
+
+  let focusSessionsData = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOCUS_STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  })();
+
+  const focusTimer = {
+    mode: 'focus',
+    totalSeconds: 25 * 60,
+    remainingSeconds: 25 * 60,
+    running: false,
+    endTimestamp: 0,
+    intervalId: null,
+  };
+
+  function playGentleChime() {
+    if (focusSoundToggle && !focusSoundToggle.checked) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.16 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.7);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.16);
+        osc.stop(now + idx * 0.16 + 0.72);
+      });
+    } catch { /* ignore */ }
+  }
+
+  function getFocusModeLabel(mode) {
+    if (mode === 'deep') return tr('modeDeep');
+    if (mode === 'short_break') return tr('modeShortBreak');
+    if (mode === 'long_break') return tr('modeLongBreak');
+    return tr('modeFocus');
+  }
+
+  function formatMmSs(sec) {
+    const clamped = Math.max(0, Math.ceil(sec));
+    const m = String(Math.floor(clamped / 60)).padStart(2, '0');
+    const s = String(clamped % 60).padStart(2, '0');
+    return `${trNum(m)}:${trNum(s)}`;
+  }
+
+  function populateFocusLinkOptions() {
+    if (!focusLinkSelect) return;
+    const prevVal = focusLinkSelect.value;
+    focusLinkSelect.innerHTML = '';
+
+    const freeOpt = document.createElement('option');
+    freeOpt.value = '';
+    freeOpt.textContent = tr('focusFreeSession');
+    focusLinkSelect.appendChild(freeOpt);
+
+    const openTasks = tasksData.filter((t) => !t.completed);
+    if (openTasks.length > 0) {
+      const grp = document.createElement('optgroup');
+      grp.label = tr('navTasks');
+      for (const t of openTasks) {
+        const opt = document.createElement('option');
+        opt.value = `task:${t.id}`;
+        opt.textContent = t.title;
+        grp.appendChild(opt);
+      }
+      focusLinkSelect.appendChild(grp);
+    }
+
+    if (state.habits.length > 0) {
+      const grp = document.createElement('optgroup');
+      grp.label = tr('navHabits');
+      for (const h of state.habits) {
+        const opt = document.createElement('option');
+        opt.value = `habit:${h.id}`;
+        opt.textContent = h.name;
+        grp.appendChild(opt);
+      }
+      focusLinkSelect.appendChild(grp);
+    }
+
+    if (prevVal && Array.from(focusLinkSelect.options).some((o) => o.value === prevVal)) {
+      focusLinkSelect.value = prevVal;
+    }
+  }
+
+  function launchFocusForTarget(type, id, label) {
+    setActiveView('focus', true);
+    populateFocusLinkOptions();
+    if (focusLinkSelect) {
+      const val = `${type}:${id}`;
+      if (Array.from(focusLinkSelect.options).some((o) => o.value === val)) {
+        focusLinkSelect.value = val;
+      }
+    }
+    if (focusCustomLabelInput) focusCustomLabelInput.value = '';
+    if (!focusTimer.running) {
+      setFocusMode('focus', 25);
+    }
+    showToast(`${tr('focusingOn')}: ${label}`);
+  }
+
+  function renderFocusTimerUi() {
+    if (!focusTimerDisplay || !focusRingFill) return;
+    const formatted = formatMmSs(focusTimer.remainingSeconds);
+    focusTimerDisplay.textContent = formatted;
+    if (focusModeBadge) focusModeBadge.textContent = getFocusModeLabel(focusTimer.mode);
+
+    const ratio = focusTimer.totalSeconds > 0 ? focusTimer.remainingSeconds / focusTimer.totalSeconds : 1;
+    const offset = FOCUS_RING_CIRC * (1 - Math.max(0, Math.min(1, ratio)));
+    focusRingFill.style.strokeDasharray = String(FOCUS_RING_CIRC);
+    focusRingFill.style.strokeDashoffset = String(offset);
+
+    if (focusPlayIcon) focusPlayIcon.classList.toggle('hidden', focusTimer.running);
+    if (focusPauseIcon) focusPauseIcon.classList.toggle('hidden', !focusTimer.running);
+    if (focusStartPauseLabel) {
+      focusStartPauseLabel.textContent = focusTimer.running
+        ? tr('pauseFocus')
+        : focusTimer.remainingSeconds < focusTimer.totalSeconds
+          ? tr('resumeFocus')
+          : tr('startFocus');
+    }
+    if (focusMinus5Btn) focusMinus5Btn.disabled = focusTimer.running || focusTimer.totalSeconds <= 5 * 60;
+    if (focusPlus5Btn) focusPlus5Btn.disabled = focusTimer.running || focusTimer.totalSeconds >= 120 * 60;
+    if (focusRunningDot) focusRunningDot.classList.toggle('hidden', !focusTimer.running);
+
+    document.title = focusTimer.running ? `${formatted} · ${getFocusModeLabel(focusTimer.mode)} — Cadence` : BASE_DOC_TITLE;
+  }
+
+  function setFocusMode(mode, minutes) {
+    stopFocusInterval();
+    focusTimer.mode = mode;
+    const mins = minutes || FOCUS_MODE_DEFAULTS[mode] || 25;
+    focusTimer.totalSeconds = mins * 60;
+    focusTimer.remainingSeconds = mins * 60;
+    focusTimer.running = false;
+    focusModeBar?.querySelectorAll('.focus-mode-btn').forEach((btn) => {
+      const active = btn.dataset.focusMode === mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    renderFocusTimerUi();
+  }
+
+  function stopFocusInterval() {
+    if (focusTimer.intervalId) {
+      clearInterval(focusTimer.intervalId);
+      focusTimer.intervalId = null;
+    }
+  }
+
+  async function logCompletedFocusSession(durationMinutesOverride = null) {
+    const elapsedSec = Math.max(60, focusTimer.totalSeconds - focusTimer.remainingSeconds);
+    const durationMinutes = durationMinutesOverride || Math.max(1, Math.round(elapsedSec / 60));
+    const linkVal = focusLinkSelect?.value || '';
+    let linkedType = '';
+    let linkedId = '';
+    let label = (focusCustomLabelInput?.value || '').trim();
+
+    if (linkVal.includes(':')) {
+      const [t, id] = linkVal.split(':');
+      linkedType = t;
+      linkedId = id;
+      if (!label) {
+        const selectedOpt = focusLinkSelect.options[focusLinkSelect.selectedIndex];
+        label = selectedOpt ? selectedOpt.textContent : '';
+      }
+    }
+    if (!label) label = getFocusModeLabel(focusTimer.mode);
+
+    const session = {
+      id: `f_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      mode: focusTimer.mode,
+      label,
+      linkedType,
+      linkedId,
+      durationMinutes,
+      logDate: toDateKey(new Date()),
+      completedAt: new Date().toISOString(),
+    };
+
+    focusSessionsData.unshift(session);
+    focusSessionsData = focusSessionsData.slice(0, 40);
+    try {
+      localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(focusSessionsData));
+    } catch { /* ignore */ }
+
+    renderFocusSessionsList();
+    showToast(tr('focusCompletedToast'));
+    syncToApi(() => apiRequest('/api/focus/sessions', 'POST', session));
+  }
+
+  function startFocusTimer() {
+    if (focusTimer.running) return;
+    if (focusTimer.remainingSeconds <= 0) {
+      focusTimer.remainingSeconds = focusTimer.totalSeconds;
+    }
+    focusTimer.running = true;
+    focusTimer.endTimestamp = Date.now() + focusTimer.remainingSeconds * 1000;
+    renderFocusTimerUi();
+
+    focusTimer.intervalId = setInterval(() => {
+      const left = Math.max(0, (focusTimer.endTimestamp - Date.now()) / 1000);
+      focusTimer.remainingSeconds = left;
+      renderFocusTimerUi();
+      if (left <= 0) {
+        stopFocusInterval();
+        focusTimer.running = false;
+        playGentleChime();
+        const fullMins = Math.max(1, Math.round(focusTimer.totalSeconds / 60));
+        logCompletedFocusSession(fullMins);
+        focusTimer.remainingSeconds = focusTimer.totalSeconds;
+        renderFocusTimerUi();
+      }
+    }, 250);
+  }
+
+  function pauseFocusTimer() {
+    if (!focusTimer.running) return;
+    focusTimer.remainingSeconds = Math.max(0, (focusTimer.endTimestamp - Date.now()) / 1000);
+    focusTimer.running = false;
+    stopFocusInterval();
+    renderFocusTimerUi();
+  }
+
+  async function loadFocusSessionsFromApi() {
+    if (!useApi) {
+      renderFocusSessionsList();
+      return;
+    }
+    try {
+      const todayKey = toDateKey(new Date());
+      const data = await apiRequest(`/api/focus/sessions?today=${encodeURIComponent(todayKey)}`);
+      focusSessionsData = Array.isArray(data.sessions) ? data.sessions : [];
+      try {
+        localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(focusSessionsData));
+      } catch { /* ignore */ }
+      renderFocusSessionsList();
+    } catch { /* ignore */ }
+  }
+
+  function renderFocusSessionsList() {
+    if (!focusSessionsListEl) return;
+    const todayKey = toDateKey(new Date());
+    const weekAgoKey = addDays(todayKey, -6);
+    const workSessions = focusSessionsData.filter((s) => s.mode === 'focus' || s.mode === 'deep');
+    const todayWork = workSessions.filter((s) => s.logDate === todayKey);
+    const todayMins = todayWork.reduce((sum, s) => sum + (Number(s.durationMinutes) || 0), 0);
+    const weekMins = workSessions
+      .filter((s) => s.logDate >= weekAgoKey && s.logDate <= todayKey)
+      .reduce((sum, s) => sum + (Number(s.durationMinutes) || 0), 0);
+
+    if (focusTodayMinutesEl) focusTodayMinutesEl.textContent = trNum(todayMins);
+    if (focusWeekMinutesEl) focusWeekMinutesEl.textContent = trNum(weekMins);
+    if (focusTodaySessionsFoot) {
+      focusTodaySessionsFoot.textContent = tr('focusSessionsCount', {
+        n: todayWork.length,
+        s: todayWork.length === 1 ? '' : 's',
+      });
+    }
+
+    focusSessionsListEl.innerHTML = '';
+    if (focusSessionsData.length === 0) {
+      emptyFocusLogEl?.classList.remove('hidden');
+      return;
+    }
+    emptyFocusLogEl?.classList.add('hidden');
+
+    for (const s of focusSessionsData.slice(0, 12)) {
+      const row = document.createElement('div');
+      row.className = 'focus-session-row';
+
+      const info = document.createElement('div');
+      info.className = 'focus-session-info';
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'focus-session-label';
+      labelEl.textContent = s.label || getFocusModeLabel(s.mode);
+
+      const metaEl = document.createElement('div');
+      metaEl.className = 'focus-session-meta';
+      metaEl.textContent = `${getFocusModeLabel(s.mode)} · ${formatDateLabel(s.logDate)}`;
+
+      info.append(labelEl, metaEl);
+
+      const durEl = document.createElement('span');
+      durEl.className = 'focus-session-dur';
+      durEl.textContent = `${trNum(s.durationMinutes)} ${tr('minUnit')}`;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon-btn';
+      delBtn.title = tr('remove');
+      delBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+      delBtn.addEventListener('click', () => {
+        focusSessionsData = focusSessionsData.filter((item) => item.id !== s.id);
+        try {
+          localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(focusSessionsData));
+        } catch { /* ignore */ }
+        renderFocusSessionsList();
+        syncToApi(() => apiRequest(`/api/focus/sessions/${encodeURIComponent(s.id)}`, 'DELETE'));
+      });
+
+      row.append(info, durEl, delBtn);
+      focusSessionsListEl.appendChild(row);
+    }
+  }
+
+  function renderFocusView() {
+    populateFocusLinkOptions();
+    renderFocusTimerUi();
+    renderFocusSessionsList();
+  }
+
+  if (focusModeBar) {
+    focusModeBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.focus-mode-btn');
+      if (!btn) return;
+      setFocusMode(btn.dataset.focusMode, Number(btn.dataset.minutes) || 25);
+    });
+  }
+  if (focusStartPauseBtn) {
+    focusStartPauseBtn.addEventListener('click', () => {
+      if (focusTimer.running) pauseFocusTimer();
+      else startFocusTimer();
+    });
+  }
+  if (focusResetBtn) {
+    focusResetBtn.addEventListener('click', () => {
+      pauseFocusTimer();
+      focusTimer.remainingSeconds = focusTimer.totalSeconds;
+      renderFocusTimerUi();
+    });
+  }
+  if (focusCompleteBtn) {
+    focusCompleteBtn.addEventListener('click', () => {
+      const wasRunning = focusTimer.running;
+      if (wasRunning) pauseFocusTimer();
+      const elapsedSec = focusTimer.totalSeconds - focusTimer.remainingSeconds;
+      const mins = elapsedSec >= 60 ? Math.round(elapsedSec / 60) : Math.round(focusTimer.totalSeconds / 60);
+      playGentleChime();
+      logCompletedFocusSession(mins);
+      focusTimer.remainingSeconds = focusTimer.totalSeconds;
+      renderFocusTimerUi();
+    });
+  }
+  if (focusMinus5Btn) {
+    focusMinus5Btn.addEventListener('click', () => {
+      if (focusTimer.running || focusTimer.totalSeconds <= 5 * 60) return;
+      focusTimer.totalSeconds -= 5 * 60;
+      focusTimer.remainingSeconds = focusTimer.totalSeconds;
+      renderFocusTimerUi();
+    });
+  }
+  if (focusPlus5Btn) {
+    focusPlus5Btn.addEventListener('click', () => {
+      if (focusTimer.running || focusTimer.totalSeconds >= 120 * 60) return;
+      focusTimer.totalSeconds += 5 * 60;
+      focusTimer.remainingSeconds = focusTimer.totalSeconds;
+      renderFocusTimerUi();
+    });
+  }
+
   // Bangla-English language toggle wiring (modern segmented switch)
   document.querySelectorAll('.lang-switch').forEach((wrap) => {
     wrap.addEventListener('click', (e) => {
@@ -4639,8 +5317,12 @@
         settingsBackLabel.textContent = tr('backToMyHabits');
       }
       renderAll();
+      renderTasksView();
+      renderFocusView();
     } else if (window.location.protocol === 'file:') {
       renderAll();
+      renderTasksView();
+      renderFocusView();
     }
   });
 

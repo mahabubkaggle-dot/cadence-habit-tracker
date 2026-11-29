@@ -1327,6 +1327,207 @@ app.delete('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => 
   }
 });
 
+// ============================================================
+// Tasks API
+// ============================================================
+const VALID_TASK_PRIORITIES = new Set(['low', 'medium', 'high']);
+
+app.get('/api/tasks', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT id, title, notes, priority, due_date, completed, completed_at, created_at
+       FROM tasks
+       WHERE user_id = $1
+       ORDER BY completed ASC, due_date ASC NULLS LAST, sort_order ASC, created_at DESC`,
+      [req.user.id]
+    );
+    const tasks = result.rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      notes: r.notes || '',
+      priority: VALID_TASK_PRIORITIES.has(r.priority) ? r.priority : 'medium',
+      dueDate: r.due_date ? formatDateKey(r.due_date) : '',
+      completed: Boolean(r.completed),
+      completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : null,
+      createdAt: r.created_at ? new Date(r.created_at).toISOString() : null,
+    }));
+    res.json({ tasks });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/tasks', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim().slice(0, 180);
+    if (!title) return res.status(400).json({ error: 'Task title is required.' });
+    const id = String(req.body?.id || `t_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`).slice(0, 64);
+    const notes = String(req.body?.notes || '').trim().slice(0, 2000);
+    const rawPriority = String(req.body?.priority || 'medium').toLowerCase();
+    const priority = VALID_TASK_PRIORITIES.has(rawPriority) ? rawPriority : 'medium';
+    const rawDue = String(req.body?.dueDate || '').trim();
+    const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : null;
+
+    await query(
+      `INSERT INTO tasks (id, user_id, title, notes, priority, due_date, completed)
+       VALUES ($1, $2, $3, $4, $5, $6, FALSE)`,
+      [id, req.user.id, title, notes, priority, dueDate]
+    );
+    broadcastUserUpdate(req.user.id, 'tasks', getRequestClientId(req));
+    res.status(201).json({
+      task: {
+        id,
+        title,
+        notes,
+        priority,
+        dueDate: dueDate || '',
+        completed: false,
+        completedAt: null,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.put('/api/tasks/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const existingRes = await query(
+      'SELECT id, title, notes, priority, due_date, completed FROM tasks WHERE id = $1 AND user_id = $2',
+      [req.params.id, req.user.id]
+    );
+    const existing = existingRes.rows[0];
+    if (!existing) return res.status(404).json({ error: 'Task not found.' });
+
+    const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 180) : existing.title;
+    if (!title) return res.status(400).json({ error: 'Task title is required.' });
+    const notes = req.body?.notes !== undefined ? String(req.body.notes).trim().slice(0, 2000) : existing.notes || '';
+    const rawPriority = req.body?.priority !== undefined ? String(req.body.priority).toLowerCase() : existing.priority;
+    const priority = VALID_TASK_PRIORITIES.has(rawPriority) ? rawPriority : 'medium';
+    let dueDate = existing.due_date ? formatDateKey(existing.due_date) : null;
+    if (req.body?.dueDate !== undefined) {
+      const rawDue = String(req.body.dueDate || '').trim();
+      dueDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : null;
+    }
+    const completed = req.body?.completed !== undefined ? Boolean(req.body.completed) : Boolean(existing.completed);
+
+    await query(
+      `UPDATE tasks
+       SET title = $1,
+           notes = $2,
+           priority = $3,
+           due_date = $4,
+           completed = $5,
+           completed_at = CASE WHEN $5 THEN COALESCE(completed_at, NOW()) ELSE NULL END
+       WHERE id = $6 AND user_id = $7`,
+      [title, notes, priority, dueDate, completed, req.params.id, req.user.id]
+    );
+    broadcastUserUpdate(req.user.id, 'tasks', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/tasks/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    await query('DELETE FROM tasks WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    broadcastUserUpdate(req.user.id, 'tasks', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+// ============================================================
+// Focus Sessions API
+// ============================================================
+const VALID_FOCUS_MODES = new Set(['focus', 'deep', 'short_break', 'long_break']);
+
+app.get('/api/focus/sessions', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const rawToday = String(req.query?.today || '').trim();
+    const todayKey = /^\d{4}-\d{2}-\d{2}$/.test(rawToday) ? rawToday : new Date().toISOString().slice(0, 10);
+
+    const result = await query(
+      `SELECT id, mode, label, linked_type, linked_id, duration_minutes, log_date, completed_at
+       FROM focus_sessions
+       WHERE user_id = $1
+       ORDER BY completed_at DESC
+       LIMIT 40`,
+      [req.user.id]
+    );
+
+    const sessions = result.rows.map((r) => ({
+      id: r.id,
+      mode: VALID_FOCUS_MODES.has(r.mode) ? r.mode : 'focus',
+      label: r.label || '',
+      linkedType: r.linked_type || '',
+      linkedId: r.linked_id || '',
+      durationMinutes: Math.max(1, Number(r.duration_minutes) || 25),
+      logDate: formatDateKey(r.log_date),
+      completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : null,
+    }));
+
+    const focusOnly = sessions.filter((s) => s.mode === 'focus' || s.mode === 'deep');
+    const todayFocus = focusOnly.filter((s) => s.logDate === todayKey);
+    const todayMinutes = todayFocus.reduce((sum, s) => sum + s.durationMinutes, 0);
+
+    const weekAgo = new Date(`${todayKey}T00:00:00Z`);
+    weekAgo.setUTCDate(weekAgo.getUTCDate() - 6);
+    const weekAgoKey = weekAgo.toISOString().slice(0, 10);
+    const weekMinutes = focusOnly
+      .filter((s) => s.logDate >= weekAgoKey && s.logDate <= todayKey)
+      .reduce((sum, s) => sum + s.durationMinutes, 0);
+
+    res.json({
+      sessions,
+      stats: {
+        todayMinutes,
+        todaySessions: todayFocus.length,
+        weekMinutes,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/focus/sessions', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const id = String(req.body?.id || `f_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`).slice(0, 64);
+    const rawMode = String(req.body?.mode || 'focus').toLowerCase();
+    const mode = VALID_FOCUS_MODES.has(rawMode) ? rawMode : 'focus';
+    const label = String(req.body?.label || '').trim().slice(0, 160);
+    const rawLinkedType = String(req.body?.linkedType || '').toLowerCase();
+    const linkedType = rawLinkedType === 'habit' || rawLinkedType === 'task' ? rawLinkedType : null;
+    const linkedId = linkedType ? String(req.body?.linkedId || '').trim().slice(0, 64) || null : null;
+    const durationMinutes = Math.min(180, Math.max(1, parseInt(req.body?.durationMinutes, 10) || 25));
+    const rawDate = String(req.body?.logDate || '').trim();
+    const logDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : new Date().toISOString().slice(0, 10);
+
+    await query(
+      `INSERT INTO focus_sessions (id, user_id, mode, label, linked_type, linked_id, duration_minutes, log_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [id, req.user.id, mode, label, linkedType, linkedId, durationMinutes, logDate]
+    );
+    broadcastUserUpdate(req.user.id, 'focus', getRequestClientId(req));
+    res.status(201).json({ ok: true, id });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/focus/sessions/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    await query('DELETE FROM focus_sessions WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    broadcastUserUpdate(req.user.id, 'focus', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
 app.put('/api/logs/:date/habit/:habitId', requireAuth, requireUserRole, async (req, res) => {
   try {
     const { completed = false, count, note = '' } = req.body;
