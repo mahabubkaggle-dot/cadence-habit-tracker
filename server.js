@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const { query, withTransaction, initDatabase } = require('./db');
-const { sendPasswordResetEmail } = require('./mailer');
+const { sendPasswordResetEmail, sendVerificationEmail } = require('./mailer');
 const {
   SESSION_COOKIE,
   USER_SESSION_TTL_MS,
@@ -304,6 +304,34 @@ function getAppBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
+const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+async function issueAndSendVerificationEmail(req, user) {
+  await query(
+    'DELETE FROM email_verification_tokens WHERE user_id = $1 AND used_at IS NULL',
+    [user.id]
+  );
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + VERIFY_TOKEN_TTL_MS);
+
+  await query(
+    'INSERT INTO email_verification_tokens (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
+    [tokenHash, user.id, expiresAt]
+  );
+
+  const verifyUrl = `${getAppBaseUrl(req)}/verify-email?token=${encodeURIComponent(rawToken)}`;
+  const delivery = await sendVerificationEmail({
+    toEmail: user.email,
+    username: user.username,
+    displayName: user.displayName,
+    verifyUrl,
+  });
+
+  return { verifyUrl, delivery };
+}
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const ip = getClientIp(req);
@@ -324,8 +352,8 @@ app.post('/api/auth/register', async (req, res) => {
         error: 'Username must be 3–32 characters (letters, numbers, ., _, -).',
       });
     }
-    if (rawEmail && !isValidEmail(rawEmail)) {
-      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    if (!rawEmail || !isValidEmail(rawEmail)) {
+      return res.status(400).json({ error: 'A valid email address is required to create an account.' });
     }
     const pwErr = validatePasswordStrength(password);
     if (pwErr) return res.status(400).json({ error: pwErr });
@@ -336,25 +364,28 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(409).json({ error: 'That username is already taken.' });
     }
 
-    if (rawEmail) {
-      const existingEmail = await query('SELECT id FROM users WHERE LOWER(email) = $1', [rawEmail]);
-      if (existingEmail.rows.length > 0) {
-        recordFailedLogin(`reg:${ip}`);
-        return res.status(409).json({ error: 'An account with that email already exists.' });
-      }
+    const existingEmail = await query('SELECT id FROM users WHERE LOWER(email) = $1', [rawEmail]);
+    if (existingEmail.rows.length > 0) {
+      recordFailedLogin(`reg:${ip}`);
+      return res.status(409).json({ error: 'An account with that email already exists.' });
     }
 
     const userId = `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const passwordHash = hashPassword(password);
+    const safeDisplayName = displayName.slice(0, 100);
 
     await query(
-      `INSERT INTO users (id, username, email, display_name, password_hash, role, is_active, must_change_password)
-       VALUES ($1, $2, $3, $4, $5, 'user', TRUE, FALSE)`,
-      [userId, rawUsername, rawEmail || null, displayName.slice(0, 100), passwordHash]
+      `INSERT INTO users (id, username, email, display_name, password_hash, role, is_active, email_verified, must_change_password)
+       VALUES ($1, $2, $3, $4, $5, 'user', TRUE, FALSE, FALSE)`,
+      [userId, rawUsername, rawEmail, safeDisplayName, passwordHash]
     );
 
-    const { token, ttlMs, sameSite } = await createSession(userId, 'user');
-    setSessionCookie(req, res, token, ttlMs, sameSite);
+    const { verifyUrl, delivery } = await issueAndSendVerificationEmail(req, {
+      id: userId,
+      username: rawUsername,
+      email: rawEmail,
+      displayName: safeDisplayName,
+    });
 
     await writeAuditLog({
       actorId: userId,
@@ -362,23 +393,138 @@ app.post('/api/auth/register', async (req, res) => {
       action: 'auth.register',
       targetId: userId,
       targetLabel: rawUsername,
-      details: 'Self-registered new user account',
+      details: `Self-registered; verification email sent (${delivery.mode})`,
       ipAddress: ip,
     });
 
-    res.status(201).json({
+    const payload = {
+      requiresVerification: true,
+      email: rawEmail,
+      message: `Account created! We sent a verification link to ${rawEmail}. Please verify your email before signing in.`,
+    };
+    if (process.env.NODE_ENV !== 'production' && delivery.mode === 'dev_preview') {
+      payload.devVerifyUrl = verifyUrl;
+    }
+    res.status(201).json(payload);
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.get('/api/auth/verify-email', async (req, res) => {
+  try {
+    const rawToken = String(req.query?.token || '').trim();
+    if (!rawToken || rawToken.length < 32) {
+      return res.status(400).json({ error: 'Invalid or missing verification link.' });
+    }
+
+    const tokenHash = hashToken(rawToken);
+    const result = await query(
+      `SELECT t.user_id, t.expires_at, t.used_at,
+              u.username, u.email, u.display_name, u.role, u.is_active,
+              u.must_change_password, u.avatar_url, u.avatar_transform
+       FROM email_verification_tokens t
+       INNER JOIN users u ON u.id = t.user_id
+       WHERE t.token_hash = $1`,
+      [tokenHash]
+    );
+
+    const row = result.rows[0];
+    if (!row || row.used_at || !row.is_active || new Date(row.expires_at) < new Date()) {
+      return res.status(400).json({ error: 'This verification link is invalid or has expired. Please request a new one.' });
+    }
+
+    await withTransaction(async (client) => {
+      await client.query('UPDATE users SET email_verified = TRUE WHERE id = $1', [row.user_id]);
+      await client.query('UPDATE email_verification_tokens SET used_at = NOW() WHERE token_hash = $1', [tokenHash]);
+    });
+
+    const { token, ttlMs, sameSite } = await createSession(row.user_id, row.role);
+    setSessionCookie(req, res, token, ttlMs, sameSite);
+
+    await writeAuditLog({
+      actorId: row.user_id,
+      actorUsername: row.username,
+      action: 'auth.email_verified',
+      targetId: row.user_id,
+      targetLabel: row.username,
+      details: 'Email verified via activation link',
+      ipAddress: getClientIp(req),
+    });
+
+    res.json({
+      ok: true,
       user: {
-        id: userId,
-        username: rawUsername,
-        email: rawEmail,
-        displayName: displayName.slice(0, 100),
-        role: 'user',
-        avatarUrl: '',
-        avatarTransform: { zoom: 1, nx: 0, ny: 0 },
-        permissions: getPermissions('user'),
-        mustChangePassword: false,
+        id: row.user_id,
+        username: row.username,
+        email: row.email || '',
+        displayName: row.display_name,
+        role: row.role,
+        avatarUrl: row.avatar_url || '',
+        avatarTransform: parseAvatarTransform(row.avatar_transform),
+        permissions: getPermissions(row.role),
+        mustChangePassword: Boolean(row.must_change_password),
       },
     });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/auth/resend-verification', async (req, res) => {
+  try {
+    const ip = getClientIp(req);
+    const rate = checkLoginRateLimit(`verify:${ip}`);
+    if (!rate.allowed) {
+      return res.status(429).json({
+        error: `Too many requests. Try again in ${Math.ceil(rate.retryAfterSec / 60)} minute(s).`,
+      });
+    }
+
+    const identifier = String(req.body?.identifier || '').trim().toLowerCase();
+    if (!identifier) {
+      return res.status(400).json({ error: 'Email or username is required.' });
+    }
+
+    recordFailedLogin(`verify:${ip}`);
+
+    const genericMessage =
+      'If an unverified account matches that email or username, a new verification link has been sent.';
+
+    const lookup = await query(
+      `SELECT id, username, email, display_name, role, is_active, email_verified
+       FROM users
+       WHERE username = $1 OR (email IS NOT NULL AND LOWER(email) = $1)`,
+      [identifier]
+    );
+
+    const user = lookup.rows[0];
+    if (!user || !user.is_active || user.role !== 'user' || user.email_verified || !user.email) {
+      return res.json({ ok: true, message: genericMessage });
+    }
+
+    const { verifyUrl, delivery } = await issueAndSendVerificationEmail(req, {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      displayName: user.display_name,
+    });
+
+    await writeAuditLog({
+      actorId: user.id,
+      actorUsername: user.username,
+      action: 'auth.verification_resent',
+      targetId: user.id,
+      targetLabel: user.username,
+      details: `Resent verification email (${delivery.mode})`,
+      ipAddress: ip,
+    });
+
+    const payload = { ok: true, message: genericMessage };
+    if (process.env.NODE_ENV !== 'production' && delivery.mode === 'dev_preview') {
+      payload.devVerifyUrl = verifyUrl;
+    }
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
   }
@@ -411,7 +557,7 @@ async function handlePortalLogin(req, res, expectedRole) {
 
     const result = await query(
       `SELECT id, username, email, display_name, password_hash, role, is_active,
-              must_change_password, avatar_url, avatar_transform
+              email_verified, must_change_password, avatar_url, avatar_transform
        FROM users
        WHERE username = $1 OR (email IS NOT NULL AND LOWER(email) = $1)`,
       [identifier]
@@ -466,6 +612,14 @@ async function handlePortalLogin(req, res, expectedRole) {
         ipAddress: ip,
       });
       return res.status(403).json({ error: 'This account has been disabled by an administrator.' });
+    }
+
+    if (user.role === 'user' && !user.email_verified) {
+      return res.status(403).json({
+        error: 'Please verify your email address before signing in.',
+        code: 'EMAIL_NOT_VERIFIED',
+        email: user.email || '',
+      });
     }
 
     clearLoginAttempts(rateKey);
@@ -1444,6 +1598,7 @@ async function cleanupExpiredAuthTokens() {
   try {
     await query('DELETE FROM sessions WHERE expires_at < NOW()');
     await query('DELETE FROM password_reset_tokens WHERE expires_at < NOW() OR used_at IS NOT NULL');
+    await query('DELETE FROM email_verification_tokens WHERE expires_at < NOW() OR used_at IS NOT NULL');
   } catch (err) {
     console.error('Auth token cleanup warning:', err.message);
   }

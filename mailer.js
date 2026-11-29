@@ -124,6 +124,90 @@ async function sendPasswordResetEmail({ toEmail, username, displayName, resetUrl
   return { mode: 'dev_preview', sent: false };
 }
 
+async function sendVerificationEmail({ toEmail, username, displayName, verifyUrl }) {
+  const recipient = toEmail || `${username} (no email set)`;
+  const subject = 'Verify your Cadence email address';
+  const greeting = displayName || username || 'there';
+
+  const text = [
+    `Hi ${greeting},`,
+    '',
+    'Welcome to Cadence! Please verify your email address to activate your account:',
+    '',
+    verifyUrl,
+    '',
+    'This link expires in 24 hours.',
+    "If you didn't create a Cadence account, you can safely ignore this email.",
+    '',
+    '— Cadence',
+  ].join('\n');
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:24px;background-color:#f6f5f1;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#1c1b18;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background-color:#ffffff;border:1px solid #e5e2d9;border-radius:16px;">
+    <tr>
+      <td style="padding:28px 28px 24px;">
+        <h2 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;color:#0f766e;">Cadence</h2>
+        <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1c1b18;">Hi ${escapeHtml(greeting)},</p>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4a4740;">Welcome to Cadence! Confirm your email address below within 24 hours to activate your account and start tracking your daily habits:</p>
+        <p style="margin:0 0 22px;">
+          <a href="${escapeHtml(verifyUrl)}" style="display:inline-block;padding:12px 22px;background-color:#0f766e;color:#ffffff;text-decoration:none;border-radius:999px;font-weight:600;font-size:14px;">Verify Email Address</a>
+        </p>
+        <p style="margin:0 0 6px;font-size:13px;color:#656158;">If the button does not work, copy and paste this link into your browser:</p>
+        <p style="margin:0 0 20px;font-size:12px;color:#0f766e;word-break:break-all;">${escapeHtml(verifyUrl)}</p>
+        <hr style="border:none;border-top:1px solid #e5e2d9;margin:0 0 16px;" />
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#8e897e;">If you did not create a Cadence account, you can safely ignore this email.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  if (isSmtpConfigured() && toEmail) {
+    try {
+      const transporter = createSmtpTransporter();
+      const smtpUser = process.env.SMTP_USER.trim();
+      const fromAddress =
+        process.env.SMTP_FROM && !process.env.SMTP_FROM.includes('your.email@gmail.com')
+          ? process.env.SMTP_FROM
+          : `Cadence <${smtpUser}>`;
+
+      await transporter.sendMail({
+        from: fromAddress,
+        replyTo: smtpUser,
+        to: toEmail,
+        subject,
+        text,
+        html,
+        headers: {
+          'X-Entity-Ref-ID': crypto.randomUUID(),
+          'Auto-Submitted': 'auto-generated',
+        },
+      });
+
+      return { mode: 'smtp', sent: true };
+    } catch (err) {
+      console.error('[Cadence Mailer] SMTP verification email failed, falling back to console log:', err.message);
+    }
+  }
+
+  console.log('\n============================================================');
+  console.log('[Cadence Email Verification — Local Dev Preview]');
+  console.log(`To:      ${recipient}`);
+  console.log(`Subject: ${subject}`);
+  console.log(`Link:    ${verifyUrl}`);
+  console.log('Expires: 24 hours');
+  console.log('============================================================\n');
+
+  return { mode: 'dev_preview', sent: false };
+}
+
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -136,4 +220,5 @@ module.exports = {
   isSmtpConfigured,
   verifySmtpConnection,
   sendPasswordResetEmail,
+  sendVerificationEmail,
 };

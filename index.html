@@ -76,7 +76,7 @@
         </div>
 
         <div id="authEmailGroup" class="form-group hidden">
-          <label for="authEmailInput">Email <span class="label-optional">(optional · for password recovery)</span></label>
+          <label for="authEmailInput">Email</label>
           <input id="authEmailInput" type="email" maxlength="160" autocomplete="email" placeholder="you@example.com" />
         </div>
 
@@ -127,6 +127,19 @@
         <button type="submit" id="forgotSubmitBtn" class="btn btn-primary auth-submit-btn">Send Reset Link</button>
         <button type="button" id="backToLoginBtn" class="btn btn-ghost auth-submit-btn">Back to Sign In</button>
       </form>
+
+      <!-- Inline Check Your Email Verification State -->
+      <div id="verifyEmailNotice" class="modal-form hidden">
+        <div class="auth-success-box" role="status">
+          <p id="verifyNoticeText">We sent a verification link to your email address. Open the link within 24 hours to activate your account.</p>
+          <div id="verifyDevBox" class="dev-reset-box hidden">
+            <span class="dev-reset-label">Local dev preview (no SMTP configured):</span>
+            <a id="verifyDevLink" href="#" class="dev-reset-link">Verify Email Now →</a>
+          </div>
+        </div>
+        <button type="button" id="resendVerifyBtn" class="btn btn-primary auth-submit-btn">Resend Verification Email</button>
+        <button type="button" id="verifyBackToLoginBtn" class="btn btn-ghost auth-submit-btn">Back to Sign In</button>
+      </div>
 
       <p class="auth-hint hidden" id="authHintText">
         Password must be at least 8 characters and include a letter and a number.
@@ -245,6 +258,27 @@
       </form>
 
       <button type="button" id="resetBackToLoginBtn" class="btn btn-ghost auth-submit-btn" style="margin-top:10px;">Back to Sign In</button>
+    </div>
+  </div>
+
+  <!-- Email Verification Landing Screen (/verify-email?token=...) -->
+  <div id="verifyEmailView" class="auth-shell hidden">
+    <div class="auth-card card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Verify Email</h1>
+          <p id="verifyEmailSub" class="brand-sub">Activating your Cadence account...</p>
+        </div>
+      </div>
+
+      <div id="verifyEmailError" class="auth-error hidden" role="alert"></div>
+      <button type="button" id="verifyViewBackBtn" class="btn btn-primary auth-submit-btn">Go to Sign In</button>
     </div>
   </div>
 

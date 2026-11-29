@@ -245,8 +245,19 @@
   const resetConfirmPwInput = document.getElementById('resetConfirmPwInput');
   const resetSubmitBtn = document.getElementById('resetSubmitBtn');
   const resetBackToLoginBtn = document.getElementById('resetBackToLoginBtn');
+  const verifyEmailNotice = document.getElementById('verifyEmailNotice');
+  const verifyNoticeText = document.getElementById('verifyNoticeText');
+  const verifyDevBox = document.getElementById('verifyDevBox');
+  const verifyDevLink = document.getElementById('verifyDevLink');
+  const resendVerifyBtn = document.getElementById('resendVerifyBtn');
+  const verifyBackToLoginBtn = document.getElementById('verifyBackToLoginBtn');
+  const verifyEmailView = document.getElementById('verifyEmailView');
+  const verifyEmailSub = document.getElementById('verifyEmailSub');
+  const verifyEmailError = document.getElementById('verifyEmailError');
+  const verifyViewBackBtn = document.getElementById('verifyViewBackBtn');
   const profileEmailInput = document.getElementById('profileEmailInput');
   let activeResetToken = '';
+  let pendingVerifyIdentifier = '';
   const appBrandSub = document.getElementById('appBrandSub');
   const loginTabBtn = document.getElementById('loginTabBtn');
   const registerTabBtn = document.getElementById('registerTabBtn');
@@ -517,6 +528,10 @@
     return window.location.pathname === '/reset-password';
   }
 
+  function isVerifyEmailPath() {
+    return window.location.pathname === '/verify-email';
+  }
+
   function ensureLoginPromoPlayer() {
     if (loginPromoPlayer || !loginPromoCanvas || !window.CadencePromoEngine) return loginPromoPlayer;
     loginPromoPlayer = window.CadencePromoEngine.createPlayer(loginPromoCanvas);
@@ -615,6 +630,7 @@
     authTabs.classList.add('hidden');
     authForm.classList.add('hidden');
     authHintText.classList.add('hidden');
+    if (verifyEmailNotice) verifyEmailNotice.classList.add('hidden');
     forgotPasswordForm.classList.remove('hidden');
     forgotSuccessBox.classList.add('hidden');
     forgotDevBox.classList.add('hidden');
@@ -625,9 +641,71 @@
   function closeForgotPasswordMode() {
     if (!forgotPasswordForm) return;
     forgotPasswordForm.classList.add('hidden');
+    if (verifyEmailNotice) verifyEmailNotice.classList.add('hidden');
     authForm.classList.remove('hidden');
     applyAuthPortalUi();
     authUsernameInput.focus();
+  }
+
+  function showVerifyEmailNotice(identifier, message, devVerifyUrl = '') {
+    if (!verifyEmailNotice) return;
+    pendingVerifyIdentifier = identifier || '';
+    authError.classList.add('hidden');
+    authTabs.classList.add('hidden');
+    authForm.classList.add('hidden');
+    authHintText.classList.add('hidden');
+    if (forgotPasswordForm) forgotPasswordForm.classList.add('hidden');
+    verifyNoticeText.textContent =
+      message || 'Please check your email and click the verification link to activate your account.';
+    if (devVerifyUrl && verifyDevBox && verifyDevLink) {
+      verifyDevLink.href = devVerifyUrl;
+      verifyDevBox.classList.remove('hidden');
+    } else if (verifyDevBox) {
+      verifyDevBox.classList.add('hidden');
+    }
+    verifyEmailNotice.classList.remove('hidden');
+  }
+
+  async function showVerifyEmailScreen() {
+    stopAuthShowcase();
+    authView.classList.add('hidden');
+    forcePasswordView.classList.add('hidden');
+    if (resetPasswordView) resetPasswordView.classList.add('hidden');
+    appView.classList.add('hidden');
+    if (!verifyEmailView) return;
+    verifyEmailView.classList.remove('hidden');
+    verifyEmailError.classList.add('hidden');
+    verifyEmailSub.textContent = 'Verifying your email address...';
+
+    const params = new URLSearchParams(window.location.search);
+    const token = (params.get('token') || '').trim();
+    if (!token) {
+      verifyEmailSub.textContent = 'Verification link is missing';
+      verifyEmailError.textContent = 'This verification link is invalid or incomplete.';
+      verifyEmailError.classList.remove('hidden');
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.user) {
+        throw new Error(data.error || 'This verification link is invalid or has expired.');
+      }
+      currentUser = data.user;
+      useApi = true;
+      window.history.replaceState({}, '', '/');
+      verifyEmailView.classList.add('hidden');
+      showAppScreen();
+      if (!currentUser.mustChangePassword && currentUser.role === 'user') {
+        await loadUserStateFromApi();
+      }
+      showToast(`Email verified! Welcome, ${currentUser.displayName}!`);
+    } catch (err) {
+      verifyEmailSub.textContent = 'Verification link expired or invalid';
+      verifyEmailError.textContent = err.message || 'Could not verify email address.';
+      verifyEmailError.classList.remove('hidden');
+    }
   }
 
   async function showResetPasswordScreen() {
@@ -677,7 +755,9 @@
       forgotPasswordForm.classList.add('hidden');
       authForm.classList.remove('hidden');
     }
+    if (verifyEmailNotice) verifyEmailNotice.classList.add('hidden');
     if (resetPasswordView) resetPasswordView.classList.add('hidden');
+    if (verifyEmailView) verifyEmailView.classList.add('hidden');
     applyAuthPortalUi();
     resetPasswordVisibility('authPasswordInput');
     authView.classList.remove('hidden');
@@ -1034,6 +1114,10 @@
     }
     if (isResetPasswordPath()) {
       await showResetPasswordScreen();
+      return;
+    }
+    if (isVerifyEmailPath()) {
+      await showVerifyEmailScreen();
       return;
     }
     try {
@@ -2078,6 +2162,7 @@
     registerTabBtn.setAttribute('aria-selected', String(isRegister));
     authDisplayNameGroup.classList.toggle('hidden', !isRegister);
     if (authEmailGroup) authEmailGroup.classList.toggle('hidden', !isRegister);
+    if (authEmailInput) authEmailInput.required = isRegister;
     if (forgotPasswordBtn) forgotPasswordBtn.classList.toggle('hidden', isRegister || isAdminPortalPath());
     if (authUsernameLabel) authUsernameLabel.textContent = isRegister ? 'Username' : 'Username or Email';
     authUsernameInput.placeholder = isRegister ? 'Choose a username' : 'Enter your username or email';
@@ -2170,6 +2255,51 @@
     });
   }
 
+  if (verifyBackToLoginBtn) {
+    verifyBackToLoginBtn.addEventListener('click', () => {
+      setAuthMode('login');
+      closeForgotPasswordMode();
+    });
+  }
+
+  if (verifyViewBackBtn) {
+    verifyViewBackBtn.addEventListener('click', () => {
+      window.history.pushState({}, '', '/');
+      showAuthScreen();
+    });
+  }
+
+  if (verifyDevLink) {
+    verifyDevLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      const url = new URL(verifyDevLink.href, window.location.origin);
+      window.history.pushState({}, '', `${url.pathname}${url.search}`);
+      showVerifyEmailScreen();
+    });
+  }
+
+  if (resendVerifyBtn) {
+    resendVerifyBtn.addEventListener('click', async () => {
+      if (!pendingVerifyIdentifier) return;
+      resendVerifyBtn.disabled = true;
+      try {
+        const data = await apiRequest('/api/auth/resend-verification', 'POST', {
+          identifier: pendingVerifyIdentifier,
+        });
+        verifyNoticeText.textContent = data.message || 'Verification email sent! Please check your inbox.';
+        if (data.devVerifyUrl && verifyDevBox && verifyDevLink) {
+          verifyDevLink.href = data.devVerifyUrl;
+          verifyDevBox.classList.remove('hidden');
+        }
+        showToast('Verification email resent');
+      } catch (err) {
+        showToast(err.message || 'Could not resend verification email');
+      } finally {
+        resendVerifyBtn.disabled = false;
+      }
+    });
+  }
+
   portalSwitchLink.addEventListener('click', (e) => {
     if (window.location.protocol === 'file:') return;
     e.preventDefault();
@@ -2199,6 +2329,11 @@
         payload = { username, email, displayName, password };
       }
       const data = await apiRequest(endpoint, 'POST', payload);
+      if (data.requiresVerification) {
+        authForm.reset();
+        showVerifyEmailNotice(data.email || username, data.message, data.devVerifyUrl || '');
+        return;
+      }
       currentUser = data.user;
       useApi = true;
       authForm.reset();
@@ -2210,7 +2345,12 @@
         showToast(`Welcome, ${currentUser.displayName}!`);
       }
     } catch (err) {
-      authError.textContent = err.message || 'Authentication failed';
+      const msg = err.message || 'Authentication failed';
+      if (msg.toLowerCase().includes('verify your email')) {
+        showVerifyEmailNotice(username, `${msg} Check your inbox or click Resend below.`);
+        return;
+      }
+      authError.textContent = msg;
       authError.classList.remove('hidden');
     } finally {
       authSubmitBtn.disabled = false;
@@ -2277,6 +2417,10 @@
   window.addEventListener('popstate', () => {
     if (isResetPasswordPath()) {
       showResetPasswordScreen();
+      return;
+    }
+    if (isVerifyEmailPath()) {
+      showVerifyEmailScreen();
       return;
     }
     if (!currentUser) {
