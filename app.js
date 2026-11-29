@@ -472,8 +472,15 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
 
+  const REALTIME_CLIENT_ID =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `c_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  let realtimeSource = null;
+  let realtimeSyncTimer = null;
+
   async function apiRequest(url, method = 'GET', body = null) {
-    const opts = { method, headers: {} };
+    const opts = { method, headers: { 'X-Cadence-Client': REALTIME_CLIENT_ID } };
     if (body !== null) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(body);
@@ -756,6 +763,7 @@
   }
 
   function showAuthScreen(message = '') {
+    disconnectRealtimeSync();
     if (forgotPasswordForm) {
       forgotPasswordForm.classList.add('hidden');
       authForm.classList.remove('hidden');
@@ -1099,6 +1107,111 @@
     }
   }
 
+  function disconnectRealtimeSync() {
+    clearTimeout(realtimeSyncTimer);
+    realtimeSyncTimer = null;
+    if (realtimeSource) {
+      realtimeSource.close();
+      realtimeSource = null;
+    }
+  }
+
+  async function refreshFromRealtimeUpdate(eventType = 'state') {
+    if (!currentUser || currentUser.role !== 'user' || currentUser.mustChangePassword) return;
+    try {
+      if (eventType === 'profile') {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user) {
+            currentUser = data.user;
+            cachedAvatarImg = null;
+            cachedAvatarSrc = '';
+            updateProfileUi();
+          }
+        }
+        return;
+      }
+
+      const activeEl = document.activeElement;
+      const editingJournal = activeEl === dailyJournalInput;
+      const journalDraft = editingJournal ? dailyJournalInput.value : null;
+      const editingNoteHabitId = activeEl?.dataset?.noteInput || null;
+      const noteDraft = editingNoteHabitId ? activeEl.value : null;
+
+      const remote = await apiRequest('/api/state');
+      state = {
+        theme: remote.theme || 'light',
+        habits: Array.isArray(remote.habits) ? remote.habits : [],
+        logs: remote.logs || {},
+      };
+
+      // Preserve in-progress local typing if user is actively typing a note/reflection
+      if (editingJournal && journalDraft !== null) {
+        ensureDayLog(selectedDate).journal = journalDraft;
+      }
+      if (editingNoteHabitId && noteDraft !== null) {
+        ensureDayLog(selectedDate).notes[editingNoteHabitId] = noteDraft;
+      }
+
+      saveState();
+      renderAll();
+
+      if (editingNoteHabitId) {
+        const restored = habitList.querySelector(`[data-note-input="${editingNoteHabitId}"]`);
+        if (restored) {
+          restored.focus();
+          restored.setSelectionRange(restored.value.length, restored.value.length);
+        }
+      }
+      if (!shareModalBackdrop.classList.contains('hidden')) {
+        renderShareCardCanvas();
+      }
+    } catch {
+      /* Ignore transient sync failures; next event or visibility wake will retry */
+    }
+  }
+
+  function connectRealtimeSync() {
+    if (window.location.protocol === 'file:' || typeof EventSource === 'undefined') return;
+    if (!currentUser || currentUser.role !== 'user' || currentUser.mustChangePassword) {
+      disconnectRealtimeSync();
+      return;
+    }
+    if (realtimeSource && realtimeSource.readyState !== EventSource.CLOSED) return;
+
+    disconnectRealtimeSync();
+    const url = `/api/events?clientId=${encodeURIComponent(REALTIME_CLIENT_ID)}`;
+    const es = new EventSource(url);
+    realtimeSource = es;
+
+    es.addEventListener('update', (event) => {
+      let eventType = 'state';
+      try {
+        const parsed = JSON.parse(event.data || '{}');
+        if (parsed.type) eventType = parsed.type;
+      } catch { /* ignore */ }
+      clearTimeout(realtimeSyncTimer);
+      realtimeSyncTimer = setTimeout(() => {
+        refreshFromRealtimeUpdate(eventType);
+      }, 80);
+    });
+
+    es.onerror = () => {
+      // EventSource auto-reconnects; if closed due to auth expiry, drop cleanly
+      if (es.readyState === EventSource.CLOSED) {
+        realtimeSource = null;
+      }
+    };
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && currentUser && currentUser.role === 'user' && !currentUser.mustChangePassword) {
+      connectRealtimeSync();
+      refreshFromRealtimeUpdate('state');
+    }
+  });
+
   async function loadUserStateFromApi() {
     const remote = await apiRequest('/api/state');
     useApi = true;
@@ -1108,8 +1221,9 @@
       logs: remote.logs || {},
     };
     saveState();
-    storageStatusText.textContent = 'Synced with PostgreSQL.';
+    storageStatusText.textContent = 'Synced in real time with PostgreSQL.';
     renderAll();
+    connectRealtimeSync();
   }
 
   async function hydrateFromApi() {
@@ -2433,6 +2547,7 @@
   });
 
   async function performLogout() {
+    disconnectRealtimeSync();
     const wasAdmin = isAdminRole(currentUser?.role);
     try {
       await apiRequest('/api/auth/logout', 'POST');

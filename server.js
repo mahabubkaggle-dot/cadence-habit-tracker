@@ -138,6 +138,31 @@ function safeServerError(err) {
   return process.env.NODE_ENV === 'production' ? 'Internal server error.' : err.message;
 }
 
+// ============================================================
+// Real-Time Cross-Device Sync Hub (Server-Sent Events / SSE)
+// ============================================================
+const sseClientsByUser = new Map(); // userId -> Set<{ res, clientId }>
+
+function getRequestClientId(req) {
+  return String(req.headers['x-cadence-client'] || req.query?.clientId || '').trim().slice(0, 64);
+}
+
+function broadcastUserUpdate(userId, eventType = 'state', originClientId = '') {
+  const clients = sseClientsByUser.get(userId);
+  if (!clients || clients.size === 0) return;
+  const payload = JSON.stringify({ type: eventType, ts: Date.now() });
+  const frame = `event: update\ndata: ${payload}\n\n`;
+  for (const client of clients) {
+    if (originClientId && client.clientId && client.clientId === originClientId) continue;
+    try {
+      client.res.write(frame);
+    } catch {
+      clients.delete(client);
+    }
+  }
+  if (clients.size === 0) sseClientsByUser.delete(userId);
+}
+
 async function writeAuditLog(entry) {
   try {
     await query(
@@ -717,6 +742,8 @@ app.patch('/api/auth/profile', requireAuth, async (req, res) => {
       ipAddress: getClientIp(req),
     });
 
+    broadcastUserUpdate(req.user.id, 'profile', getRequestClientId(req));
+
     res.json({
       user: {
         id: req.user.id,
@@ -991,6 +1018,42 @@ app.post('/api/auth/logout', async (req, res) => {
 // User Habit & Journal Routes (Scoped to req.user.id)
 // ============================================================
 
+app.get('/api/events', requireAuth, requireUserRole, (req, res) => {
+  const userId = req.user.id;
+  const clientId = getRequestClientId(req);
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+  const clientEntry = { res, clientId };
+  if (!sseClientsByUser.has(userId)) {
+    sseClientsByUser.set(userId, new Set());
+  }
+  sseClientsByUser.get(userId).add(clientEntry);
+
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': heartbeat\n\n');
+    } catch {
+      clearInterval(heartbeat);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    const set = sseClientsByUser.get(userId);
+    if (set) {
+      set.delete(clientEntry);
+      if (set.size === 0) sseClientsByUser.delete(userId);
+    }
+  });
+});
+
 function normalizeScheduleDays(raw) {
   let arr = [];
   if (Array.isArray(raw)) {
@@ -1088,6 +1151,7 @@ app.put('/api/settings/theme', requireAuth, async (req, res) => {
        DO UPDATE SET setting_value = EXCLUDED.setting_value`,
       [req.user.id, theme]
     );
+    broadcastUserUpdate(req.user.id, 'theme', getRequestClientId(req));
     res.json({ theme });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
@@ -1117,6 +1181,7 @@ app.post('/api/habits', requireAuth, requireUserRole, async (req, res) => {
         createdAt || new Date().toISOString().slice(0, 10),
       ]
     );
+    broadcastUserUpdate(req.user.id, 'habits', getRequestClientId(req));
     res.status(201).json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
@@ -1145,6 +1210,7 @@ app.put('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => {
         req.user.id,
       ]
     );
+    broadcastUserUpdate(req.user.id, 'habits', getRequestClientId(req));
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
@@ -1154,6 +1220,7 @@ app.put('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => {
 app.delete('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => {
   try {
     await query('DELETE FROM habits WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    broadcastUserUpdate(req.user.id, 'habits', getRequestClientId(req));
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
@@ -1188,6 +1255,7 @@ app.put('/api/logs/:date/habit/:habitId', requireAuth, requireUserRole, async (r
        DO UPDATE SET completed = EXCLUDED.completed, count = EXCLUDED.count, note = EXCLUDED.note`,
       [req.params.habitId, req.params.date, isCompleted, safeCount, String(note || '')]
     );
+    broadcastUserUpdate(req.user.id, 'log', getRequestClientId(req));
     res.json({ ok: true, count: safeCount, completed: isCompleted });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
@@ -1204,6 +1272,7 @@ app.put('/api/logs/:date/journal', requireAuth, requireUserRole, async (req, res
        DO UPDATE SET journal = EXCLUDED.journal, mood = EXCLUDED.mood`,
       [req.user.id, req.params.date, String(journal || ''), String(mood || '').slice(0, 20)]
     );
+    broadcastUserUpdate(req.user.id, 'journal', getRequestClientId(req));
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
@@ -1297,6 +1366,7 @@ app.post('/api/import', requireAuth, requireUserRole, async (req, res) => {
         }
       }
     });
+    broadcastUserUpdate(userId, 'import', getRequestClientId(req));
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
@@ -1314,6 +1384,7 @@ app.delete('/api/data', requireAuth, requireUserRole, async (req, res) => {
       await client.query('DELETE FROM daily_journals WHERE user_id = $1', [userId]);
       await client.query('DELETE FROM habits WHERE user_id = $1', [userId]);
     });
+    broadcastUserUpdate(userId, 'clear', getRequestClientId(req));
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
