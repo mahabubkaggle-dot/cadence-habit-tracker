@@ -2337,7 +2337,9 @@
       return;
     }
 
+    const prevBtnLabel = authSubmitBtn.textContent;
     authSubmitBtn.disabled = true;
+    authSubmitBtn.textContent = authMode === 'register' && !adminPortal ? 'Creating account...' : 'Signing in...';
     try {
       let endpoint = '/api/auth/login';
       let payload = { username, password };
@@ -2374,6 +2376,7 @@
       authError.classList.remove('hidden');
     } finally {
       authSubmitBtn.disabled = false;
+      authSubmitBtn.textContent = prevBtnLabel;
     }
   });
 
