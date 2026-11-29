@@ -1864,17 +1864,30 @@
       const row = document.createElement('div');
       row.className = 'matrix-row';
 
+      let hitsIn14 = 0;
+      let activeIn14 = 0;
+      for (const d of days) {
+        if (isHabitActiveOnDate(habit, d)) {
+          activeIn14 += 1;
+          if (isHabitDone(habit, d)) hitsIn14 += 1;
+        }
+      }
+
       const label = document.createElement('div');
       label.className = 'matrix-label';
       label.style.setProperty('--label-color', habit.color);
       label.title = habit.name;
-      label.innerHTML = renderIconSvg(resolveIconKey(habit), 13);
+      label.innerHTML = renderIconSvg(resolveIconKey(habit), 14);
       const labelText = document.createElement('span');
       labelText.textContent = habit.name;
-      label.appendChild(labelText);
+      const mobileStat = document.createElement('span');
+      mobileStat.className = 'matrix-mobile-stat';
+      mobileStat.textContent = `${hitsIn14}/${activeIn14}d`;
+      label.append(labelText, mobileStat);
       row.appendChild(label);
 
       for (const d of days) {
+        const dt = fromDateKey(d);
         const isBeforeStart = Boolean(habit.createdAt && d < habit.createdAt);
         const isScheduled = isHabitScheduledOnDate(habit, d);
         const target = getHabitTarget(habit);
@@ -1886,6 +1899,11 @@
         btn.type = 'button';
         btn.className = `matrix-cell${isBeforeStart ? ' before-start' : done ? ' done' : partial ? ' partial' : isRestCell ? ' rest-day' : ''}${d === selectedDate ? ' selected-day' : ''}`;
         btn.style.setProperty('--cell-color', habit.color);
+
+        const dayNumSpan = document.createElement('span');
+        dayNumSpan.className = 'matrix-cell-day';
+        dayNumSpan.textContent = String(dt.getDate());
+        btn.appendChild(dayNumSpan);
 
         if (isBeforeStart) {
           btn.disabled = true;

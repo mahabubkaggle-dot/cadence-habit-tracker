@@ -978,6 +978,11 @@ button, input, select, textarea {
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
 
+.matrix-cell-day,
+.matrix-mobile-stat {
+  display: none;
+}
+
 .matrix-cell:hover:not(:disabled) {
   transform: scale(1.1);
 }
@@ -4264,19 +4269,82 @@ button, input, select, textarea {
     padding: 8px 10px;
   }
 
-  /* 14-Day Rhythm Matrix Sticky Habit Labels */
+  /* 14-Day Rhythm Matrix — Self-Contained 2x7 Calendar Cards (Zero Horizontal Scroll) */
   .history-matrix {
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 4px;
+    overflow-x: visible;
+    padding: 0;
+    gap: 10px;
+  }
+  .matrix-header-row {
+    display: none;
+  }
+  .matrix-row {
+    min-width: 0;
+    width: 100%;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--bg);
   }
   .matrix-label {
-    position: sticky;
-    left: 0;
+    grid-column: 1 / -1;
+    position: static;
+    background: transparent;
+    padding: 0 0 6px;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .matrix-mobile-stat {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
     background: var(--surface);
-    z-index: 2;
-    padding-right: 8px;
-    min-width: 112px;
-    max-width: 112px;
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .matrix-cell {
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+  }
+  .matrix-cell-day {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    line-height: 1;
+  }
+  .matrix-cell.done .matrix-cell-day {
+    color: #ffffff;
+    font-weight: 700;
+  }
+  .matrix-cell.partial .matrix-cell-day {
+    color: var(--text);
+    font-weight: 700;
+  }
+  .matrix-cell.before-start .matrix-cell-day,
+  .matrix-cell.rest-day .matrix-cell-day {
+    color: var(--text-faint);
+    opacity: 0.75;
+  }
+  .matrix-cell.selected-day {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
   }
 
   /* Native Mobile Bottom-Sheet Modals */
