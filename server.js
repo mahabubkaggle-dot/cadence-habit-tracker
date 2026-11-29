@@ -1,4 +1,5 @@
 require('dotenv').config();
+const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
@@ -1427,9 +1428,13 @@ app.delete('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) =
   }
 });
 
-// Serve SPA for /, /admin, /settings, /reset-password, etc.
-app.get('*', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+// Serve SPA for /, /admin, /settings, /reset-password, etc. with absolute og:image URLs
+const indexHtmlTemplate = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+app.get('*', (req, res) => {
+  const baseUrl = getAppBaseUrl(req);
+  const html = indexHtmlTemplate.replace(/__APP_BASE_URL__/g, baseUrl);
+  res.type('html').send(html);
 });
 
 // Periodic cleanup of expired sessions and password reset tokens (every hour)
