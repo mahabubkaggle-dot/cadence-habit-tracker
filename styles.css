@@ -636,6 +636,53 @@ button, input, select, textarea {
   gap: 12px;
 }
 
+.habit-drag-handle {
+  width: 22px;
+  height: 30px;
+  margin-left: -6px;
+  margin-right: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-faint);
+  opacity: 0.55;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.habit-item:hover .habit-drag-handle,
+.habit-drag-handle:hover,
+.habit-drag-handle:focus-visible {
+  opacity: 1;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+}
+
+.habit-item.dragging {
+  position: relative;
+  z-index: 20;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md), 0 0 0 2px var(--accent-soft);
+  transition: none;
+  user-select: none;
+}
+
+.habit-item.dragging .habit-drag-handle {
+  cursor: grabbing;
+  opacity: 1;
+  color: var(--accent);
+}
+
+.habit-list.is-reordering {
+  user-select: none;
+}
+
 .check-btn {
   width: 28px;
   height: 28px;
@@ -4377,6 +4424,18 @@ button, input, select, textarea {
     column-gap: 7px;
     row-gap: 6px;
   }
+  .habit-top.has-drag {
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  }
+  .habit-drag-handle {
+    grid-column: 1;
+    grid-row: 1;
+    width: 18px;
+    height: 30px;
+    margin-left: -4px;
+    margin-right: -2px;
+    opacity: 0.7;
+  }
   .check-btn {
     grid-column: 1;
     grid-row: 1;
@@ -4384,12 +4443,18 @@ button, input, select, textarea {
     height: 30px;
     border-radius: 9px;
   }
+  .habit-top.has-drag .check-btn {
+    grid-column: 2;
+  }
   .habit-icon-badge {
     grid-column: 2;
     grid-row: 1;
     width: 28px;
     height: 28px;
     border-radius: 8px;
+  }
+  .habit-top.has-drag .habit-icon-badge {
+    grid-column: 3;
   }
   .habit-info {
     display: contents;
@@ -4400,6 +4465,9 @@ button, input, select, textarea {
     min-width: 0;
     gap: 5px;
   }
+  .habit-top.has-drag .habit-name-row {
+    grid-column: 4;
+  }
   .habit-name {
     font-size: 0.92rem;
     line-height: 1.25;
@@ -4409,6 +4477,9 @@ button, input, select, textarea {
     grid-column: 4;
     grid-row: 1;
     gap: 3px;
+  }
+  .habit-top.has-drag .habit-actions {
+    grid-column: 5;
   }
   .habit-actions .icon-btn {
     width: 28px;
@@ -4421,6 +4492,9 @@ button, input, select, textarea {
     column-gap: 6px;
     row-gap: 5px;
     font-size: 0.74rem;
+  }
+  .habit-top.has-drag .habit-meta {
+    grid-column: 3 / -1;
   }
   .habit-tag,
   .habit-schedule-tag,

@@ -1714,10 +1714,24 @@
 
       const item = document.createElement('article');
       item.className = `habit-item${isDone ? ' completed' : ''}${!isScheduled ? ' rest-day' : ''}`;
+      item.dataset.habitId = habit.id;
+      item.dataset.habitGroup = isScheduled ? 'scheduled' : 'rest';
       item.style.setProperty('--habit-color', habit.color);
 
+      const groupCount = isScheduled ? scheduledList.length : restDayList.length;
       const top = document.createElement('div');
-      top.className = 'habit-top';
+      top.className = `habit-top${groupCount > 1 ? ' has-drag' : ''}`;
+
+      // Drag handle (visible when 2+ habits can be reordered in this group)
+      let dragHandle = null;
+      if (groupCount > 1) {
+        dragHandle = document.createElement('button');
+        dragHandle.type = 'button';
+        dragHandle.className = 'habit-drag-handle';
+        dragHandle.title = 'Drag to reorder';
+        dragHandle.setAttribute('aria-label', `Reorder ${habit.name}`);
+        dragHandle.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`;
+      }
 
       // Check button
       const checkBtn = document.createElement('button');
@@ -1817,7 +1831,11 @@
       editBtn.addEventListener('click', () => openHabitModal(habit));
 
       actions.append(noteBtn, editBtn);
-      top.append(checkBtn, iconEl, info, actions);
+      if (dragHandle) {
+        top.append(dragHandle, checkBtn, iconEl, info, actions);
+      } else {
+        top.append(checkBtn, iconEl, info, actions);
+      }
       item.appendChild(top);
 
       if (isMulti) {
@@ -4407,6 +4425,130 @@
       installAppMenuBtn.classList.add('hidden');
     });
   }
+
+  // Pointer-based Drag & Drop Habit Reordering (works on Desktop mouse + Mobile touch)
+  (function initHabitDragAndDrop() {
+    let activeDrag = null;
+
+    function getGroupItems(group) {
+      return Array.from(habitList.querySelectorAll(`.habit-item[data-habit-group="${group}"]`));
+    }
+
+    function finishDrag() {
+      if (!activeDrag) return;
+      const { draggedEl, group, initialIds, pointerId, handle } = activeDrag;
+      activeDrag = null;
+
+      try {
+        handle.releasePointerCapture(pointerId);
+      } catch { /* ignore */ }
+
+      draggedEl.style.transform = '';
+      draggedEl.classList.remove('dragging');
+      habitList.classList.remove('is-reordering');
+
+      const nextIds = getGroupItems(group).map((el) => el.dataset.habitId);
+      const changed = nextIds.length === initialIds.length && nextIds.some((id, idx) => id !== initialIds[idx]);
+      if (!changed) return;
+
+      // Map reordered subset back into the exact indices they occupied in state.habits
+      const idSet = new Set(nextIds);
+      const habitById = new Map(state.habits.map((h) => [h.id, h]));
+      let ptr = 0;
+      state.habits = state.habits.map((h) => {
+        if (!idSet.has(h.id)) return h;
+        const replacement = habitById.get(nextIds[ptr++]);
+        return replacement || h;
+      });
+
+      saveState();
+      renderHabitList();
+      renderHistoryMatrix();
+      syncToApi(() =>
+        apiRequest('/api/habits/reorder', 'PUT', {
+          habitIds: state.habits.map((h) => h.id),
+        })
+      );
+    }
+
+    habitList.addEventListener('pointerdown', (e) => {
+      const handle = e.target.closest('.habit-drag-handle');
+      if (!handle) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      const draggedEl = handle.closest('.habit-item');
+      if (!draggedEl) return;
+      const group = draggedEl.dataset.habitGroup || 'scheduled';
+      const siblings = getGroupItems(group);
+      if (siblings.length < 2) return;
+
+      e.preventDefault();
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch { /* ignore */ }
+
+      const computedGap = parseFloat(window.getComputedStyle(habitList).rowGap || window.getComputedStyle(habitList).gap) || 10;
+      draggedEl.classList.add('dragging');
+      habitList.classList.add('is-reordering');
+
+      activeDrag = {
+        draggedEl,
+        handle,
+        group,
+        pointerId: e.pointerId,
+        anchorY: e.clientY,
+        gap: computedGap,
+        initialIds: siblings.map((el) => el.dataset.habitId),
+      };
+    });
+
+    habitList.addEventListener('pointermove', (e) => {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      e.preventDefault();
+
+      const { draggedEl, group, gap } = activeDrag;
+      let deltaY = e.clientY - activeDrag.anchorY;
+      draggedEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.012)`;
+
+      const siblings = getGroupItems(group);
+      const idx = siblings.indexOf(draggedEl);
+      if (idx === -1) return;
+
+      const dragRect = draggedEl.getBoundingClientRect();
+      const dragMidY = dragRect.top + dragRect.height / 2;
+
+      if (idx > 0) {
+        const prev = siblings[idx - 1];
+        const prevRect = prev.getBoundingClientRect();
+        if (dragMidY < prevRect.top + prevRect.height / 2) {
+          habitList.insertBefore(draggedEl, prev);
+          activeDrag.anchorY -= prevRect.height + gap;
+          deltaY = e.clientY - activeDrag.anchorY;
+          draggedEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.012)`;
+          return;
+        }
+      }
+
+      if (idx < siblings.length - 1) {
+        const next = siblings[idx + 1];
+        const nextRect = next.getBoundingClientRect();
+        if (dragMidY > nextRect.top + nextRect.height / 2) {
+          habitList.insertBefore(draggedEl, next.nextSibling);
+          activeDrag.anchorY += nextRect.height + gap;
+          deltaY = e.clientY - activeDrag.anchorY;
+          draggedEl.style.transform = `translate3d(0, ${deltaY}px, 0) scale(1.012)`;
+        }
+      }
+    });
+
+    habitList.addEventListener('pointerup', (e) => {
+      if (activeDrag && e.pointerId === activeDrag.pointerId) finishDrag();
+    });
+
+    habitList.addEventListener('pointercancel', (e) => {
+      if (activeDrag && e.pointerId === activeDrag.pointerId) finishDrag();
+    });
+  })();
 
   // Deactivate Account (pause until next login)
   const deactivateAccountRow = document.getElementById('deactivateAccountRow');

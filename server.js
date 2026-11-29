@@ -1261,6 +1261,33 @@ app.post('/api/habits', requireAuth, requireUserRole, async (req, res) => {
   }
 });
 
+app.put('/api/habits/reorder', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const rawIds = req.body?.habitIds;
+    if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 500) {
+      return res.status(400).json({ error: 'habitIds must be a non-empty array' });
+    }
+    const habitIds = [...new Set(rawIds.map((id) => String(id || '').trim()).filter(Boolean))];
+    if (habitIds.length === 0) {
+      return res.status(400).json({ error: 'No valid habit IDs provided' });
+    }
+
+    await withTransaction(async (client) => {
+      for (let i = 0; i < habitIds.length; i++) {
+        await client.query(
+          'UPDATE habits SET sort_order = $1 WHERE id = $2 AND user_id = $3',
+          [i + 1, habitIds[i], req.user.id]
+        );
+      }
+    });
+
+    broadcastUserUpdate(req.user.id, 'habits', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
 app.put('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => {
   try {
     const { name, category, goal = '', targetCount = 1, scheduleDays, icon = 'activity', color = '#0f766e' } = req.body;
