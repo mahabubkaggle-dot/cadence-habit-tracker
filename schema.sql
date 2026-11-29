@@ -90,31 +90,6 @@ CREATE TABLE IF NOT EXISTS daily_journals (
   PRIMARY KEY (user_id, log_date)
 );
 
-CREATE TABLE IF NOT EXISTS tasks (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  title VARCHAR(180) NOT NULL,
-  notes TEXT NOT NULL DEFAULT '',
-  priority VARCHAR(16) NOT NULL DEFAULT 'medium',
-  due_date DATE NULL,
-  completed BOOLEAN NOT NULL DEFAULT FALSE,
-  completed_at TIMESTAMPTZ NULL,
-  sort_order SERIAL NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS focus_sessions (
-  id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  mode VARCHAR(24) NOT NULL DEFAULT 'focus',
-  label VARCHAR(160) NOT NULL DEFAULT '',
-  linked_type VARCHAR(16) NULL,
-  linked_id TEXT NULL,
-  duration_minutes INT NOT NULL DEFAULT 25,
-  log_date DATE NOT NULL DEFAULT CURRENT_DATE,
-  completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 -- Safe additive column migrations for existing databases
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(160) NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE;
@@ -128,6 +103,4 @@ ALTER TABLE habits ADD COLUMN IF NOT EXISTS schedule_days VARCHAR(20) NOT NULL D
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email)) WHERE email IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_habits_user_id ON habits (user_id);
-CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks (user_id, completed, sort_order);
-CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_date ON focus_sessions (user_id, log_date DESC, completed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs (created_at DESC, id DESC);
