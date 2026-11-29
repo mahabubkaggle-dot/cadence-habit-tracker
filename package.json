@@ -1,0 +1,16 @@
+{
+  "name": "cadence-habit-tracker",
+  "version": "1.0.0",
+  "description": "Daily habit and progress journal web app backed by PostgreSQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test-smtp": "node -e \"require('dotenv').config(); require('./mailer').verifySmtpConnection().then(() => process.exit(0)).catch((e) => { console.error(e.message); process.exit(1); })\""
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^10.6.1",
+    "pg": "^8.23.1"
+  }
+}

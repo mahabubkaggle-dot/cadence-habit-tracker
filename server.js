@@ -1,0 +1,1462 @@
+require('dotenv').config();
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const { query, withTransaction, initDatabase } = require('./db');
+const { sendPasswordResetEmail } = require('./mailer');
+const {
+  SESSION_COOKIE,
+  USER_SESSION_TTL_MS,
+  ADMIN_SESSION_TTL_MS,
+  DUMMY_PASSWORD_HASH,
+  isAdminRole,
+  getPermissions,
+  hashPassword,
+  verifyPassword,
+  validatePasswordStrength,
+  generateSessionToken,
+  hashToken,
+  parseCookies,
+  setSessionCookie,
+  clearSessionCookie,
+  getClientIp,
+  checkLoginRateLimit,
+  recordFailedLogin,
+  clearLoginAttempts,
+  checkApiRateLimit,
+} = require('./auth');
+
+const app = express();
+const PORT = Number(process.env.PORT || 4173);
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(express.json({ limit: '2mb' }));
+
+// Security response headers (CSP, HSTS, Permissions-Policy, anti-clickjacking)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('X-XSS-Protection', '0');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+
+  if (process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  const isPromoPage = req.path === '/promo.html';
+  const scriptSrc = isPromoPage ? "'self' 'unsafe-inline'" : "'self'";
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      `script-src ${scriptSrc}`,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com",
+      "img-src 'self' data: blob:",
+      "media-src 'self' blob:",
+      "connect-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ].join('; ')
+  );
+
+  if (req.path.startsWith('/api')) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+  }
+  next();
+});
+
+// Global API rate limit + hardened Origin/Referer CSRF protection
+app.use('/api', (req, res, next) => {
+  const apiRate = checkApiRateLimit(getClientIp(req));
+  if (!apiRate.allowed) {
+    res.setHeader('Retry-After', String(apiRate.retryAfterSec));
+    return res.status(429).json({ error: 'Too many API requests. Please slow down.' });
+  }
+
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+
+  const host = req.headers.host;
+  const origin = req.headers.origin;
+  const referer = req.headers.referer;
+  const fetchSite = req.headers['sec-fetch-site'];
+
+  if (fetchSite && !['same-origin', 'same-site', 'none'].includes(fetchSite)) {
+    return res.status(403).json({ error: 'Cross-site request blocked (CSRF protection).' });
+  }
+
+  const sourceHeader = origin || referer;
+  if (sourceHeader && host) {
+    try {
+      const sourceHost = new URL(sourceHeader).host;
+      if (sourceHost !== host) {
+        return res.status(403).json({ error: 'Cross-origin request blocked (CSRF protection).' });
+      }
+    } catch {
+      return res.status(403).json({ error: 'Invalid request origin.' });
+    }
+  } else if (host && !req.is('application/json') && req.headers['content-length'] && req.headers['content-length'] !== '0') {
+    return res.status(403).json({ error: 'Missing request origin (CSRF protection).' });
+  }
+  next();
+});
+
+// Strict allowlist for public frontend files (never expose server.js, db.js, auth.js, .env, schema.sql, package.json)
+const PUBLIC_FILES = new Set([
+  '/styles.css',
+  '/app.js',
+  '/promo.html',
+  '/promo-engine.js',
+  '/favicon.svg',
+]);
+
+app.use('/assets', express.static(path.join(__dirname, 'assets'), { dotfiles: 'ignore' }));
+
+app.get(Array.from(PUBLIC_FILES), (req, res) => {
+  res.sendFile(path.join(__dirname, req.path.slice(1)));
+});
+
+function formatDateKey(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value.slice(0, 10);
+  const d = new Date(value);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function safeServerError(err) {
+  return process.env.NODE_ENV === 'production' ? 'Internal server error.' : err.message;
+}
+
+async function writeAuditLog(entry) {
+  try {
+    await query(
+      `INSERT INTO audit_logs (actor_id, actor_username, action, target_id, target_label, details, ip_address)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        entry.actorId || null,
+        String(entry.actorUsername || 'anonymous').slice(0, 60),
+        String(entry.action || 'unknown').slice(0, 60),
+        entry.targetId || null,
+        String(entry.targetLabel || '').slice(0, 120),
+        String(entry.details || '').slice(0, 400),
+        String(entry.ipAddress || '').slice(0, 64),
+      ]
+    );
+  } catch (err) {
+    console.error('Audit log write warning:', err.message);
+  }
+}
+
+async function createSession(userId, role) {
+  const ttlMs = isAdminRole(role) ? ADMIN_SESSION_TTL_MS : USER_SESSION_TTL_MS;
+  const token = generateSessionToken();
+  const tokenHash = hashToken(token);
+  const expiresAt = new Date(Date.now() + ttlMs);
+  await query(
+    'INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, $3)',
+    [tokenHash, userId, expiresAt]
+  );
+  return { token, ttlMs, sameSite: isAdminRole(role) ? 'Strict' : 'Lax' };
+}
+
+function parseAvatarTransform(raw) {
+  const fallback = { zoom: 1, nx: 0, ny: 0 };
+  if (!raw) return fallback;
+  try {
+    const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const zoom = Math.max(1, Math.min(3, Number(obj?.zoom) || 1));
+    const nx = Math.max(-2, Math.min(2, Number(obj?.nx) || 0));
+    const ny = Math.max(-2, Math.min(2, Number(obj?.ny) || 0));
+    return { zoom, nx, ny };
+  } catch {
+    return fallback;
+  }
+}
+
+async function getSessionUser(req) {
+  const cookies = parseCookies(req);
+  const rawToken = cookies[SESSION_COOKIE];
+  if (!rawToken) return null;
+
+  const tokenHash = hashToken(rawToken);
+  const result = await query(
+    `SELECT u.id, u.username, u.email, u.display_name, u.role, u.is_active,
+            u.must_change_password, u.avatar_url, u.avatar_transform, s.expires_at
+     FROM sessions s
+     INNER JOIN users u ON u.id = s.user_id
+     WHERE s.token = $1`,
+    [tokenHash]
+  );
+
+  const row = result.rows[0];
+  if (!row) return null;
+
+  if (!row.is_active || new Date(row.expires_at) < new Date()) {
+    await query('DELETE FROM sessions WHERE token = $1', [tokenHash]);
+    return null;
+  }
+
+  return {
+    id: row.id,
+    username: row.username,
+    email: row.email || '',
+    displayName: row.display_name,
+    role: row.role,
+    avatarUrl: row.avatar_url || '',
+    avatarTransform: parseAvatarTransform(row.avatar_transform),
+    mustChangePassword: Boolean(row.must_change_password),
+    token: tokenHash,
+  };
+}
+
+async function requireAuth(req, res, next) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) return res.status(401).json({ error: 'Authentication required' });
+    if (user.mustChangePassword && req.path !== '/auth/change-password') {
+      return res.status(403).json({
+        error: 'You must update your password before continuing.',
+        code: 'PASSWORD_CHANGE_REQUIRED',
+      });
+    }
+    req.user = user;
+    next();
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+}
+
+function requireUserRole(req, res, next) {
+  if (!req.user || req.user.role !== 'user') {
+    return res.status(403).json({ error: 'This endpoint is only available to regular user accounts.' });
+  }
+  next();
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.user || !isAdminRole(req.user.role)) {
+    return res.status(403).json({ error: 'Admin portal access required' });
+  }
+  req.permissions = getPermissions(req.user.role);
+  next();
+}
+
+// ============================================================
+// Health & Authentication Routes
+// ============================================================
+
+app.get('/api/health', async (_req, res) => {
+  try {
+    await query('SELECT 1 AS ok');
+    res.json({ ok: true, database: 'postgresql' });
+  } catch (err) {
+    res.status(503).json({ ok: false, error: safeServerError(err) });
+  }
+});
+
+app.get('/api/auth/me', async (req, res) => {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) return res.status(401).json({ error: 'Not authenticated' });
+    res.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email || '',
+        displayName: user.displayName,
+        role: user.role,
+        avatarUrl: user.avatarUrl || '',
+        avatarTransform: user.avatarTransform || { zoom: 1, nx: 0, ny: 0 },
+        permissions: getPermissions(user.role),
+        mustChangePassword: user.mustChangePassword,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+function normalizeEmail(raw) {
+  return String(raw || '').trim().toLowerCase().slice(0, 160);
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+function getAppBaseUrl(req) {
+  if (process.env.APP_BASE_URL && process.env.APP_BASE_URL.trim()) {
+    return process.env.APP_BASE_URL.trim().replace(/\/+$/, '');
+  }
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+  const host = req.headers.host || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const ip = getClientIp(req);
+    const rate = checkLoginRateLimit(`reg:${ip}`);
+    if (!rate.allowed) {
+      return res.status(429).json({
+        error: `Too many requests. Try again in ${Math.ceil(rate.retryAfterSec / 60)} minute(s).`,
+      });
+    }
+
+    const rawUsername = String(req.body?.username || '').trim().toLowerCase();
+    const rawEmail = normalizeEmail(req.body?.email);
+    const displayName = String(req.body?.displayName || '').trim() || rawUsername;
+    const password = String(req.body?.password || '');
+
+    if (!/^[a-z0-9._-]{3,32}$/.test(rawUsername)) {
+      return res.status(400).json({
+        error: 'Username must be 3–32 characters (letters, numbers, ., _, -).',
+      });
+    }
+    if (rawEmail && !isValidEmail(rawEmail)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    const pwErr = validatePasswordStrength(password);
+    if (pwErr) return res.status(400).json({ error: pwErr });
+
+    const existing = await query('SELECT id FROM users WHERE username = $1', [rawUsername]);
+    if (existing.rows.length > 0) {
+      recordFailedLogin(`reg:${ip}`);
+      return res.status(409).json({ error: 'That username is already taken.' });
+    }
+
+    if (rawEmail) {
+      const existingEmail = await query('SELECT id FROM users WHERE LOWER(email) = $1', [rawEmail]);
+      if (existingEmail.rows.length > 0) {
+        recordFailedLogin(`reg:${ip}`);
+        return res.status(409).json({ error: 'An account with that email already exists.' });
+      }
+    }
+
+    const userId = `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const passwordHash = hashPassword(password);
+
+    await query(
+      `INSERT INTO users (id, username, email, display_name, password_hash, role, is_active, must_change_password)
+       VALUES ($1, $2, $3, $4, $5, 'user', TRUE, FALSE)`,
+      [userId, rawUsername, rawEmail || null, displayName.slice(0, 100), passwordHash]
+    );
+
+    const { token, ttlMs, sameSite } = await createSession(userId, 'user');
+    setSessionCookie(req, res, token, ttlMs, sameSite);
+
+    await writeAuditLog({
+      actorId: userId,
+      actorUsername: rawUsername,
+      action: 'auth.register',
+      targetId: userId,
+      targetLabel: rawUsername,
+      details: 'Self-registered new user account',
+      ipAddress: ip,
+    });
+
+    res.status(201).json({
+      user: {
+        id: userId,
+        username: rawUsername,
+        email: rawEmail,
+        displayName: displayName.slice(0, 100),
+        role: 'user',
+        avatarUrl: '',
+        avatarTransform: { zoom: 1, nx: 0, ny: 0 },
+        permissions: getPermissions('user'),
+        mustChangePassword: false,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+async function handlePortalLogin(req, res, expectedRole) {
+  try {
+    const ip = getClientIp(req);
+    const identifier = String(req.body?.username || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const rateKey = `login:${expectedRole}:${ip}:${identifier || '_'}`;
+
+    const rate = checkLoginRateLimit(rateKey);
+    if (!rate.allowed) {
+      await writeAuditLog({
+        actorUsername: identifier || 'anonymous',
+        action: 'auth.login_rate_limited',
+        targetLabel: identifier,
+        details: `Rate limit exceeded on ${expectedRole} portal; retry after ${rate.retryAfterSec}s`,
+        ipAddress: ip,
+      });
+      return res.status(429).json({
+        error: `Too many failed sign-in attempts. Try again in ${Math.ceil(rate.retryAfterSec / 60)} minute(s).`,
+      });
+    }
+
+    if (!identifier || !password) {
+      return res.status(400).json({ error: 'Username and password are required.' });
+    }
+
+    const result = await query(
+      `SELECT id, username, email, display_name, password_hash, role, is_active,
+              must_change_password, avatar_url, avatar_transform
+       FROM users
+       WHERE username = $1 OR (email IS NOT NULL AND LOWER(email) = $1)`,
+      [identifier]
+    );
+
+    const user = result.rows[0];
+    const passwordMatches = user
+      ? verifyPassword(password, user.password_hash)
+      : (verifyPassword(password, DUMMY_PASSWORD_HASH), false);
+
+    if (!user || !passwordMatches) {
+      recordFailedLogin(rateKey);
+      await writeAuditLog({
+        actorId: user?.id || null,
+        actorUsername: identifier,
+        action: 'auth.login_failed',
+        targetId: user?.id || null,
+        targetLabel: identifier,
+        details: `Invalid credentials on ${expectedRole} portal`,
+        ipAddress: ip,
+      });
+      return res.status(401).json({ error: 'Invalid username or password.' });
+    }
+
+    const roleAllowed = expectedRole === 'admin' ? isAdminRole(user.role) : user.role === 'user';
+    if (!roleAllowed) {
+      recordFailedLogin(rateKey);
+      await writeAuditLog({
+        actorId: user.id,
+        actorUsername: user.username,
+        action: 'auth.login_failed',
+        targetId: user.id,
+        targetLabel: user.username,
+        details: `Role "${user.role}" denied on ${expectedRole} portal`,
+        ipAddress: ip,
+      });
+      if (expectedRole === 'admin') {
+        return res.status(403).json({ error: 'Staff or administrator account required for the Admin Portal.' });
+      }
+      return res.status(403).json({ error: 'Staff and admin accounts must sign in through the Admin Portal (/admin/login).' });
+    }
+
+    if (!user.is_active) {
+      recordFailedLogin(rateKey);
+      await writeAuditLog({
+        actorId: user.id,
+        actorUsername: user.username,
+        action: 'auth.login_failed',
+        targetId: user.id,
+        targetLabel: user.username,
+        details: 'Account is disabled',
+        ipAddress: ip,
+      });
+      return res.status(403).json({ error: 'This account has been disabled by an administrator.' });
+    }
+
+    clearLoginAttempts(rateKey);
+
+    const { token, ttlMs, sameSite } = await createSession(user.id, user.role);
+    setSessionCookie(req, res, token, ttlMs, sameSite);
+
+    await writeAuditLog({
+      actorId: user.id,
+      actorUsername: user.username,
+      action: 'auth.login_success',
+      targetId: user.id,
+      targetLabel: user.username,
+      details: `Signed in via ${expectedRole} portal`,
+      ipAddress: ip,
+    });
+
+    res.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email || '',
+        displayName: user.display_name,
+        role: user.role,
+        avatarUrl: user.avatar_url || '',
+        avatarTransform: parseAvatarTransform(user.avatar_transform),
+        permissions: getPermissions(user.role),
+        mustChangePassword: Boolean(user.must_change_password),
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+}
+
+app.post('/api/auth/login', (req, res) => handlePortalLogin(req, res, 'user'));
+app.post('/api/admin/login', (req, res) => handlePortalLogin(req, res, 'admin'));
+
+app.patch('/api/auth/profile', requireAuth, async (req, res) => {
+  try {
+    const displayName = String(req.body?.displayName || '').trim().slice(0, 100);
+    if (!displayName) {
+      return res.status(400).json({ error: 'Display name is required.' });
+    }
+
+    let nextAvatarUrl = req.user.avatarUrl || '';
+    if (req.body?.avatarUrl !== undefined) {
+      const rawAvatar = String(req.body.avatarUrl || '').trim();
+      if (rawAvatar === '') {
+        nextAvatarUrl = '';
+      } else if (/^data:image\/(png|jpeg|jpg|webp);base64,/.test(rawAvatar) && rawAvatar.length <= 900000) {
+        nextAvatarUrl = rawAvatar;
+      } else {
+        return res.status(400).json({ error: 'Invalid profile picture format or image is too large.' });
+      }
+    }
+
+    const nextTransform =
+      nextAvatarUrl === ''
+        ? { zoom: 1, nx: 0, ny: 0 }
+        : req.body?.avatarTransform !== undefined
+          ? parseAvatarTransform(req.body.avatarTransform)
+          : req.user.avatarTransform || { zoom: 1, nx: 0, ny: 0 };
+
+    let nextEmail = req.user.email || '';
+    if (req.body?.email !== undefined) {
+      const candidateEmail = normalizeEmail(req.body.email);
+      if (candidateEmail && !isValidEmail(candidateEmail)) {
+        return res.status(400).json({ error: 'Please enter a valid email address.' });
+      }
+      if (candidateEmail) {
+        const dup = await query(
+          'SELECT id FROM users WHERE LOWER(email) = $1 AND id <> $2',
+          [candidateEmail, req.user.id]
+        );
+        if (dup.rows.length > 0) {
+          return res.status(409).json({ error: 'That email address is already linked to another account.' });
+        }
+      }
+      nextEmail = candidateEmail;
+    }
+
+    await query(
+      'UPDATE users SET display_name = $1, email = $2, avatar_url = $3, avatar_transform = $4 WHERE id = $5',
+      [displayName, nextEmail || null, nextAvatarUrl || null, nextAvatarUrl ? JSON.stringify(nextTransform) : null, req.user.id]
+    );
+
+    await writeAuditLog({
+      actorId: req.user.id,
+      actorUsername: req.user.username,
+      action: 'auth.profile_updated',
+      targetId: req.user.id,
+      targetLabel: req.user.username,
+      details: `Updated profile (${displayName})`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.json({
+      user: {
+        id: req.user.id,
+        username: req.user.username,
+        email: nextEmail,
+        displayName,
+        role: req.user.role,
+        avatarUrl: nextAvatarUrl,
+        avatarTransform: nextTransform,
+        permissions: getPermissions(req.user.role),
+        mustChangePassword: false,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/auth/change-password', async (req, res) => {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) return res.status(401).json({ error: 'Authentication required' });
+
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+
+    const pwErr = validatePasswordStrength(newPassword);
+    if (pwErr) return res.status(400).json({ error: pwErr });
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ error: 'New password must be different from your current password.' });
+    }
+
+    const resUser = await query('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+    const row = resUser.rows[0];
+    if (!row || !verifyPassword(currentPassword, row.password_hash)) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const newHash = hashPassword(newPassword);
+    await withTransaction(async (client) => {
+      await client.query(
+        'UPDATE users SET password_hash = $1, must_change_password = FALSE WHERE id = $2',
+        [newHash, user.id]
+      );
+      await client.query('DELETE FROM sessions WHERE user_id = $1', [user.id]);
+    });
+
+    const { token, ttlMs, sameSite } = await createSession(user.id, user.role);
+    setSessionCookie(req, res, token, ttlMs, sameSite);
+
+    await writeAuditLog({
+      actorId: user.id,
+      actorUsername: user.username,
+      action: 'auth.password_changed',
+      targetId: user.id,
+      targetLabel: user.username,
+      details: 'Password updated and existing sessions rotated',
+      ipAddress: getClientIp(req),
+    });
+
+    res.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email || '',
+        displayName: user.displayName,
+        role: user.role,
+        avatarUrl: user.avatarUrl || '',
+        avatarTransform: user.avatarTransform || { zoom: 1, nx: 0, ny: 0 },
+        permissions: getPermissions(user.role),
+        mustChangePassword: false,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 minutes
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const ip = getClientIp(req);
+    const rate = checkLoginRateLimit(`forgot:${ip}`);
+    if (!rate.allowed) {
+      return res.status(429).json({
+        error: `Too many reset requests. Try again in ${Math.ceil(rate.retryAfterSec / 60)} minute(s).`,
+      });
+    }
+
+    const identifier = String(req.body?.identifier || '').trim().toLowerCase();
+    if (!identifier) {
+      return res.status(400).json({ error: 'Please enter your email address or username.' });
+    }
+
+    recordFailedLogin(`forgot:${ip}`);
+
+    const genericMessage =
+      'If an account matches that email or username, a password reset link has been sent.';
+
+    const lookup = await query(
+      `SELECT id, username, email, display_name, role, is_active
+       FROM users
+       WHERE username = $1 OR (email IS NOT NULL AND LOWER(email) = $1)`,
+      [identifier]
+    );
+
+    const user = lookup.rows[0];
+    if (!user || !user.is_active || user.role !== 'user') {
+      return res.json({ ok: true, message: genericMessage });
+    }
+
+    await query(
+      'DELETE FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL',
+      [user.id]
+    );
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+
+    await query(
+      'INSERT INTO password_reset_tokens (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
+      [tokenHash, user.id, expiresAt]
+    );
+
+    const resetUrl = `${getAppBaseUrl(req)}/reset-password?token=${encodeURIComponent(rawToken)}`;
+    const delivery = await sendPasswordResetEmail({
+      toEmail: user.email || '',
+      username: user.username,
+      displayName: user.display_name,
+      resetUrl,
+    });
+
+    await writeAuditLog({
+      actorId: user.id,
+      actorUsername: user.username,
+      action: 'auth.password_reset_requested',
+      targetId: user.id,
+      targetLabel: user.username,
+      details: `Reset link issued (${delivery.mode})`,
+      ipAddress: ip,
+    });
+
+    const payload = { ok: true, message: genericMessage };
+    if (process.env.NODE_ENV !== 'production' && delivery.mode === 'dev_preview') {
+      payload.devResetUrl = resetUrl;
+    }
+    res.json(payload);
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.get('/api/auth/reset-password/verify', async (req, res) => {
+  try {
+    const rawToken = String(req.query?.token || '').trim();
+    if (!rawToken || rawToken.length < 32) {
+      return res.status(400).json({ valid: false, error: 'Invalid or missing reset token.' });
+    }
+
+    const tokenHash = hashToken(rawToken);
+    const result = await query(
+      `SELECT t.expires_at, t.used_at, u.username, u.is_active, u.role
+       FROM password_reset_tokens t
+       INNER JOIN users u ON u.id = t.user_id
+       WHERE t.token_hash = $1`,
+      [tokenHash]
+    );
+
+    const row = result.rows[0];
+    if (!row || row.used_at || !row.is_active || row.role !== 'user' || new Date(row.expires_at) < new Date()) {
+      return res.status(400).json({ valid: false, error: 'This password reset link is invalid or has expired.' });
+    }
+
+    res.json({ valid: true, username: row.username });
+  } catch (err) {
+    res.status(500).json({ valid: false, error: safeServerError(err) });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const ip = getClientIp(req);
+    const rate = checkLoginRateLimit(`reset:${ip}`);
+    if (!rate.allowed) {
+      return res.status(429).json({
+        error: `Too many attempts. Try again in ${Math.ceil(rate.retryAfterSec / 60)} minute(s).`,
+      });
+    }
+    recordFailedLogin(`reset:${ip}`);
+
+    const rawToken = String(req.body?.token || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!rawToken || rawToken.length < 32) {
+      return res.status(400).json({ error: 'Invalid or missing reset token.' });
+    }
+    const pwErr = validatePasswordStrength(newPassword);
+    if (pwErr) return res.status(400).json({ error: pwErr });
+
+    const tokenHash = hashToken(rawToken);
+    const result = await query(
+      `SELECT t.user_id, t.expires_at, t.used_at, u.username, u.is_active, u.role
+       FROM password_reset_tokens t
+       INNER JOIN users u ON u.id = t.user_id
+       WHERE t.token_hash = $1`,
+      [tokenHash]
+    );
+
+    const row = result.rows[0];
+    if (!row || row.used_at || !row.is_active || row.role !== 'user' || new Date(row.expires_at) < new Date()) {
+      return res.status(400).json({ error: 'This password reset link is invalid or has expired.' });
+    }
+
+    const newHash = hashPassword(newPassword);
+    await withTransaction(async (client) => {
+      await client.query(
+        'UPDATE users SET password_hash = $1, must_change_password = FALSE WHERE id = $2',
+        [newHash, row.user_id]
+      );
+      await client.query(
+        'UPDATE password_reset_tokens SET used_at = NOW() WHERE token_hash = $1',
+        [tokenHash]
+      );
+      await client.query('DELETE FROM sessions WHERE user_id = $1', [row.user_id]);
+    });
+
+    await writeAuditLog({
+      actorId: row.user_id,
+      actorUsername: row.username,
+      action: 'auth.password_reset_completed',
+      targetId: row.user_id,
+      targetLabel: row.username,
+      details: 'Password reset completed via recovery link; existing sessions invalidated',
+      ipAddress: ip,
+    });
+
+    res.json({ ok: true, message: 'Password updated! You can now sign in with your new password.' });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/auth/logout', async (req, res) => {
+  try {
+    const user = await getSessionUser(req).catch(() => null);
+    const cookies = parseCookies(req);
+    const token = cookies[SESSION_COOKIE];
+    if (token) {
+      await query('DELETE FROM sessions WHERE token = $1', [hashToken(token)]);
+      if (user) {
+        await writeAuditLog({
+          actorId: user.id,
+          actorUsername: user.username,
+          action: 'auth.logout',
+          targetId: user.id,
+          targetLabel: user.username,
+          details: 'Signed out',
+          ipAddress: getClientIp(req),
+        });
+      }
+    }
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+// ============================================================
+// User Habit & Journal Routes (Scoped to req.user.id)
+// ============================================================
+
+function normalizeScheduleDays(raw) {
+  let arr = [];
+  if (Array.isArray(raw)) {
+    arr = raw.map((n) => parseInt(n, 10));
+  } else if (typeof raw === 'string' && raw.trim()) {
+    arr = raw.split(',').map((n) => parseInt(n.trim(), 10));
+  }
+  const clean = [...new Set(arr.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort((a, b) => a - b);
+  return clean.length > 0 ? clean : [0, 1, 2, 3, 4, 5, 6];
+}
+
+function serializeScheduleDays(raw) {
+  return normalizeScheduleDays(raw).join(',');
+}
+
+app.get('/api/state', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const [settingsRes, habitsRes, habitLogsRes, journalsRes] = await Promise.all([
+      query('SELECT setting_key, setting_value FROM app_settings WHERE user_id = $1', [userId]),
+      query(
+        `SELECT id, name, category, goal, target_count, schedule_days, icon, color, created_at
+         FROM habits
+         WHERE user_id = $1
+         ORDER BY sort_order ASC`,
+        [userId]
+      ),
+      query(
+        `SELECT hl.habit_id, hl.log_date, hl.completed, hl.count, hl.note
+         FROM habit_logs hl
+         INNER JOIN habits h ON h.id = hl.habit_id
+         WHERE h.user_id = $1`,
+        [userId]
+      ),
+      query('SELECT log_date, journal, mood FROM daily_journals WHERE user_id = $1', [userId]),
+    ]);
+
+    const settings = Object.fromEntries(
+      settingsRes.rows.map((r) => [r.setting_key, r.setting_value])
+    );
+
+    const habits = habitsRes.rows.map((h) => ({
+      id: h.id,
+      name: h.name,
+      category: h.category,
+      goal: h.goal || '',
+      targetCount: Math.max(1, Number(h.target_count) || 1),
+      scheduleDays: normalizeScheduleDays(h.schedule_days),
+      icon: h.icon || 'activity',
+      color: h.color || '#0f766e',
+      createdAt: formatDateKey(h.created_at),
+    }));
+
+    const logs = {};
+    const ensureDay = (dateKey) => {
+      if (!logs[dateKey]) {
+        logs[dateKey] = { completed: {}, counts: {}, notes: {}, journal: '', mood: '' };
+      }
+      return logs[dateKey];
+    };
+
+    for (const row of habitLogsRes.rows) {
+      const dateKey = formatDateKey(row.log_date);
+      const day = ensureDay(dateKey);
+      const countVal = Math.max(0, Number(row.count) || (row.completed ? 1 : 0));
+      if (row.completed) day.completed[row.habit_id] = true;
+      if (countVal > 0) day.counts[row.habit_id] = countVal;
+      if (row.note) day.notes[row.habit_id] = row.note;
+    }
+
+    for (const row of journalsRes.rows) {
+      const dateKey = formatDateKey(row.log_date);
+      const day = ensureDay(dateKey);
+      day.journal = row.journal || '';
+      day.mood = row.mood || '';
+    }
+
+    res.json({
+      theme: settings.theme || 'light',
+      habits,
+      logs,
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.put('/api/settings/theme', requireAuth, async (req, res) => {
+  try {
+    const theme = req.body.theme === 'dark' ? 'dark' : 'light';
+    await query(
+      `INSERT INTO app_settings (user_id, setting_key, setting_value)
+       VALUES ($1, 'theme', $2)
+       ON CONFLICT (user_id, setting_key)
+       DO UPDATE SET setting_value = EXCLUDED.setting_value`,
+      [req.user.id, theme]
+    );
+    res.json({ theme });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/habits', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const { id, name, category, goal = '', targetCount = 1, scheduleDays, icon = 'activity', color = '#0f766e', createdAt } = req.body;
+    if (!id || !name) return res.status(400).json({ error: 'id and name are required' });
+    const safeTargetCount = Math.min(99, Math.max(1, parseInt(targetCount, 10) || 1));
+    const safeScheduleDays = serializeScheduleDays(scheduleDays);
+
+    await query(
+      `INSERT INTO habits (id, user_id, name, category, goal, target_count, schedule_days, icon, color, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        id,
+        req.user.id,
+        String(name).slice(0, 100),
+        String(category || 'Personal').slice(0, 50),
+        String(goal || '').slice(0, 100),
+        safeTargetCount,
+        safeScheduleDays,
+        String(icon || 'activity').slice(0, 32),
+        String(color || '#0f766e').slice(0, 16),
+        createdAt || new Date().toISOString().slice(0, 10),
+      ]
+    );
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.put('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const { name, category, goal = '', targetCount = 1, scheduleDays, icon = 'activity', color = '#0f766e' } = req.body;
+    const safeTargetCount = Math.min(99, Math.max(1, parseInt(targetCount, 10) || 1));
+    const safeScheduleDays = serializeScheduleDays(scheduleDays);
+
+    await query(
+      `UPDATE habits
+       SET name = $1, category = $2, goal = $3, target_count = $4, schedule_days = $5, icon = $6, color = $7
+       WHERE id = $8 AND user_id = $9`,
+      [
+        String(name || '').slice(0, 100),
+        String(category || 'Personal').slice(0, 50),
+        String(goal || '').slice(0, 100),
+        safeTargetCount,
+        safeScheduleDays,
+        String(icon || 'activity').slice(0, 32),
+        String(color || '#0f766e').slice(0, 16),
+        req.params.id,
+        req.user.id,
+      ]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    await query('DELETE FROM habits WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.put('/api/logs/:date/habit/:habitId', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const { completed = false, count, note = '' } = req.body;
+    const check = await query(
+      'SELECT id, target_count FROM habits WHERE id = $1 AND user_id = $2',
+      [req.params.habitId, req.user.id]
+    );
+
+    if (check.rows.length === 0) {
+      return res.status(404).json({ error: 'Habit not found' });
+    }
+
+    const targetCount = Math.max(1, Number(check.rows[0].target_count) || 1);
+    const safeCount =
+      count !== undefined && count !== null
+        ? Math.min(999, Math.max(0, parseInt(count, 10) || 0))
+        : completed
+          ? targetCount
+          : 0;
+    const isCompleted = safeCount >= targetCount;
+
+    await query(
+      `INSERT INTO habit_logs (habit_id, log_date, completed, count, note)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (habit_id, log_date)
+       DO UPDATE SET completed = EXCLUDED.completed, count = EXCLUDED.count, note = EXCLUDED.note`,
+      [req.params.habitId, req.params.date, isCompleted, safeCount, String(note || '')]
+    );
+    res.json({ ok: true, count: safeCount, completed: isCompleted });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.put('/api/logs/:date/journal', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const { journal = '', mood = '' } = req.body;
+    await query(
+      `INSERT INTO daily_journals (user_id, log_date, journal, mood)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (user_id, log_date)
+       DO UPDATE SET journal = EXCLUDED.journal, mood = EXCLUDED.mood`,
+      [req.user.id, req.params.date, String(journal || ''), String(mood || '').slice(0, 20)]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/import', requireAuth, requireUserRole, async (req, res) => {
+  const userId = req.user.id;
+  const { theme = 'light', habits = [], logs = {} } = req.body || {};
+  try {
+    await withTransaction(async (client) => {
+      await client.query(
+        'DELETE FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = $1)',
+        [userId]
+      );
+      await client.query('DELETE FROM daily_journals WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM habits WHERE user_id = $1', [userId]);
+
+      await client.query(
+        `INSERT INTO app_settings (user_id, setting_key, setting_value)
+         VALUES ($1, 'theme', $2)
+         ON CONFLICT (user_id, setting_key)
+         DO UPDATE SET setting_value = EXCLUDED.setting_value`,
+        [userId, theme === 'dark' ? 'dark' : 'light']
+      );
+
+      const idMap = new Map();
+      const targetMap = new Map();
+      for (const h of habits) {
+        if (!h.id || !h.name) continue;
+        const scopedId = `${userId}_${h.id}`.slice(0, 64);
+        const safeTargetCount = Math.min(99, Math.max(1, parseInt(h.targetCount, 10) || 1));
+        idMap.set(h.id, scopedId);
+        targetMap.set(h.id, safeTargetCount);
+        await client.query(
+          `INSERT INTO habits (id, user_id, name, category, goal, target_count, schedule_days, icon, color, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [
+            scopedId,
+            userId,
+            String(h.name).slice(0, 100),
+            String(h.category || 'Personal').slice(0, 50),
+            String(h.goal || '').slice(0, 100),
+            safeTargetCount,
+            serializeScheduleDays(h.scheduleDays),
+            String(h.icon || 'activity').slice(0, 32),
+            String(h.color || '#0f766e').slice(0, 16),
+            h.createdAt || new Date().toISOString().slice(0, 10),
+          ]
+        );
+      }
+
+      for (const [dateKey, dayLog] of Object.entries(logs)) {
+        if (dayLog.journal || dayLog.mood) {
+          await client.query(
+            `INSERT INTO daily_journals (user_id, log_date, journal, mood)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (user_id, log_date)
+             DO UPDATE SET journal = EXCLUDED.journal, mood = EXCLUDED.mood`,
+            [userId, dateKey, String(dayLog.journal || ''), String(dayLog.mood || '').slice(0, 20)]
+          );
+        }
+
+        const habitIds = new Set([
+          ...Object.keys(dayLog.completed || {}),
+          ...Object.keys(dayLog.counts || {}),
+          ...Object.keys(dayLog.notes || {}),
+        ]);
+
+        for (const oldHid of habitIds) {
+          const scopedId = idMap.get(oldHid);
+          if (!scopedId) continue;
+          const targetCount = targetMap.get(oldHid) || 1;
+          const rawCount = dayLog.counts?.[oldHid];
+          const countVal =
+            rawCount !== undefined
+              ? Math.max(0, parseInt(rawCount, 10) || 0)
+              : dayLog.completed?.[oldHid]
+                ? targetCount
+                : 0;
+          const completed = countVal >= targetCount;
+          const note = dayLog.notes?.[oldHid] || '';
+          if (countVal === 0 && !note) continue;
+          await client.query(
+            `INSERT INTO habit_logs (habit_id, log_date, completed, count, note)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (habit_id, log_date)
+             DO UPDATE SET completed = EXCLUDED.completed, count = EXCLUDED.count, note = EXCLUDED.note`,
+            [scopedId, dateKey, completed, countVal, String(note)]
+          );
+        }
+      }
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/data', requireAuth, requireUserRole, async (req, res) => {
+  const userId = req.user.id;
+  try {
+    await withTransaction(async (client) => {
+      await client.query(
+        'DELETE FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = $1)',
+        [userId]
+      );
+      await client.query('DELETE FROM daily_journals WHERE user_id = $1', [userId]);
+      await client.query('DELETE FROM habits WHERE user_id = $1', [userId]);
+    });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+// ============================================================
+// Admin Dashboard Routes (Admin Role Only)
+// ============================================================
+
+app.get('/api/admin/overview', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const canViewStaff = req.permissions.canViewStaff;
+    const usersQuery = canViewStaff
+      ? `
+        SELECT
+          u.id, u.username, u.display_name, u.role, u.is_active, u.created_at,
+          (SELECT COUNT(*)::int FROM habits h WHERE h.user_id = u.id) AS habit_count,
+          (SELECT COUNT(*)::int FROM habit_logs hl INNER JOIN habits h ON h.id = hl.habit_id WHERE h.user_id = u.id AND hl.completed = TRUE) AS checkin_count
+        FROM users u
+        ORDER BY u.created_at ASC
+      `
+      : `
+        SELECT
+          u.id, u.username, u.display_name, u.role, u.is_active, u.created_at,
+          (SELECT COUNT(*)::int FROM habits h WHERE h.user_id = u.id) AS habit_count,
+          (SELECT COUNT(*)::int FROM habit_logs hl INNER JOIN habits h ON h.id = hl.habit_id WHERE h.user_id = u.id AND hl.completed = TRUE) AS checkin_count
+        FROM users u
+        WHERE u.role = 'user'
+        ORDER BY u.created_at ASC
+      `;
+
+    const [statsRes, usersRes] = await Promise.all([
+      query(`
+        SELECT
+          (SELECT COUNT(*)::int FROM users WHERE role = 'user') AS total_users,
+          (SELECT COUNT(*)::int FROM users WHERE role = 'user' AND is_active = TRUE) AS active_users,
+          (SELECT COUNT(*)::int FROM users WHERE role IN ('super_admin', 'admin', 'moderator')) AS total_staff,
+          (SELECT COUNT(*)::int FROM habits) AS total_habits,
+          (SELECT COUNT(*)::int FROM habit_logs WHERE completed = TRUE) AS total_checkins,
+          (SELECT COUNT(*)::int FROM daily_journals WHERE LENGTH(TRIM(journal)) > 0) AS total_reflections
+      `),
+      query(usersQuery),
+    ]);
+
+    const s = statsRes.rows[0] || {};
+    res.json({
+      stats: {
+        totalUsers: s.total_users || 0,
+        activeUsers: s.active_users || 0,
+        totalAdmins: s.total_staff || 0,
+        totalHabits: s.total_habits || 0,
+        totalCheckIns: s.total_checkins || 0,
+        totalReflections: s.total_reflections || 0,
+      },
+      users: usersRes.rows.map((u) => ({
+        id: u.id,
+        username: u.username,
+        displayName: u.display_name,
+        role: u.role,
+        isActive: Boolean(u.is_active),
+        createdAt: formatDateKey(u.created_at),
+        habitCount: u.habit_count || 0,
+        checkInCount: u.checkin_count || 0,
+      })),
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.get('/api/admin/audit-logs', requireAuth, requireAdmin, async (req, res) => {
+  if (!req.permissions.canViewAuditLogs) {
+    return res.status(403).json({ error: 'Your role does not have permission to view audit logs.' });
+  }
+  try {
+    const result = await query(`
+      SELECT id, actor_username, action, target_label, details, ip_address, created_at
+      FROM audit_logs
+      ORDER BY created_at DESC, id DESC
+      LIMIT 100
+    `);
+    res.json({
+      logs: result.rows.map((r) => ({
+        id: r.id,
+        actor: r.actor_username,
+        action: r.action,
+        target: r.target_label || '—',
+        details: r.details || '',
+        ip: r.ip_address || '—',
+        createdAt: r.created_at ? new Date(r.created_at).toISOString() : '',
+      })),
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/admin/users', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const displayName = String(req.body?.displayName || '').trim() || username;
+    const password = String(req.body?.password || '');
+    const requestedRole = String(req.body?.role || 'user');
+    const allowedRoles = ['user', 'moderator', 'admin'];
+    const role = allowedRoles.includes(requestedRole) ? requestedRole : 'user';
+
+    if (isAdminRole(role)) {
+      if (!req.permissions.canManageStaff) {
+        return res.status(403).json({ error: 'Only Super Admins can create staff/admin accounts.' });
+      }
+    } else if (!req.permissions.canCreateUsers) {
+      return res.status(403).json({ error: 'Your role does not have permission to create accounts.' });
+    }
+
+    if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+      return res.status(400).json({ error: 'Username must be 3–32 characters (letters, numbers, ., _, -).' });
+    }
+    const pwErr = validatePasswordStrength(password);
+    if (pwErr) return res.status(400).json({ error: pwErr });
+
+    const existing = await query('SELECT id FROM users WHERE username = $1', [username]);
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: 'That username already exists.' });
+    }
+
+    const id = `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    await query(
+      `INSERT INTO users (id, username, display_name, password_hash, role, is_active, must_change_password)
+       VALUES ($1, $2, $3, $4, $5, TRUE, TRUE)`,
+      [id, username, displayName.slice(0, 100), hashPassword(password), role]
+    );
+
+    await writeAuditLog({
+      actorId: req.user.id,
+      actorUsername: req.user.username,
+      action: 'admin.user_created',
+      targetId: id,
+      targetLabel: username,
+      details: `Created ${role} account (must change password on first sign-in)`,
+      ipAddress: getClientIp(req),
+    });
+
+    res.status(201).json({ ok: true, id });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.patch('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    const { role, isActive, password } = req.body || {};
+
+    if (role !== undefined) {
+      return res.status(400).json({
+        error: 'Account roles cannot be changed under strict separation. Create a dedicated account instead.',
+      });
+    }
+
+    if (targetId === req.user.id && isActive === false) {
+      return res.status(400).json({ error: 'You cannot disable your own account.' });
+    }
+
+    const targetRes = await query('SELECT username, role FROM users WHERE id = $1', [targetId]);
+    const target = targetRes.rows[0];
+    if (!target) return res.status(404).json({ error: 'Account not found.' });
+
+    if (target.role === 'super_admin') {
+      return res.status(403).json({ error: 'Super Admin accounts are protected and cannot be modified here.' });
+    }
+    if (isAdminRole(target.role) && !req.permissions.canManageStaff) {
+      return res.status(403).json({ error: 'Only Super Admins can modify staff/admin accounts.' });
+    }
+    if (!isAdminRole(target.role) && password && !req.permissions.canCreateUsers) {
+      return res.status(403).json({ error: 'Your role cannot reset user passwords.' });
+    }
+    if (!isAdminRole(target.role) && typeof isActive === 'boolean' && !req.permissions.canToggleUsers) {
+      return res.status(403).json({ error: 'Your role cannot change user account status.' });
+    }
+
+    const targetUsername = target.username;
+
+    if (typeof isActive === 'boolean') {
+      await query('UPDATE users SET is_active = $1 WHERE id = $2', [isActive, targetId]);
+      if (!isActive) {
+        await query('DELETE FROM sessions WHERE user_id = $1', [targetId]);
+      }
+      await writeAuditLog({
+        actorId: req.user.id,
+        actorUsername: req.user.username,
+        action: 'admin.status_changed',
+        targetId,
+        targetLabel: targetUsername,
+        details: isActive ? 'Enabled account' : 'Disabled account and revoked sessions',
+        ipAddress: getClientIp(req),
+      });
+    }
+
+    if (password) {
+      const pwErr = validatePasswordStrength(password);
+      if (pwErr) return res.status(400).json({ error: pwErr });
+      await withTransaction(async (client) => {
+        await client.query(
+          'UPDATE users SET password_hash = $1, must_change_password = TRUE WHERE id = $2',
+          [hashPassword(String(password)), targetId]
+        );
+        await client.query('DELETE FROM sessions WHERE user_id = $1', [targetId]);
+      });
+      await writeAuditLog({
+        actorId: req.user.id,
+        actorUsername: req.user.username,
+        action: 'admin.password_reset',
+        targetId,
+        targetLabel: targetUsername,
+        details: 'Reset password and revoked sessions',
+        ipAddress: getClientIp(req),
+      });
+    }
+
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = req.params.id;
+    if (targetId === req.user.id) {
+      return res.status(400).json({ error: 'You cannot delete your own account.' });
+    }
+
+    const targetRes = await query('SELECT username, role FROM users WHERE id = $1', [targetId]);
+    const target = targetRes.rows[0];
+    if (!target) return res.status(404).json({ error: 'Account not found.' });
+
+    if (target.role === 'super_admin') {
+      return res.status(403).json({ error: 'Super Admin accounts are protected and cannot be deleted.' });
+    }
+    if (isAdminRole(target.role)) {
+      if (!req.permissions.canManageStaff) {
+        return res.status(403).json({ error: 'Only Super Admins can delete staff/admin accounts.' });
+      }
+    } else if (!req.permissions.canDeleteUsers) {
+      return res.status(403).json({ error: 'Your role does not have permission to delete user accounts.' });
+    }
+
+    const targetUsername = target.username;
+
+    await query('DELETE FROM users WHERE id = $1', [targetId]);
+
+    await writeAuditLog({
+      actorId: req.user.id,
+      actorUsername: req.user.username,
+      action: 'admin.user_deleted',
+      targetId,
+      targetLabel: targetUsername,
+      details: 'Deleted user account and all habit data',
+      ipAddress: getClientIp(req),
+    });
+
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+// Serve SPA for /, /admin, /settings, /reset-password, etc.
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Periodic cleanup of expired sessions and password reset tokens (every hour)
+async function cleanupExpiredAuthTokens() {
+  try {
+    await query('DELETE FROM sessions WHERE expires_at < NOW()');
+    await query('DELETE FROM password_reset_tokens WHERE expires_at < NOW() OR used_at IS NOT NULL');
+  } catch (err) {
+    console.error('Auth token cleanup warning:', err.message);
+  }
+}
+
+function start() {
+  app.listen(PORT, () => {
+    console.log(`Cadence Habit Tracker running at http://localhost:${PORT}`);
+  });
+
+  initDatabase()
+    .then(() => {
+      console.log('Connected to PostgreSQL and verified schema.');
+      cleanupExpiredAuthTokens();
+      setInterval(cleanupExpiredAuthTokens, 60 * 60 * 1000).unref();
+    })
+    .catch((err) => {
+      console.error('PostgreSQL connection warning:', err.message);
+      console.error('Ensure DATABASE_URL is set in .env. API calls will retry on demand.');
+    });
+}
+
+start();
