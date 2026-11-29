@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -68,7 +68,10 @@
           <p id="authBrandSub" class="brand-sub" data-i18n="brandSub">Daily habit &amp; progress log</p>
         </div>
       </div>
-      <button type="button" id="authLangToggleBtn" class="lang-toggle-btn" title="বাংলায় পরিবর্তন করুন" aria-label="বাংলায় পরিবর্তন করুন">বাং</button>
+      <div id="authLangToggleBtn" class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-opt active" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang-opt lang-bn" data-lang="bn" aria-pressed="false">বাংলা</button>
+      </div>
       </div>
 
       <div id="authTabs" class="auth-tabs" role="tablist" aria-label="Authentication mode">
@@ -345,7 +348,10 @@
           <span id="adminViewToggleLabel">Admin</span>
         </button>
 
-        <button id="langToggleBtn" type="button" class="lang-toggle-btn" title="বাংলায় পরিবর্তন করুন" aria-label="বাংলায় পরিবর্তন করুন">বাং</button>
+        <div id="langToggleBtn" class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-opt active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-opt lang-bn" data-lang="bn" aria-pressed="false">বাংলা</button>
+        </div>
 
         <button id="themeToggleBtn" class="icon-btn" title="Toggle theme" aria-label="Toggle light or dark theme">
           <svg id="sunIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>

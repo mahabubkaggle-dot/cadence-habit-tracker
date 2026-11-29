@@ -132,7 +132,14 @@
       motiveOneLeft: 'Almost there — just 1 more to close the day.',
       motiveKeepGoing: 'Nice start — keep the momentum going.',
       motiveRemaining: 'Almost there — {n} more to close the day.',
-      langToggleLabel: 'বাং',
+      restShort: 'Rest',
+      streakDays: '{n}d streak',
+      timesPerDayShort: '{n}×/day',
+      timesPerDayFull: '{n}× per day',
+      targetPrefix: 'Target: {goal}',
+      goalReached: 'Goal reached ({done} of {total})',
+      mobileStatDays: '{done}/{total}d',
+      langToggleLabel: 'বাংলা',
       langToggleTitle: 'বাংলায় পরিবর্তন করুন',
     },
     bn: {
@@ -263,10 +270,27 @@
       motiveOneLeft: 'প্রায় শেষ — আর মাত্র ১টি বাকি আছে।',
       motiveKeepGoing: 'দারুণ শুরু — এই গতি ধরে রাখুন।',
       motiveRemaining: 'প্রায় শেষ — আর মাত্র {n}টি বাকি।',
+      restShort: 'বিশ্রাম',
+      streakDays: '{n} দিনের ধারা',
+      timesPerDayShort: '{n}×/দিন',
+      timesPerDayFull: 'দিনে {n} বার',
+      targetPrefix: 'লক্ষ্য: {goal}',
+      goalReached: 'লক্ষ্য পূরণ ({total}-এর মধ্যে {done})',
+      mobileStatDays: '{done}/{total} দিন',
       langToggleLabel: 'EN',
       langToggleTitle: 'Switch to English',
     },
   };
+
+  const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+  function toBanglaDigits(value) {
+    return String(value).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+  }
+
+  function n(value) {
+    return currentLang === 'bn' ? toBanglaDigits(value) : String(value);
+  }
 
   const CATEGORY_KEYS = {
     All: 'all',
@@ -294,7 +318,8 @@
     let text = table[key] !== undefined ? table[key] : DICT.en[key] !== undefined ? DICT.en[key] : key;
     if (vars) {
       for (const [k, v] of Object.entries(vars)) {
-        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+        const formatted = currentLang === 'bn' && typeof v === 'number' ? toBanglaDigits(v) : String(v);
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), formatted);
       }
     }
     return text;
@@ -318,10 +343,12 @@
       if (key) el.setAttribute('placeholder', t(key));
     });
 
-    document.querySelectorAll('.lang-toggle-btn').forEach((btn) => {
-      btn.textContent = t('langToggleLabel');
-      btn.setAttribute('title', t('langToggleTitle'));
-      btn.setAttribute('aria-label', t('langToggleTitle'));
+    document.querySelectorAll('.lang-switch').forEach((wrap) => {
+      wrap.querySelectorAll('.lang-opt').forEach((opt) => {
+        const active = opt.dataset.lang === currentLang;
+        opt.classList.toggle('active', active);
+        opt.setAttribute('aria-pressed', String(active));
+      });
     });
   }
 
@@ -345,6 +372,8 @@
     toggleLang,
     t,
     tCategory,
+    n,
+    toBanglaDigits,
     applyStaticTranslations,
   };
 })();

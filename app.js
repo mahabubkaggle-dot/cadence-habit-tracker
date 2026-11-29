@@ -10,6 +10,10 @@
     return window.CadenceI18n ? window.CadenceI18n.tCategory(cat) : cat;
   }
 
+  function trNum(val) {
+    return window.CadenceI18n ? window.CadenceI18n.n(val) : String(val);
+  }
+
   function getLangCode() {
     return window.CadenceI18n ? window.CadenceI18n.getLang() : 'en';
   }
@@ -1585,7 +1589,7 @@
     const offset = RING_CIRCUMFERENCE * (1 - pct / 100);
     progressRingFill.style.strokeDasharray = String(RING_CIRCUMFERENCE);
     progressRingFill.style.strokeDashoffset = String(offset);
-    progressPercent.textContent = isRestDayOnly ? 'Rest' : `${pct}%`;
+    progressPercent.textContent = isRestDayOnly ? tr('restShort') : `${trNum(pct)}%`;
 
     const todayKey = toDateKey(new Date());
     selectedDayLabel.textContent = selectedDate === todayKey ? tr('todaysProgress') : tr('selectedDay');
@@ -1606,7 +1610,7 @@
         bestHabitObj = h;
       }
     }
-    bestStreakValue.textContent = String(best);
+    bestStreakValue.textContent = trNum(best);
     bestStreakUnit.textContent = best === 1 ? tr('day') : tr('days');
     bestStreakHabit.innerHTML = '';
     if (best > 0 && bestHabitObj) {
@@ -1637,11 +1641,11 @@
       }
     }
     const weeklyPct = weeklyPossible === 0 ? 0 : Math.round((weeklyFractionSum / weeklyPossible) * 100);
-    weeklyRateValue.textContent = `${weeklyPct}%`;
+    weeklyRateValue.textContent = `${trNum(weeklyPct)}%`;
     weeklyLogsCount.textContent = tr('checkinsIn7d', { count: weeklyDone, s: weeklyDone === 1 ? '' : 's' });
 
     const totalNotes = countAllNotes();
-    notesCountValue.textContent = String(totalNotes);
+    notesCountValue.textContent = trNum(totalNotes);
     notesCountUnit.textContent = totalNotes === 1 ? tr('entry') : tr('entries');
   }
 
@@ -1764,19 +1768,19 @@
       if (isMulti) {
         const timesEl = document.createElement('span');
         timesEl.textContent = habit.goal
-          ? `${targetCount}×/day · ${habit.goal}`
-          : `${targetCount}× per day`;
+          ? `${tr('timesPerDayShort', { n: targetCount })} · ${habit.goal}`
+          : tr('timesPerDayFull', { n: targetCount });
         meta.appendChild(timesEl);
       } else if (habit.goal) {
         const goalEl = document.createElement('span');
-        goalEl.textContent = `Target: ${habit.goal}`;
+        goalEl.textContent = tr('targetPrefix', { goal: habit.goal });
         meta.appendChild(goalEl);
       }
 
       const streakEl = document.createElement('span');
       streakEl.className = `streak-badge${streak >= 3 ? ' hot' : ''}`;
       if (streak > 0) {
-        streakEl.innerHTML = `${renderFlameSvg(13)}<span>${streak}d streak</span>`;
+        streakEl.innerHTML = `${renderFlameSvg(13)}<span>${tr('streakDays', { n: streak })}</span>`;
       } else {
         streakEl.textContent = tr('noStreakYet');
       }
@@ -1828,13 +1832,13 @@
         const progressCaption = document.createElement('span');
         progressCaption.className = 'habit-progress-caption';
         progressCaption.textContent = isDone
-          ? `Goal reached (${currentCount} of ${targetCount})`
-          : `${currentCount} of ${targetCount} completed`;
+          ? tr('goalReached', { done: currentCount, total: targetCount })
+          : tr('completedOf', { done: currentCount, total: targetCount });
 
         const pctNum = Math.min(100, Math.round((currentCount / targetCount) * 100));
         const progressPct = document.createElement('span');
         progressPct.className = 'habit-progress-pct';
-        progressPct.textContent = `${pctNum}%`;
+        progressPct.textContent = `${trNum(pctNum)}%`;
 
         progressHeader.append(progressCaption, progressPct);
 
@@ -1861,7 +1865,7 @@
 
         const countLabel = document.createElement('span');
         countLabel.className = 'stepper-count';
-        countLabel.textContent = `${currentCount} / ${targetCount}`;
+        countLabel.textContent = `${trNum(currentCount)} / ${trNum(targetCount)}`;
 
         const incBtn = document.createElement('button');
         incBtn.type = 'button';
@@ -1892,8 +1896,8 @@
           log.notes[habit.id] = noteVal;
           saveState();
           const totalNotes = countAllNotes();
-          notesCountValue.textContent = String(totalNotes);
-          notesCountUnit.textContent = totalNotes === 1 ? 'entry' : 'entries';
+          notesCountValue.textContent = trNum(totalNotes);
+          notesCountUnit.textContent = totalNotes === 1 ? tr('entry') : tr('entries');
           noteBtn.classList.toggle('has-note', Boolean(noteVal.trim()));
 
           const dateSnapshot = selectedDate;
@@ -1980,7 +1984,7 @@
       const dt = fromDateKey(d);
       const cell = document.createElement('div');
       cell.className = `matrix-day-header${d === selectedDate ? ' selected-day-header' : ''}`;
-      cell.textContent = String(dt.getDate());
+      cell.textContent = trNum(dt.getDate());
       cell.title = formatDateLabel(d);
       headerRow.appendChild(cell);
     }
@@ -2009,7 +2013,7 @@
       labelText.textContent = habit.name;
       const mobileStat = document.createElement('span');
       mobileStat.className = 'matrix-mobile-stat';
-      mobileStat.textContent = `${hitsIn14}/${activeIn14}d`;
+      mobileStat.textContent = tr('mobileStatDays', { done: hitsIn14, total: activeIn14 });
       label.append(labelText, mobileStat);
       row.appendChild(label);
 
@@ -2029,7 +2033,7 @@
 
         const dayNumSpan = document.createElement('span');
         dayNumSpan.className = 'matrix-cell-day';
-        dayNumSpan.textContent = String(dt.getDate());
+        dayNumSpan.textContent = trNum(dt.getDate());
         btn.appendChild(dayNumSpan);
 
         if (isBeforeStart) {
@@ -4314,7 +4318,7 @@
       saveState();
       journalSaveStatus.textContent = tr('saved');
       const totalNotes = countAllNotes();
-      notesCountValue.textContent = String(totalNotes);
+      notesCountValue.textContent = trNum(totalNotes);
       notesCountUnit.textContent = totalNotes === 1 ? tr('entry') : tr('entries');
       syncToApi(() =>
         apiRequest(`/api/logs/${dateSnapshot}/journal`, 'PUT', {
@@ -4403,14 +4407,20 @@
     });
   }
 
-  // Bangla-English language toggle wiring
-  const langToggleBtn = document.getElementById('langToggleBtn');
-  const authLangToggleBtn = document.getElementById('authLangToggleBtn');
-  const handleLangToggle = () => {
-    if (window.CadenceI18n) window.CadenceI18n.toggleLang();
-  };
-  if (langToggleBtn) langToggleBtn.addEventListener('click', handleLangToggle);
-  if (authLangToggleBtn) authLangToggleBtn.addEventListener('click', handleLangToggle);
+  // Bangla-English language toggle wiring (modern segmented switch)
+  document.querySelectorAll('.lang-switch').forEach((wrap) => {
+    wrap.addEventListener('click', (e) => {
+      if (!window.CadenceI18n) return;
+      const opt = e.target.closest('.lang-opt');
+      if (opt && opt.dataset.lang) {
+        if (window.CadenceI18n.getLang() !== opt.dataset.lang) {
+          window.CadenceI18n.setLang(opt.dataset.lang);
+        }
+      } else {
+        window.CadenceI18n.toggleLang();
+      }
+    });
+  });
 
   window.addEventListener('cadence:langchange', () => {
     applyAuthPortalUi();
