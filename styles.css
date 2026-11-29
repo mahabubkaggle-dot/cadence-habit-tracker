@@ -4367,28 +4367,29 @@ button, input, select, textarea {
     display: none;
   }
   .habit-item {
-    padding: 12px 12px;
+    padding: 11px 10px;
   }
   .habit-top {
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-rows: auto auto;
     align-items: center;
-    column-gap: 9px;
-    row-gap: 7px;
+    column-gap: 7px;
+    row-gap: 6px;
   }
   .check-btn {
     grid-column: 1;
     grid-row: 1;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
   }
   .habit-icon-badge {
     grid-column: 2;
     grid-row: 1;
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
   }
   .habit-info {
     display: contents;
@@ -4397,17 +4398,21 @@ button, input, select, textarea {
     grid-column: 3;
     grid-row: 1;
     min-width: 0;
-    gap: 6px;
+    gap: 5px;
   }
   .habit-name {
-    font-size: 0.94rem;
+    font-size: 0.92rem;
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
   .habit-actions {
     grid-column: 4;
     grid-row: 1;
-    gap: 4px;
+    gap: 3px;
+  }
+  .habit-actions .icon-btn {
+    width: 28px;
+    height: 28px;
   }
   .habit-meta {
     grid-column: 2 / -1;
@@ -4420,8 +4425,8 @@ button, input, select, textarea {
   .habit-tag,
   .habit-schedule-tag,
   .rest-day-pill {
-    font-size: 0.68rem;
-    padding: 2px 7px;
+    font-size: 0.67rem;
+    padding: 2px 6px;
   }
   .habit-rest-divider {
     font-size: 0.68rem;
@@ -4429,7 +4434,7 @@ button, input, select, textarea {
     gap: 8px;
   }
   .note-toggle-btn {
-    padding: 6px 8px;
+    padding: 5px 7px;
   }
   .note-toggle-btn span {
     display: none;
