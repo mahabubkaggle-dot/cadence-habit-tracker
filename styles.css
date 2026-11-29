@@ -4469,6 +4469,7 @@ button, input, select, textarea {
     min-height: 38px;
     justify-content: center;
     padding: 8px 10px;
+    white-space: nowrap;
   }
   #uploadAvatarBtn {
     grid-column: 1 / -1;
