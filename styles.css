@@ -5122,11 +5122,57 @@ button, input, select, textarea {
 }
 
 .focus-timer-card {
-  padding: 26px 24px;
+  --focus-accent: var(--accent);
+  padding: 24px 24px 28px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 20px;
+}
+
+.focus-timer-card[data-focus-mode="deep"] {
+  --focus-accent: #4f46e5;
+}
+
+[data-theme="dark"] .focus-timer-card[data-focus-mode="deep"] {
+  --focus-accent: #818cf8;
+}
+
+.focus-timer-card[data-focus-mode="short_break"],
+.focus-timer-card[data-focus-mode="long_break"] {
+  --focus-accent: #16a34a;
+}
+
+[data-theme="dark"] .focus-timer-card[data-focus-mode="short_break"],
+[data-theme="dark"] .focus-timer-card[data-focus-mode="long_break"] {
+  --focus-accent: #4ade80;
+}
+
+.focus-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.focus-utility-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.focus-util-btn {
+  width: 34px;
+  height: 34px;
+  color: var(--text-muted);
+}
+
+.focus-util-btn.active {
+  color: var(--focus-accent);
+  border-color: color-mix(in srgb, var(--focus-accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--focus-accent) 8%, var(--surface));
 }
 
 .focus-mode-bar {
@@ -5159,36 +5205,36 @@ button, input, select, textarea {
 
 .focus-mode-btn.active {
   background: var(--surface);
-  color: var(--accent);
+  color: var(--focus-accent);
   box-shadow: var(--shadow-sm);
 }
 
 .focus-ring-stage {
   position: relative;
-  width: 236px;
-  height: 236px;
+  width: 244px;
+  height: 244px;
   display: grid;
   place-items: center;
 }
 
 .focus-ring-svg {
-  width: 236px;
-  height: 236px;
+  width: 244px;
+  height: 244px;
   transform: rotate(-90deg);
 }
 
 .focus-ring-bg {
   fill: none;
   stroke: var(--surface-subtle);
-  stroke-width: 10;
+  stroke-width: 8;
 }
 
 .focus-ring-fill {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 10;
+  stroke: var(--focus-accent);
+  stroke-width: 8;
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.5s ease;
+  transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
 }
 
 .focus-ring-center {
@@ -5198,24 +5244,92 @@ button, input, select, textarea {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .focus-mode-eyebrow {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
 .focus-time-digits {
-  font-size: 3rem;
+  font-size: 3.1rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.05;
+  line-height: 1.02;
   color: var(--text);
+}
+
+.focus-cycle-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.cycle-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.cycle-dot.done {
+  background: var(--focus-accent);
+  transform: scale(1.12);
+}
+
+.focus-complete-banner {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--focus-accent) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--focus-accent) 30%, var(--border));
+}
+
+.focus-complete-text {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.focus-complete-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.focus-primary-btn {
+  background: var(--focus-accent);
+  border-color: var(--focus-accent);
+}
+
+/* Distraction-Free Minimal Zen Mode */
+body.focus-zen-mode .topbar,
+body.focus-zen-mode #workspaceTabs,
+body.focus-zen-mode .focus-side-col {
+  display: none !important;
+}
+
+body.focus-zen-mode .focus-grid {
+  grid-template-columns: minmax(0, 520px);
+  justify-content: center;
+  padding-top: 4vh;
+}
+
+body.focus-zen-mode .focus-timer-card {
+  box-shadow: var(--shadow-md);
 }
 
 .focus-adjust-row {
@@ -5418,6 +5532,14 @@ button, input, select, textarea {
     width: 30px;
     padding: 0;
     justify-content: center;
+  }
+  .focus-card-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .focus-utility-btns {
+    justify-content: flex-end;
   }
   .focus-mode-bar {
     display: grid;

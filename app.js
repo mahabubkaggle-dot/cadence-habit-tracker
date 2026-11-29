@@ -1034,6 +1034,10 @@
       });
     }
 
+    if (!isFocusView && typeof setFocusZenMode === 'function' && focusZenActive) {
+      setFocusZenMode(false);
+    }
+
     habitWorkspace.classList.toggle('hidden', !isHabitsView);
     if (tasksWorkspace) tasksWorkspace.classList.toggle('hidden', !isTasksView);
     if (focusWorkspace) focusWorkspace.classList.toggle('hidden', !isFocusView);
@@ -4907,10 +4911,21 @@
   const focusStartPauseBtn = document.getElementById('focusStartPauseBtn');
   const focusPlayIcon = document.getElementById('focusPlayIcon');
   const focusPauseIcon = document.getElementById('focusPauseIcon');
+  const focusTimerCard = document.getElementById('focusTimerCard');
   const focusStartPauseLabel = document.getElementById('focusStartPauseLabel');
   const focusResetBtn = document.getElementById('focusResetBtn');
   const focusCompleteBtn = document.getElementById('focusCompleteBtn');
-  const focusSoundToggle = document.getElementById('focusSoundToggle');
+  const focusSoundBtn = document.getElementById('focusSoundBtn');
+  const focusSoundOnIcon = document.getElementById('focusSoundOnIcon');
+  const focusSoundOffIcon = document.getElementById('focusSoundOffIcon');
+  const focusZenBtn = document.getElementById('focusZenBtn');
+  const focusZenEnterIcon = document.getElementById('focusZenEnterIcon');
+  const focusZenExitIcon = document.getElementById('focusZenExitIcon');
+  const focusCycleDots = document.getElementById('focusCycleDots');
+  const focusCompleteBanner = document.getElementById('focusCompleteBanner');
+  const focusCompleteText = document.getElementById('focusCompleteText');
+  const focusMarkLinkedBtn = document.getElementById('focusMarkLinkedBtn');
+  const focusStartBreakBtn = document.getElementById('focusStartBreakBtn');
   const focusTodayMinutesEl = document.getElementById('focusTodayMinutes');
   const focusTodaySessionsFoot = document.getElementById('focusTodaySessionsFoot');
   const focusWeekMinutesEl = document.getElementById('focusWeekMinutes');
@@ -4918,7 +4933,20 @@
   const emptyFocusLogEl = document.getElementById('emptyFocusLog');
 
   const BASE_DOC_TITLE = document.title;
+  const FOCUS_TIMER_PERSIST_KEY = 'cadence_focus_timer_state_v1';
+  const FOCUS_SOUND_KEY = 'cadence_focus_sound_v1';
   const FOCUS_MODE_DEFAULTS = { focus: 25, deep: 50, short_break: 5, long_break: 15 };
+
+  let focusSoundEnabled = (() => {
+    try {
+      return localStorage.getItem(FOCUS_SOUND_KEY) !== 'off';
+    } catch {
+      return true;
+    }
+  })();
+  let focusZenActive = false;
+  let focusWakeLock = null;
+  let lastCompletedLink = null;
 
   let focusSessionsData = (() => {
     try {
@@ -4938,8 +4966,95 @@
     intervalId: null,
   };
 
+  function persistFocusTimerState() {
+    try {
+      localStorage.setItem(
+        FOCUS_TIMER_PERSIST_KEY,
+        JSON.stringify({
+          mode: focusTimer.mode,
+          totalSeconds: focusTimer.totalSeconds,
+          remainingSeconds: focusTimer.remainingSeconds,
+          running: focusTimer.running,
+          endTimestamp: focusTimer.endTimestamp,
+          linkVal: focusLinkSelect?.value || '',
+          customLabel: focusCustomLabelInput?.value || '',
+        })
+      );
+    } catch { /* ignore */ }
+  }
+
+  async function requestFocusWakeLock() {
+    if (!('wakeLock' in navigator) || focusWakeLock) return;
+    try {
+      focusWakeLock = await navigator.wakeLock.request('screen');
+      focusWakeLock.addEventListener('release', () => {
+        focusWakeLock = null;
+      });
+    } catch { /* ignore unsupported / permission */ }
+  }
+
+  function releaseFocusWakeLock() {
+    if (!focusWakeLock) return;
+    try {
+      focusWakeLock.release().catch(() => {});
+    } catch { /* ignore */ }
+    focusWakeLock = null;
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && focusTimer.running) {
+      requestFocusWakeLock();
+    }
+  });
+
+  function updateFocusSoundUi() {
+    if (!focusSoundBtn) return;
+    focusSoundBtn.classList.toggle('active', focusSoundEnabled);
+    focusSoundBtn.setAttribute('aria-pressed', String(focusSoundEnabled));
+    focusSoundOnIcon?.classList.toggle('hidden', !focusSoundEnabled);
+    focusSoundOffIcon?.classList.toggle('hidden', focusSoundEnabled);
+  }
+
+  function setFocusZenMode(enabled) {
+    focusZenActive = Boolean(enabled);
+    document.body.classList.toggle('focus-zen-mode', focusZenActive);
+    if (focusZenBtn) {
+      focusZenBtn.classList.toggle('active', focusZenActive);
+      focusZenBtn.setAttribute('aria-pressed', String(focusZenActive));
+    }
+    focusZenEnterIcon?.classList.toggle('hidden', focusZenActive);
+    focusZenExitIcon?.classList.toggle('hidden', !focusZenActive);
+  }
+
+  function syncFocusCustomInputVisibility() {
+    if (!focusCustomLabelInput || !focusLinkSelect) return;
+    focusCustomLabelInput.classList.toggle('hidden', Boolean(focusLinkSelect.value));
+  }
+
+  function hideFocusCompleteBanner() {
+    focusCompleteBanner?.classList.add('hidden');
+    lastCompletedLink = null;
+  }
+
+  function showFocusCompleteBanner(session) {
+    if (!focusCompleteBanner) return;
+    if (focusCompleteText) focusCompleteText.textContent = tr('sessionComplete');
+    const hasLink = Boolean(session.linkedType && session.linkedId);
+    lastCompletedLink = hasLink ? { type: session.linkedType, id: session.linkedId } : null;
+    if (focusMarkLinkedBtn) {
+      focusMarkLinkedBtn.classList.toggle('hidden', !hasLink);
+      if (hasLink) {
+        focusMarkLinkedBtn.textContent =
+          session.linkedType === 'task' ? tr('markTaskDone') : tr('logHabitCheckin');
+      }
+    }
+    const isBreak = session.mode === 'short_break' || session.mode === 'long_break';
+    if (focusStartBreakBtn) focusStartBreakBtn.classList.toggle('hidden', isBreak);
+    focusCompleteBanner.classList.remove('hidden');
+  }
+
   function playGentleChime() {
-    if (focusSoundToggle && !focusSoundToggle.checked) return;
+    if (!focusSoundEnabled) return;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -5014,6 +5129,7 @@
     if (prevVal && Array.from(focusLinkSelect.options).some((o) => o.value === prevVal)) {
       focusLinkSelect.value = prevVal;
     }
+    syncFocusCustomInputVisibility();
   }
 
   function launchFocusForTarget(type, id, label) {
@@ -5026,14 +5142,17 @@
       }
     }
     if (focusCustomLabelInput) focusCustomLabelInput.value = '';
+    syncFocusCustomInputVisibility();
     if (!focusTimer.running) {
       setFocusMode('focus', 25);
     }
+    persistFocusTimerState();
     showToast(`${tr('focusingOn')}: ${label}`);
   }
 
   function renderFocusTimerUi() {
     if (!focusTimerDisplay || !focusRingFill) return;
+    if (focusTimerCard) focusTimerCard.dataset.focusMode = focusTimer.mode;
     const formatted = formatMmSs(focusTimer.remainingSeconds);
     focusTimerDisplay.textContent = formatted;
     if (focusModeBadge) focusModeBadge.textContent = getFocusModeLabel(focusTimer.mode);
@@ -5052,8 +5171,14 @@
           ? tr('resumeFocus')
           : tr('startFocus');
     }
-    if (focusMinus5Btn) focusMinus5Btn.disabled = focusTimer.running || focusTimer.totalSeconds <= 5 * 60;
-    if (focusPlus5Btn) focusPlus5Btn.disabled = focusTimer.running || focusTimer.totalSeconds >= 120 * 60;
+    if (focusMinus5Btn) {
+      focusMinus5Btn.textContent = tr('minus5m');
+      focusMinus5Btn.disabled = focusTimer.running || focusTimer.totalSeconds <= 5 * 60;
+    }
+    if (focusPlus5Btn) {
+      focusPlus5Btn.textContent = tr('plus5m');
+      focusPlus5Btn.disabled = focusTimer.running || focusTimer.totalSeconds >= 120 * 60;
+    }
     if (focusRunningDot) focusRunningDot.classList.toggle('hidden', !focusTimer.running);
 
     document.title = focusTimer.running ? `${formatted} · ${getFocusModeLabel(focusTimer.mode)} — Cadence` : BASE_DOC_TITLE;
@@ -5061,6 +5186,8 @@
 
   function setFocusMode(mode, minutes) {
     stopFocusInterval();
+    releaseFocusWakeLock();
+    hideFocusCompleteBanner();
     focusTimer.mode = mode;
     const mins = minutes || FOCUS_MODE_DEFAULTS[mode] || 25;
     focusTimer.totalSeconds = mins * 60;
@@ -5072,6 +5199,7 @@
       btn.setAttribute('aria-selected', String(active));
     });
     renderFocusTimerUi();
+    persistFocusTimerState();
   }
 
   function stopFocusInterval() {
@@ -5118,18 +5246,22 @@
     } catch { /* ignore */ }
 
     renderFocusSessionsList();
+    showFocusCompleteBanner(session);
     showToast(tr('focusCompletedToast'));
     syncToApi(() => apiRequest('/api/focus/sessions', 'POST', session));
   }
 
   function startFocusTimer() {
     if (focusTimer.running) return;
+    hideFocusCompleteBanner();
     if (focusTimer.remainingSeconds <= 0) {
       focusTimer.remainingSeconds = focusTimer.totalSeconds;
     }
     focusTimer.running = true;
     focusTimer.endTimestamp = Date.now() + focusTimer.remainingSeconds * 1000;
+    requestFocusWakeLock();
     renderFocusTimerUi();
+    persistFocusTimerState();
 
     focusTimer.intervalId = setInterval(() => {
       const left = Math.max(0, (focusTimer.endTimestamp - Date.now()) / 1000);
@@ -5137,12 +5269,14 @@
       renderFocusTimerUi();
       if (left <= 0) {
         stopFocusInterval();
+        releaseFocusWakeLock();
         focusTimer.running = false;
         playGentleChime();
         const fullMins = Math.max(1, Math.round(focusTimer.totalSeconds / 60));
         logCompletedFocusSession(fullMins);
         focusTimer.remainingSeconds = focusTimer.totalSeconds;
         renderFocusTimerUi();
+        persistFocusTimerState();
       }
     }, 250);
   }
@@ -5152,7 +5286,9 @@
     focusTimer.remainingSeconds = Math.max(0, (focusTimer.endTimestamp - Date.now()) / 1000);
     focusTimer.running = false;
     stopFocusInterval();
+    releaseFocusWakeLock();
     renderFocusTimerUi();
+    persistFocusTimerState();
   }
 
   async function loadFocusSessionsFromApi() {
@@ -5188,6 +5324,12 @@
       focusTodaySessionsFoot.textContent = tr('focusSessionsCount', {
         n: todayWork.length,
         s: todayWork.length === 1 ? '' : 's',
+      });
+    }
+    if (focusCycleDots) {
+      const cycleFilled = todayWork.length > 0 ? ((todayWork.length - 1) % 4) + 1 : 0;
+      focusCycleDots.querySelectorAll('.cycle-dot').forEach((dot, idx) => {
+        dot.classList.toggle('done', idx < cycleFilled);
       });
     }
 
@@ -5260,8 +5402,10 @@
   if (focusResetBtn) {
     focusResetBtn.addEventListener('click', () => {
       pauseFocusTimer();
+      hideFocusCompleteBanner();
       focusTimer.remainingSeconds = focusTimer.totalSeconds;
       renderFocusTimerUi();
+      persistFocusTimerState();
     });
   }
   if (focusCompleteBtn) {
@@ -5274,6 +5418,7 @@
       logCompletedFocusSession(mins);
       focusTimer.remainingSeconds = focusTimer.totalSeconds;
       renderFocusTimerUi();
+      persistFocusTimerState();
     });
   }
   if (focusMinus5Btn) {
@@ -5282,6 +5427,7 @@
       focusTimer.totalSeconds -= 5 * 60;
       focusTimer.remainingSeconds = focusTimer.totalSeconds;
       renderFocusTimerUi();
+      persistFocusTimerState();
     });
   }
   if (focusPlus5Btn) {
@@ -5290,8 +5436,118 @@
       focusTimer.totalSeconds += 5 * 60;
       focusTimer.remainingSeconds = focusTimer.totalSeconds;
       renderFocusTimerUi();
+      persistFocusTimerState();
     });
   }
+  if (focusSoundBtn) {
+    focusSoundBtn.addEventListener('click', () => {
+      focusSoundEnabled = !focusSoundEnabled;
+      try {
+        localStorage.setItem(FOCUS_SOUND_KEY, focusSoundEnabled ? 'on' : 'off');
+      } catch { /* ignore */ }
+      updateFocusSoundUi();
+    });
+  }
+  if (focusZenBtn) {
+    focusZenBtn.addEventListener('click', () => setFocusZenMode(!focusZenActive));
+  }
+  if (focusLinkSelect) {
+    focusLinkSelect.addEventListener('change', () => {
+      syncFocusCustomInputVisibility();
+      persistFocusTimerState();
+    });
+  }
+  if (focusCustomLabelInput) {
+    focusCustomLabelInput.addEventListener('input', persistFocusTimerState);
+  }
+  if (focusStartBreakBtn) {
+    focusStartBreakBtn.addEventListener('click', () => {
+      setFocusMode('short_break', 5);
+      startFocusTimer();
+    });
+  }
+  if (focusMarkLinkedBtn) {
+    focusMarkLinkedBtn.addEventListener('click', () => {
+      if (!lastCompletedLink) return;
+      const { type, id } = lastCompletedLink;
+      if (type === 'task') {
+        const t = tasksData.find((item) => item.id === id);
+        if (t && !t.completed) {
+          t.completed = true;
+          saveTasksLocal();
+          renderTasksView();
+          populateFocusLinkOptions();
+          syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'PUT', { completed: true }));
+        }
+      } else if (type === 'habit') {
+        const h = state.habits.find((item) => item.id === id);
+        if (h) {
+          const todayKey = toDateKey(new Date());
+          const nextCount = getHabitCount(h, todayKey) + 1;
+          updateHabitCount(h.id, todayKey, nextCount);
+        }
+      }
+      hideFocusCompleteBanner();
+      showToast(tr('saved'));
+    });
+  }
+
+  // Keyboard shortcuts when on /focus (Space = Start/Pause, R = Reset, Z = Zen Mode)
+  document.addEventListener('keydown', (e) => {
+    if (activeView !== 'focus') return;
+    const tag = (e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (focusTimer.running) pauseFocusTimer();
+      else startFocusTimer();
+    } else if (e.key === 'r' || e.key === 'R') {
+      e.preventDefault();
+      pauseFocusTimer();
+      hideFocusCompleteBanner();
+      focusTimer.remainingSeconds = focusTimer.totalSeconds;
+      renderFocusTimerUi();
+      persistFocusTimerState();
+    } else if (e.key === 'z' || e.key === 'Z') {
+      e.preventDefault();
+      setFocusZenMode(!focusZenActive);
+    } else if (e.key === 'Escape' && focusZenActive) {
+      setFocusZenMode(false);
+    }
+  });
+
+  // Restore persisted Focus timer state across refreshes / PWA reloads
+  (function restoreFocusTimerState() {
+    updateFocusSoundUi();
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOCUS_TIMER_PERSIST_KEY) || 'null');
+      if (!saved || !saved.mode) return;
+      focusTimer.mode = saved.mode;
+      focusTimer.totalSeconds = Math.max(60, Number(saved.totalSeconds) || 25 * 60);
+      if (focusCustomLabelInput && saved.customLabel) focusCustomLabelInput.value = saved.customLabel;
+      focusModeBar?.querySelectorAll('.focus-mode-btn').forEach((btn) => {
+        const active = btn.dataset.focusMode === focusTimer.mode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      if (saved.running && saved.endTimestamp) {
+        const left = (Number(saved.endTimestamp) - Date.now()) / 1000;
+        if (left > 1) {
+          focusTimer.remainingSeconds = left;
+          startFocusTimer();
+        } else {
+          focusTimer.remainingSeconds = focusTimer.totalSeconds;
+          persistFocusTimerState();
+        }
+      } else {
+        focusTimer.remainingSeconds = Math.min(
+          focusTimer.totalSeconds,
+          Math.max(1, Number(saved.remainingSeconds) || focusTimer.totalSeconds)
+        );
+      }
+      renderFocusTimerUi();
+    } catch { /* ignore */ }
+  })();
 
   // Bangla-English language toggle wiring (modern segmented switch)
   document.querySelectorAll('.lang-switch').forEach((wrap) => {

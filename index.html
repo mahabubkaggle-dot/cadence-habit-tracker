@@ -640,12 +640,24 @@
     <section id="focusWorkspace" class="focus-workspace hidden" aria-label="Focus timer">
       <div class="focus-grid">
         <!-- Left: Serene Timer Studio -->
-        <section class="card focus-timer-card">
-          <div class="focus-mode-bar" id="focusModeBar" role="tablist" aria-label="Focus mode">
-            <button type="button" class="focus-mode-btn active" data-focus-mode="focus" data-minutes="25" role="tab" aria-selected="true" data-i18n="modeFocus">Focus</button>
-            <button type="button" class="focus-mode-btn" data-focus-mode="deep" data-minutes="50" role="tab" aria-selected="false" data-i18n="modeDeep">Deep Work</button>
-            <button type="button" class="focus-mode-btn" data-focus-mode="short_break" data-minutes="5" role="tab" aria-selected="false" data-i18n="modeShortBreak">Short Break</button>
-            <button type="button" class="focus-mode-btn" data-focus-mode="long_break" data-minutes="15" role="tab" aria-selected="false" data-i18n="modeLongBreak">Long Break</button>
+        <section class="card focus-timer-card" id="focusTimerCard" data-focus-mode="focus">
+          <div class="focus-card-top">
+            <div class="focus-mode-bar" id="focusModeBar" role="tablist" aria-label="Focus mode">
+              <button type="button" class="focus-mode-btn active" data-focus-mode="focus" data-minutes="25" role="tab" aria-selected="true" data-i18n="modeFocus">Focus</button>
+              <button type="button" class="focus-mode-btn" data-focus-mode="deep" data-minutes="50" role="tab" aria-selected="false" data-i18n="modeDeep">Deep Work</button>
+              <button type="button" class="focus-mode-btn" data-focus-mode="short_break" data-minutes="5" role="tab" aria-selected="false" data-i18n="modeShortBreak">Short Break</button>
+              <button type="button" class="focus-mode-btn" data-focus-mode="long_break" data-minutes="15" role="tab" aria-selected="false" data-i18n="modeLongBreak">Long Break</button>
+            </div>
+            <div class="focus-utility-btns">
+              <button type="button" id="focusSoundBtn" class="icon-btn focus-util-btn active" aria-pressed="true" title="Completion chime on" aria-label="Toggle completion chime">
+                <svg id="focusSoundOnIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg id="focusSoundOffIcon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+              </button>
+              <button type="button" id="focusZenBtn" class="icon-btn focus-util-btn" aria-pressed="false" title="Zen mode (Z)" aria-label="Toggle Zen mode">
+                <svg id="focusZenEnterIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                <svg id="focusZenExitIcon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+              </button>
+            </div>
           </div>
 
           <div class="focus-ring-stage">
@@ -656,6 +668,12 @@
             <div class="focus-ring-center">
               <span id="focusModeBadge" class="focus-mode-eyebrow" data-i18n="modeFocus">Focus</span>
               <div id="focusTimerDisplay" class="focus-time-digits">25:00</div>
+              <div class="focus-cycle-dots" id="focusCycleDots" aria-label="Focus cycle progress">
+                <span class="cycle-dot"></span>
+                <span class="cycle-dot"></span>
+                <span class="cycle-dot"></span>
+                <span class="cycle-dot"></span>
+              </div>
               <div class="focus-adjust-row" id="focusAdjustRow">
                 <button type="button" id="focusMinus5Btn" class="focus-adj-btn" title="-5 min">−5m</button>
                 <button type="button" id="focusPlus5Btn" class="focus-adj-btn" title="+5 min">+5m</button>
@@ -663,29 +681,30 @@
             </div>
           </div>
 
+          <!-- Minimal Inline Completion Banner (shown only right after finishing a session) -->
+          <div id="focusCompleteBanner" class="focus-complete-banner hidden" role="status">
+            <span id="focusCompleteText" class="focus-complete-text">Session complete</span>
+            <div class="focus-complete-actions">
+              <button type="button" id="focusMarkLinkedBtn" class="btn btn-primary btn-sm hidden">Mark done</button>
+              <button type="button" id="focusStartBreakBtn" class="btn btn-ghost btn-sm" data-i18n="startShortBreak">Take 5m Break</button>
+            </div>
+          </div>
+
           <div class="focus-target-box">
-            <label for="focusLinkSelect" class="focus-target-label" data-i18n="focusingOn">Focusing on</label>
-            <select id="focusLinkSelect" class="focus-link-select">
+            <select id="focusLinkSelect" class="focus-link-select" aria-label="Focusing on">
               <option value="" data-i18n="focusFreeSession">Free Focus Session</option>
             </select>
             <input id="focusCustomLabelInput" type="text" class="focus-custom-input" maxlength="120" placeholder="Optional: what are you working on?" data-i18n-placeholder="phFocusLabel" />
           </div>
 
           <div class="focus-controls">
-            <button type="button" id="focusResetBtn" class="btn btn-ghost" title="Reset timer" data-i18n="reset">Reset</button>
-            <button type="button" id="focusStartPauseBtn" class="btn btn-primary focus-primary-btn">
+            <button type="button" id="focusResetBtn" class="btn btn-ghost" title="Reset timer (R)" data-i18n="reset">Reset</button>
+            <button type="button" id="focusStartPauseBtn" class="btn btn-primary focus-primary-btn" title="Start or pause (Space)">
               <svg id="focusPlayIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               <svg id="focusPauseIcon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
               <span id="focusStartPauseLabel" data-i18n="startFocus">Start Focus</span>
             </button>
             <button type="button" id="focusCompleteBtn" class="btn btn-ghost" title="Complete and log session" data-i18n="completeLog">Log</button>
-          </div>
-
-          <div class="focus-footer-opts">
-            <label class="focus-sound-toggle">
-              <input type="checkbox" id="focusSoundToggle" checked />
-              <span data-i18n="focusChime">Gentle bell chime on completion</span>
-            </label>
           </div>
         </section>
 
