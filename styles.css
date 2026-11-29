@@ -4195,20 +4195,20 @@ button, input, select, textarea {
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-start;
-    gap: 10px 8px;
+    gap: 10px 6px;
     margin-bottom: 16px;
   }
   .brand {
-    gap: 9px;
+    gap: 7px;
     margin-right: auto;
   }
   .brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
   }
   .brand-title {
-    font-size: 1.28rem;
+    font-size: 1.16rem;
   }
   .brand-sub {
     display: none;
@@ -4237,25 +4237,25 @@ button, input, select, textarea {
     flex-shrink: 0;
   }
   #langToggleBtn {
-    height: 36px;
-    padding: 3px;
+    height: 34px;
+    padding: 2px;
   }
   #langToggleBtn .lang-opt {
     height: 28px;
-    padding: 0 8px;
-    font-size: 0.72rem;
+    padding: 0 7px;
+    font-size: 0.7rem;
   }
   #langToggleBtn .lang-opt.lang-bn {
-    font-size: 0.86rem;
-    padding: 0 9px;
+    font-size: 0.84rem;
+    padding: 0 8px;
   }
   #themeToggleBtn {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
   }
   #shareProgressBtn {
-    height: 36px;
-    padding: 0 12px;
+    height: 34px;
+    padding: 0 11px;
     font-size: 0.8rem;
     background: var(--surface);
     border-color: var(--border);
@@ -4263,8 +4263,8 @@ button, input, select, textarea {
     gap: 6px;
   }
   .profile-trigger {
-    height: 36px;
-    padding: 3px 6px 3px 3px;
+    height: 34px;
+    padding: 2px 5px 2px 2px;
   }
   .user-name {
     display: none;
@@ -4626,13 +4626,22 @@ button, input, select, textarea {
   }
 }
 
-@media (max-width: 430px) {
+@media (max-width: 460px) {
   #shareProgressBtn span {
     display: none;
   }
   #shareProgressBtn {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     padding: 0;
+  }
+  .profile-chevron {
+    display: none;
+  }
+  .profile-trigger {
+    width: 34px;
+    height: 34px;
+    padding: 2px;
+    justify-content: center;
   }
 }
