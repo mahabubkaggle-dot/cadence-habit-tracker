@@ -227,6 +227,8 @@
   const authUsernameLabel = document.getElementById('authUsernameLabel');
   const authEmailGroup = document.getElementById('authEmailGroup');
   const authEmailInput = document.getElementById('authEmailInput');
+  const authConfirmPasswordGroup = document.getElementById('authConfirmPasswordGroup');
+  const authConfirmPasswordInput = document.getElementById('authConfirmPasswordInput');
   const forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
   const forgotPasswordForm = document.getElementById('forgotPasswordForm');
   const forgotIdentifierInput = document.getElementById('forgotIdentifierInput');
@@ -579,6 +581,9 @@
       authMode = 'login';
       authDisplayNameGroup.classList.add('hidden');
       if (authEmailGroup) authEmailGroup.classList.add('hidden');
+      if (authEmailInput) authEmailInput.required = false;
+      if (authConfirmPasswordGroup) authConfirmPasswordGroup.classList.add('hidden');
+      if (authConfirmPasswordInput) authConfirmPasswordInput.required = false;
       if (forgotPasswordBtn) forgotPasswordBtn.classList.add('hidden');
       if (authUsernameLabel) authUsernameLabel.textContent = 'Username';
       authUsernameInput.placeholder = 'Enter your username';
@@ -760,6 +765,7 @@
     if (verifyEmailView) verifyEmailView.classList.add('hidden');
     applyAuthPortalUi();
     resetPasswordVisibility('authPasswordInput');
+    resetPasswordVisibility('authConfirmPasswordInput');
     authView.classList.remove('hidden');
     forcePasswordView.classList.add('hidden');
     appView.classList.add('hidden');
@@ -2163,6 +2169,12 @@
     authDisplayNameGroup.classList.toggle('hidden', !isRegister);
     if (authEmailGroup) authEmailGroup.classList.toggle('hidden', !isRegister);
     if (authEmailInput) authEmailInput.required = isRegister;
+    if (authConfirmPasswordGroup) authConfirmPasswordGroup.classList.toggle('hidden', !isRegister);
+    if (authConfirmPasswordInput) {
+      authConfirmPasswordInput.required = isRegister;
+      if (!isRegister) authConfirmPasswordInput.value = '';
+    }
+    resetPasswordVisibility('authConfirmPasswordInput');
     if (forgotPasswordBtn) forgotPasswordBtn.classList.toggle('hidden', isRegister || isAdminPortalPath());
     if (authUsernameLabel) authUsernameLabel.textContent = isRegister ? 'Username' : 'Username or Email';
     authUsernameInput.placeholder = isRegister ? 'Choose a username' : 'Enter your username or email';
@@ -2315,7 +2327,15 @@
     const username = authUsernameInput.value.trim();
     const displayName = authDisplayNameInput.value.trim();
     const password = authPasswordInput.value;
+    const confirmPassword = authConfirmPasswordInput ? authConfirmPasswordInput.value : '';
     const adminPortal = isAdminPortalPath();
+
+    if (!adminPortal && authMode === 'register' && password !== confirmPassword) {
+      authError.textContent = 'Passwords do not match.';
+      authError.classList.remove('hidden');
+      if (authConfirmPasswordInput) authConfirmPasswordInput.focus();
+      return;
+    }
 
     authSubmitBtn.disabled = true;
     try {
