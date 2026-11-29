@@ -4452,9 +4452,23 @@ button, input, select, textarea {
   }
   .avatar-upload-actions {
     width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
   .avatar-upload-actions .btn {
-    flex: 1 1 auto;
+    width: 100%;
+    min-height: 38px;
+    justify-content: center;
+    padding: 8px 10px;
+  }
+  #uploadAvatarBtn {
+    grid-column: 1 / -1;
+    min-height: 42px;
+  }
+  #removeAvatarBtn {
+    border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
   }
   .settings-action-row {
     flex-direction: column;
