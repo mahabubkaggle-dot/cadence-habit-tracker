@@ -714,10 +714,10 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  row-gap: 3px;
-  column-gap: 10px;
-  margin-top: 3px;
-  font-size: 0.78rem;
+  row-gap: 4px;
+  column-gap: 6px;
+  margin-top: 4px;
+  font-size: 0.76rem;
   color: var(--text-faint);
 }
 
@@ -1533,8 +1533,9 @@ button, input, select, textarea {
 }
 
 .habit-item.rest-day {
-  opacity: 0.74;
+  opacity: 0.8;
   border-style: dashed;
+  background: color-mix(in srgb, var(--surface-subtle) 45%, var(--surface));
 }
 
 .habit-item.rest-day.completed {
@@ -1547,10 +1548,14 @@ button, input, select, textarea {
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  background: var(--surface-subtle);
-  color: var(--text-faint);
-  border: 1px dashed var(--border-strong);
+  background: color-mix(in srgb, var(--text-faint) 12%, transparent);
+  color: var(--text-muted);
   white-space: nowrap;
+}
+
+.rest-day-pill.bonus {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .form-row-2 {
@@ -4365,19 +4370,62 @@ button, input, select, textarea {
     padding: 12px 12px;
   }
   .habit-top {
-    gap: 10px;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 9px;
+    row-gap: 7px;
   }
   .check-btn {
-    width: 34px;
-    height: 34px;
+    grid-column: 1;
+    grid-row: 1;
+    width: 32px;
+    height: 32px;
     border-radius: 10px;
   }
   .habit-icon-badge {
+    grid-column: 2;
+    grid-row: 1;
     width: 32px;
     height: 32px;
   }
+  .habit-info {
+    display: contents;
+  }
+  .habit-name-row {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 0;
+  }
   .habit-name {
     font-size: 0.94rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .habit-actions {
+    grid-column: 4;
+    grid-row: 1;
+    gap: 4px;
+  }
+  .habit-meta {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin-top: 0;
+    column-gap: 6px;
+    row-gap: 5px;
+    font-size: 0.74rem;
+  }
+  .habit-tag,
+  .habit-schedule-tag,
+  .rest-day-pill {
+    font-size: 0.68rem;
+    padding: 2px 7px;
+  }
+  .habit-rest-divider {
+    font-size: 0.68rem;
+    letter-spacing: 0.03em;
+    gap: 8px;
   }
   .note-toggle-btn {
     padding: 6px 8px;

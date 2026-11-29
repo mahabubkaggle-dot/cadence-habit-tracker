@@ -1742,21 +1742,22 @@
       const nameEl = document.createElement('span');
       nameEl.className = 'habit-name';
       nameEl.textContent = habit.name;
+      nameRow.appendChild(nameEl);
+
+      const meta = document.createElement('div');
+      meta.className = 'habit-meta';
 
       const tagEl = document.createElement('span');
       tagEl.className = 'habit-tag';
       tagEl.textContent = trCat(habit.category);
+      meta.appendChild(tagEl);
 
-      nameRow.append(nameEl, tagEl);
       if (!isScheduled) {
         const restBadge = document.createElement('span');
-        restBadge.className = 'rest-day-pill';
+        restBadge.className = `rest-day-pill${isDone ? ' bonus' : ''}`;
         restBadge.textContent = isDone ? tr('bonus') : tr('restDay');
-        nameRow.appendChild(restBadge);
+        meta.appendChild(restBadge);
       }
-
-      const meta = document.createElement('div');
-      meta.className = 'habit-meta';
 
       if (scheduleSummary) {
         const schedEl = document.createElement('span');
