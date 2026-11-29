@@ -3712,6 +3712,8 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  position: sticky;
+  top: 20px;
 }
 
 .settings-nav-item {
@@ -3836,7 +3838,22 @@ button, input, select, textarea {
 }
 
 .settings-form {
-  max-width: 460px;
+  max-width: 560px;
+}
+
+.field-helper {
+  font-size: 0.76rem;
+  color: var(--text-faint);
+}
+
+.danger-zone-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--danger);
 }
 
 .settings-form-actions {
@@ -4400,16 +4417,53 @@ button, input, select, textarea {
   }
 
   /* Account Settings & Admin Mobile Polish */
+  .settings-page {
+    gap: 14px;
+  }
+  .settings-nav {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 5px;
+    overflow: visible;
+  }
+  .settings-nav-item {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    padding: 9px 6px;
+    font-size: 0.76rem;
+    text-align: center;
+  }
+  .settings-form {
+    max-width: 100%;
+  }
+  .settings-form-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
   .profile-photo-card {
     flex-direction: column;
     align-items: flex-start;
+    padding: 14px;
+    margin-bottom: 18px;
   }
   .avatar-upload-actions {
     width: 100%;
   }
+  .avatar-upload-actions .btn {
+    flex: 1 1 auto;
+  }
   .settings-action-row {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .settings-action-row .btn {
+    width: 100%;
+    min-height: 40px;
   }
   .admin-stats-grid {
     grid-template-columns: repeat(2, 1fr);
