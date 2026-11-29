@@ -226,7 +226,7 @@ async function getSessionUser(req) {
   const tokenHash = hashToken(rawToken);
   const result = await query(
     `SELECT u.id, u.username, u.email, u.display_name, u.role, u.is_active,
-            u.must_change_password, u.avatar_url, u.avatar_transform, s.expires_at
+            u.deactivated_at, u.must_change_password, u.avatar_url, u.avatar_transform, s.expires_at
      FROM sessions s
      INNER JOIN users u ON u.id = s.user_id
      WHERE s.token = $1`,
@@ -236,7 +236,7 @@ async function getSessionUser(req) {
   const row = result.rows[0];
   if (!row) return null;
 
-  if (!row.is_active || new Date(row.expires_at) < new Date()) {
+  if (!row.is_active || row.deactivated_at || new Date(row.expires_at) < new Date()) {
     await query('DELETE FROM sessions WHERE token = $1', [tokenHash]);
     return null;
   }
@@ -591,7 +591,7 @@ async function handlePortalLogin(req, res, expectedRole) {
 
     const result = await query(
       `SELECT id, username, email, display_name, password_hash, role, is_active,
-              email_verified, must_change_password, avatar_url, avatar_transform
+              deactivated_at, email_verified, must_change_password, avatar_url, avatar_transform
        FROM users
        WHERE username = $1 OR (email IS NOT NULL AND LOWER(email) = $1)`,
       [identifier]
@@ -658,6 +658,20 @@ async function handlePortalLogin(req, res, expectedRole) {
 
     clearLoginAttempts(rateKey);
 
+    const wasDeactivated = Boolean(user.deactivated_at);
+    if (wasDeactivated) {
+      await query('UPDATE users SET deactivated_at = NULL WHERE id = $1', [user.id]);
+      await writeAuditLog({
+        actorId: user.id,
+        actorUsername: user.username,
+        action: 'account.reactivated',
+        targetId: user.id,
+        targetLabel: user.username,
+        details: 'Account automatically reactivated upon sign-in',
+        ipAddress: ip,
+      });
+    }
+
     const { token, ttlMs, sameSite } = await createSession(user.id, user.role);
     setSessionCookie(req, res, token, ttlMs, sameSite);
 
@@ -672,6 +686,7 @@ async function handlePortalLogin(req, res, expectedRole) {
     });
 
     res.json({
+      reactivated: wasDeactivated,
       user: {
         id: user.id,
         username: user.username,
@@ -691,6 +706,55 @@ async function handlePortalLogin(req, res, expectedRole) {
 
 app.post('/api/auth/login', (req, res) => handlePortalLogin(req, res, 'user'));
 app.post('/api/admin/login', (req, res) => handlePortalLogin(req, res, 'admin'));
+
+app.post('/api/auth/deactivate', requireAuth, async (req, res) => {
+  try {
+    if (req.user.role !== 'user') {
+      return res.status(403).json({ error: 'Staff and admin accounts cannot be self-deactivated.' });
+    }
+
+    const password = String(req.body?.password || '');
+    if (!password) {
+      return res.status(400).json({ error: 'Please enter your current password to confirm.' });
+    }
+
+    const userRes = await query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+    const row = userRes.rows[0];
+    if (!row || !verifyPassword(password, row.password_hash)) {
+      return res.status(401).json({ error: 'Incorrect password.' });
+    }
+
+    await withTransaction(async (client) => {
+      await client.query('UPDATE users SET deactivated_at = NOW() WHERE id = $1', [req.user.id]);
+      await client.query('DELETE FROM sessions WHERE user_id = $1', [req.user.id]);
+    });
+
+    const clients = sseClientsByUser.get(req.user.id);
+    if (clients) {
+      for (const client of clients) {
+        try {
+          client.res.end();
+        } catch { /* ignore */ }
+      }
+      sseClientsByUser.delete(req.user.id);
+    }
+
+    await writeAuditLog({
+      actorId: req.user.id,
+      actorUsername: req.user.username,
+      action: 'account.deactivated',
+      targetId: req.user.id,
+      targetLabel: req.user.username,
+      details: 'User temporarily deactivated account until next login',
+      ipAddress: getClientIp(req),
+    });
+
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
 
 app.patch('/api/auth/profile', requireAuth, async (req, res) => {
   try {

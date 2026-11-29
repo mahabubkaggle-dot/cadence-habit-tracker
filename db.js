@@ -44,6 +44,7 @@ async function getPool() {
         const schemaPath = path.join(__dirname, 'schema.sql');
         const schemaSql = fs.readFileSync(schemaPath, 'utf8');
         await pool.query(schemaSql);
+        await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS deactivated_at TIMESTAMPTZ NULL');
 
         // Seed default super_admin account if no users exist yet
         const countRes = await pool.query('SELECT COUNT(*)::int AS cnt FROM users');

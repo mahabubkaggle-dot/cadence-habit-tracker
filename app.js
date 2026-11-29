@@ -2514,7 +2514,7 @@
         if (currentUser.role === 'user') {
           await loadUserStateFromApi();
         }
-        showToast(`Welcome, ${currentUser.displayName}!`);
+        showToast(data.reactivated ? tr('accountReactivatedToast') : `Welcome, ${currentUser.displayName}!`);
       }
     } catch (err) {
       const msg = err.message || 'Authentication failed';
@@ -4405,6 +4405,71 @@
       await deferredInstallPrompt.userChoice.catch(() => null);
       deferredInstallPrompt = null;
       installAppMenuBtn.classList.add('hidden');
+    });
+  }
+
+  // Deactivate Account (pause until next login)
+  const deactivateAccountRow = document.getElementById('deactivateAccountRow');
+  const deactivateAccountBtn = document.getElementById('deactivateAccountBtn');
+  const deactivateModalBackdrop = document.getElementById('deactivateModalBackdrop');
+  const closeDeactivateModalBtn = document.getElementById('closeDeactivateModalBtn');
+  const cancelDeactivateBtn = document.getElementById('cancelDeactivateBtn');
+  const deactivateForm = document.getElementById('deactivateForm');
+  const deactivatePasswordInput = document.getElementById('deactivatePasswordInput');
+  const deactivateError = document.getElementById('deactivateError');
+  const confirmDeactivateBtn = document.getElementById('confirmDeactivateBtn');
+
+  function openDeactivateModal() {
+    if (!deactivateModalBackdrop) return;
+    deactivateForm?.reset();
+    deactivateError?.classList.add('hidden');
+    resetPasswordVisibility('deactivatePasswordInput');
+    deactivateModalBackdrop.classList.remove('hidden');
+    deactivatePasswordInput?.focus();
+  }
+
+  function closeDeactivateModal() {
+    if (!deactivateModalBackdrop) return;
+    deactivateModalBackdrop.classList.add('hidden');
+    deactivateForm?.reset();
+    deactivateError?.classList.add('hidden');
+    resetPasswordVisibility('deactivatePasswordInput');
+  }
+
+  if (deactivateAccountRow && window.location.protocol === 'file:') {
+    deactivateAccountRow.classList.add('hidden');
+  }
+  if (deactivateAccountBtn) deactivateAccountBtn.addEventListener('click', openDeactivateModal);
+  if (closeDeactivateModalBtn) closeDeactivateModalBtn.addEventListener('click', closeDeactivateModal);
+  if (cancelDeactivateBtn) cancelDeactivateBtn.addEventListener('click', closeDeactivateModal);
+  if (deactivateModalBackdrop) {
+    deactivateModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === deactivateModalBackdrop) closeDeactivateModal();
+    });
+  }
+  if (deactivateForm) {
+    deactivateForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      deactivateError.classList.add('hidden');
+      const password = deactivatePasswordInput.value;
+      if (!password) return;
+      confirmDeactivateBtn.disabled = true;
+      try {
+        await apiRequest('/api/auth/deactivate', 'POST', { password });
+        closeDeactivateModal();
+        disconnectRealtimeSync();
+        currentUser = null;
+        if (window.location.protocol !== 'file:' && window.location.pathname !== '/') {
+          window.history.pushState({}, '', '/');
+        }
+        showAuthScreen();
+        showToast(tr('accountDeactivatedToast'));
+      } catch (err) {
+        deactivateError.textContent = err.message || 'Could not deactivate account.';
+        deactivateError.classList.remove('hidden');
+      } finally {
+        confirmDeactivateBtn.disabled = false;
+      }
     });
   }
 
