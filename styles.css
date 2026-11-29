@@ -4321,6 +4321,10 @@ button, input, select, textarea {
     border-radius: 9px;
     display: grid;
     place-items: center;
+    outline: none;
+  }
+  .matrix-cell:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent);
   }
   .matrix-cell-day {
     display: block;
@@ -4344,7 +4348,19 @@ button, input, select, textarea {
     opacity: 0.75;
   }
   .matrix-cell.selected-day {
-    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+    border: 2px solid var(--accent);
+    box-shadow: none;
+  }
+  .matrix-cell.selected-day .matrix-cell-day {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .matrix-cell.done.selected-day {
+    border: 2px solid var(--cell-color, var(--accent));
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.78);
+  }
+  .matrix-cell.done.selected-day .matrix-cell-day {
+    color: #ffffff;
   }
 
   /* Native Mobile Bottom-Sheet Modals */
