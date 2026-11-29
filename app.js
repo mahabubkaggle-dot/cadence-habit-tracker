@@ -2,6 +2,18 @@
   const STORAGE_KEY = 'cadence_habit_tracker_v1';
   const RING_CIRCUMFERENCE = 2 * Math.PI * 35;
 
+  function tr(key, vars) {
+    return window.CadenceI18n ? window.CadenceI18n.t(key, vars) : key;
+  }
+
+  function trCat(cat) {
+    return window.CadenceI18n ? window.CadenceI18n.tCategory(cat) : cat;
+  }
+
+  function getLangCode() {
+    return window.CadenceI18n ? window.CadenceI18n.getLang() : 'en';
+  }
+
   const ICONS = {
     activity: {
       label: 'Movement',
@@ -99,13 +111,14 @@
     const yesterday = addDays(today, -1);
     const tomorrow = addDays(today, 1);
     const dt = fromDateKey(key);
-    const formatted = dt.toLocaleDateString(undefined, {
+    const locale = getLangCode() === 'bn' ? 'bn-BD' : undefined;
+    const formatted = dt.toLocaleDateString(locale, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
     });
-    if (key === today) return `Today · ${formatted}`;
-    if (key === yesterday) return `Yesterday · ${formatted}`;
+    if (key === today) return `${tr('today')} · ${formatted}`;
+    if (key === yesterday) return `${tr('yesterday')} · ${formatted}`;
     if (key === tomorrow) return `Tomorrow · ${formatted}`;
     return formatted;
   }
@@ -579,7 +592,7 @@
     authBrandTitle.textContent = adminPortal ? 'Cadence Admin' : 'Cadence';
     authBrandSub.textContent = adminPortal
       ? 'Restricted administrator portal'
-      : 'Daily habit & progress log';
+      : tr('brandSub');
     authTabs.classList.toggle('hidden', adminPortal);
     if (authPortalSwitch) {
       authPortalSwitch.classList.toggle('hidden', !adminPortal);
@@ -857,7 +870,7 @@
       userMenuGroup.classList.remove('hidden');
       renderAvatarEl(userAvatarInitials, displayName, currentUser.avatarUrl || '', avatarTransform);
       renderAvatarEl(settingsAvatarLarge, displayName, avatarUrl, avatarTransform);
-      uploadAvatarLabel.textContent = avatarUrl ? 'Change Photo' : 'Upload Photo';
+      uploadAvatarLabel.textContent = avatarUrl ? tr('changePhoto') : tr('uploadPhoto');
       adjustAvatarBtn.classList.toggle('hidden', !avatarUrl);
       removeAvatarBtn.classList.toggle('hidden', !avatarUrl);
       settingsAvatarTrigger.title = avatarUrl ? 'Click to reposition & zoom photo' : 'Click to upload a photo';
@@ -962,8 +975,8 @@
         setActiveView('admin', false);
       }
     } else {
-      appBrandSub.textContent = 'Daily habit & progress log';
-      settingsBackLabel.textContent = 'Back to My Habits';
+      appBrandSub.textContent = tr('brandSub');
+      settingsBackLabel.textContent = tr('backToMyHabits');
       if (wantsSettings) {
         if (window.location.protocol !== 'file:' && window.location.pathname !== '/settings') {
           window.history.replaceState({}, '', '/settings');
@@ -1540,13 +1553,13 @@
   }
 
   function getMotivationText(done, total) {
-    if (total === 0) return 'Add your first habit to begin tracking.';
+    if (total === 0) return tr('motiveEmpty');
     const remaining = total - done;
-    if (done === 0) return 'Start with one small win today.';
-    if (remaining === 0) return 'All habits complete. Great consistency!';
-    if (remaining === 1) return 'Almost there — just 1 more to close the day.';
-    if (done / total < 0.5) return 'Nice start — keep the momentum going.';
-    return `Almost there — ${remaining} more to close the day.`;
+    if (done === 0) return tr('motiveStart');
+    if (remaining === 0) return tr('motiveAllDone');
+    if (remaining === 1) return tr('motiveOneLeft');
+    if (done / total < 0.5) return tr('motiveKeepGoing');
+    return tr('motiveRemaining', { n: remaining });
   }
 
   function countAllNotes() {
@@ -1575,12 +1588,12 @@
     progressPercent.textContent = isRestDayOnly ? 'Rest' : `${pct}%`;
 
     const todayKey = toDateKey(new Date());
-    selectedDayLabel.textContent = selectedDate === todayKey ? "Today's Progress" : 'Selected Day';
+    selectedDayLabel.textContent = selectedDate === todayKey ? tr('todaysProgress') : tr('selectedDay');
     completedCountText.textContent = isRestDayOnly
-      ? 'Rest day'
-      : `${done} of ${total} completed`;
+      ? tr('restDay')
+      : tr('completedOf', { done, total });
     progressMotivation.textContent = isRestDayOnly
-      ? 'No habits scheduled for this day — enjoy your rest.'
+      ? tr('restDayMotivation')
       : getMotivationText(done, total);
 
     // Best streak across habits
@@ -1594,7 +1607,7 @@
       }
     }
     bestStreakValue.textContent = String(best);
-    bestStreakUnit.textContent = best === 1 ? 'day' : 'days';
+    bestStreakUnit.textContent = best === 1 ? tr('day') : tr('days');
     bestStreakHabit.innerHTML = '';
     if (best > 0 && bestHabitObj) {
       const iconWrap = document.createElement('span');
@@ -1605,7 +1618,7 @@
       textSpan.textContent = bestHabitObj.name;
       bestStreakHabit.append(iconWrap, textSpan);
     } else {
-      bestStreakHabit.textContent = 'Keep your chain going';
+      bestStreakHabit.textContent = tr('keepChainGoing');
     }
 
     // 7-day consistency (counts each habit only from its start date onward)
@@ -1625,11 +1638,11 @@
     }
     const weeklyPct = weeklyPossible === 0 ? 0 : Math.round((weeklyFractionSum / weeklyPossible) * 100);
     weeklyRateValue.textContent = `${weeklyPct}%`;
-    weeklyLogsCount.textContent = `${weeklyDone} check-in${weeklyDone === 1 ? '' : 's'} in last 7 days`;
+    weeklyLogsCount.textContent = tr('checkinsIn7d', { count: weeklyDone, s: weeklyDone === 1 ? '' : 's' });
 
     const totalNotes = countAllNotes();
     notesCountValue.textContent = String(totalNotes);
-    notesCountUnit.textContent = totalNotes === 1 ? 'entry' : 'entries';
+    notesCountUnit.textContent = totalNotes === 1 ? tr('entry') : tr('entries');
   }
 
   function renderCategories() {
@@ -1644,7 +1657,7 @@
       btn.role = 'tab';
       btn.setAttribute('aria-selected', String(isSelected));
       btn.className = `filter-pill${isSelected ? ' active' : ''}`;
-      btn.textContent = cat;
+      btn.textContent = trCat(cat);
       btn.addEventListener('click', () => {
         selectedCategory = cat;
         renderCategories();
@@ -1681,7 +1694,7 @@
       if (!isScheduled && !restDividerAdded) {
         const divider = document.createElement('div');
         divider.className = 'habit-rest-divider';
-        divider.textContent = 'Rest day · Not scheduled for this date';
+        divider.textContent = tr('restDayDivider');
         habitList.appendChild(divider);
         restDividerAdded = true;
       }
@@ -1728,13 +1741,13 @@
 
       const tagEl = document.createElement('span');
       tagEl.className = 'habit-tag';
-      tagEl.textContent = habit.category;
+      tagEl.textContent = trCat(habit.category);
 
       nameRow.append(nameEl, tagEl);
       if (!isScheduled) {
         const restBadge = document.createElement('span');
         restBadge.className = 'rest-day-pill';
-        restBadge.textContent = isDone ? 'Bonus' : 'Rest day';
+        restBadge.textContent = isDone ? tr('bonus') : tr('restDay');
         nameRow.appendChild(restBadge);
       }
 
@@ -1765,7 +1778,7 @@
       if (streak > 0) {
         streakEl.innerHTML = `${renderFlameSvg(13)}<span>${streak}d streak</span>`;
       } else {
-        streakEl.textContent = 'No streak yet';
+        streakEl.textContent = tr('noStreakYet');
       }
       meta.appendChild(streakEl);
 
@@ -1779,7 +1792,7 @@
       noteBtn.type = 'button';
       noteBtn.className = `note-toggle-btn${isNoteOpen ? ' active' : ''}${noteText.trim() ? ' has-note' : ''}`;
       noteBtn.setAttribute('aria-expanded', String(isNoteOpen));
-      const noteBtnLabel = isNoteOpen ? 'Hide note' : (noteText.trim() ? 'Note' : 'Add note');
+      const noteBtnLabel = isNoteOpen ? tr('hideNote') : (noteText.trim() ? tr('note') : tr('addNote'));
       noteBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${noteBtnLabel}</span>`;
       noteBtn.addEventListener('click', () => {
         openNoteHabitId = openNoteHabitId === habit.id ? null : habit.id;
@@ -1925,7 +1938,7 @@
     const inlineAddBtn = document.createElement('button');
     inlineAddBtn.type = 'button';
     inlineAddBtn.className = 'inline-add-habit-row';
-    inlineAddBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Add another habit</span>`;
+    inlineAddBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>${tr('addAnotherHabit')}</span>`;
     inlineAddBtn.addEventListener('click', () => openHabitModal(null));
     habitList.appendChild(inlineAddBtn);
   }
@@ -1944,7 +1957,7 @@
   function renderHistoryMatrix() {
     historyMatrix.innerHTML = '';
     if (state.habits.length === 0) {
-      historyMatrix.innerHTML = '<p class="panel-subtitle">Add habits to see your 14-day rhythm.</p>';
+      historyMatrix.innerHTML = `<p class="panel-subtitle">${tr('rhythmEmpty')}</p>`;
       return;
     }
 
@@ -1960,7 +1973,7 @@
 
     const emptyLabel = document.createElement('div');
     emptyLabel.className = 'matrix-label';
-    emptyLabel.textContent = 'Habit';
+    emptyLabel.textContent = tr('habitCol');
     headerRow.appendChild(emptyLabel);
 
     for (const d of days) {
@@ -2180,7 +2193,7 @@
 
   function openHabitModal(habit = null) {
     if (habit) {
-      habitModalTitle.textContent = 'Edit Habit';
+      habitModalTitle.textContent = tr('editHabit');
       habitIdInput.value = habit.id;
       habitNameInput.value = habit.name;
       habitCategoryInput.value = habit.category;
@@ -2191,7 +2204,7 @@
       selectPickerValue(colorPicker, 'color', habit.color);
       deleteHabitBtn.classList.remove('hidden');
     } else {
-      habitModalTitle.textContent = 'New Habit';
+      habitModalTitle.textContent = tr('newHabit');
       habitIdInput.value = '';
       habitNameInput.value = '';
       habitCategoryInput.value = 'Health';
@@ -2308,9 +2321,9 @@
     }
     resetPasswordVisibility('authConfirmPasswordInput');
     if (forgotPasswordBtn) forgotPasswordBtn.classList.toggle('hidden', isRegister || isAdminPortalPath());
-    if (authUsernameLabel) authUsernameLabel.textContent = isRegister ? 'Username' : 'Username or Email';
-    authUsernameInput.placeholder = isRegister ? 'Choose a username' : 'Enter your username or email';
-    authSubmitBtn.textContent = isRegister ? 'Create Account' : 'Sign In';
+    if (authUsernameLabel) authUsernameLabel.textContent = isRegister ? tr('username') : tr('usernameOrEmail');
+    authUsernameInput.placeholder = isRegister ? tr('phUsername') : tr('phUsernameOrEmail');
+    authSubmitBtn.textContent = isRegister ? tr('createAccount') : tr('signIn');
     authPasswordInput.autocomplete = isRegister ? 'new-password' : 'current-password';
     authHintText.classList.toggle('hidden', !isRegister);
     authError.classList.add('hidden');
@@ -4294,15 +4307,15 @@
   dailyJournalInput.addEventListener('input', (e) => {
     const log = ensureDayLog(selectedDate);
     log.journal = e.target.value;
-    journalSaveStatus.textContent = 'Saving...';
+    journalSaveStatus.textContent = tr('saving');
     const dateSnapshot = selectedDate;
     clearTimeout(journalSaveTimer);
     journalSaveTimer = setTimeout(() => {
       saveState();
-      journalSaveStatus.textContent = 'Saved';
+      journalSaveStatus.textContent = tr('saved');
       const totalNotes = countAllNotes();
       notesCountValue.textContent = String(totalNotes);
-      notesCountUnit.textContent = totalNotes === 1 ? 'entry' : 'entries';
+      notesCountUnit.textContent = totalNotes === 1 ? tr('entry') : tr('entries');
       syncToApi(() =>
         apiRequest(`/api/logs/${dateSnapshot}/journal`, 'PUT', {
           journal: log.journal || '',
@@ -4390,7 +4403,31 @@
     });
   }
 
+  // Bangla-English language toggle wiring
+  const langToggleBtn = document.getElementById('langToggleBtn');
+  const authLangToggleBtn = document.getElementById('authLangToggleBtn');
+  const handleLangToggle = () => {
+    if (window.CadenceI18n) window.CadenceI18n.toggleLang();
+  };
+  if (langToggleBtn) langToggleBtn.addEventListener('click', handleLangToggle);
+  if (authLangToggleBtn) authLangToggleBtn.addEventListener('click', handleLangToggle);
+
+  window.addEventListener('cadence:langchange', () => {
+    applyAuthPortalUi();
+    if (currentUser) {
+      updateProfileUi();
+      if (!isAdminRole(currentUser.role)) {
+        appBrandSub.textContent = tr('brandSub');
+        settingsBackLabel.textContent = tr('backToMyHabits');
+      }
+      renderAll();
+    } else if (window.location.protocol === 'file:') {
+      renderAll();
+    }
+  });
+
   // Initial setup: keep #appView hidden until hydrateFromApi verifies authentication
+  if (window.CadenceI18n) window.CadenceI18n.applyStaticTranslations();
   buildIconPicker();
   applyTheme();
   hydrateFromApi();
