@@ -42,7 +42,7 @@ app.use((req, res, next) => {
   res.setHeader('X-XSS-Protection', '0');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', req.path.startsWith('/assets/') ? 'cross-origin' : 'same-origin');
 
   if (process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -1432,7 +1432,9 @@ app.delete('/api/admin/users/:id', requireAuth, requireAdmin, async (req, res) =
 const indexHtmlTemplate = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
 app.get('*', (req, res) => {
-  const baseUrl = getAppBaseUrl(req);
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.headers.host;
+  const baseUrl = host ? `${proto}://${host}` : getAppBaseUrl(req);
   const html = indexHtmlTemplate.replace(/__APP_BASE_URL__/g, baseUrl);
   res.type('html').send(html);
 });
