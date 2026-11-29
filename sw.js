@@ -1,12 +1,13 @@
-const CACHE_NAME = 'cadence-shell-v1';
+const CACHE_NAME = 'cadence-shell-v2';
 const SHELL_ASSETS = [
   '/styles.css',
   '/app.js',
   '/promo-engine.js',
   '/favicon.svg',
-  '/manifest.webmanifest',
-  '/assets/icon-192.png',
-  '/assets/icon-512.png',
+  '/manifest.webmanifest?v=2',
+  '/assets/icon-192.png?v=2',
+  '/assets/icon-512.png?v=2',
+  '/assets/icon-512-maskable.png?v=2',
 ];
 
 self.addEventListener('install', (event) => {
