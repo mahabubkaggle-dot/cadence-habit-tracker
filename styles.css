@@ -4397,6 +4397,7 @@ button, input, select, textarea {
     grid-column: 3;
     grid-row: 1;
     min-width: 0;
+    gap: 6px;
   }
   .habit-name {
     font-size: 0.94rem;

@@ -1742,15 +1742,15 @@
       const nameEl = document.createElement('span');
       nameEl.className = 'habit-name';
       nameEl.textContent = habit.name;
-      nameRow.appendChild(nameEl);
-
-      const meta = document.createElement('div');
-      meta.className = 'habit-meta';
 
       const tagEl = document.createElement('span');
       tagEl.className = 'habit-tag';
       tagEl.textContent = trCat(habit.category);
-      meta.appendChild(tagEl);
+
+      nameRow.append(nameEl, tagEl);
+
+      const meta = document.createElement('div');
+      meta.className = 'habit-meta';
 
       if (!isScheduled) {
         const restBadge = document.createElement('span');
