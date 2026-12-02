@@ -649,10 +649,17 @@
             <div class="task-search-wrap">
               <svg class="task-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input id="taskSearchInput" type="search" class="task-search-input" maxlength="80" placeholder="Search tasks..." data-i18n-placeholder="phSearchTasks" aria-label="Search tasks" />
+              <kbd class="kbd-hint task-search-kbd" aria-hidden="true">/</kbd>
               <button type="button" id="taskSearchClearBtn" class="task-search-clear hidden" aria-label="Clear search" title="Clear search">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
+            <select id="taskSortSelect" class="task-sort-select" aria-label="Sort tasks">
+              <option value="smart" data-i18n="sortSmart">Smart</option>
+              <option value="priority" data-i18n="sortPriority">Priority</option>
+              <option value="due" data-i18n="sortDueDate">Due date</option>
+              <option value="newest" data-i18n="sortNewest">Newest</option>
+            </select>
             <div id="taskViewToggle" class="task-view-toggle" role="group" aria-label="Task layout view">
               <button type="button" class="task-view-btn active" data-task-view="list" aria-pressed="true" title="List view" aria-label="List view">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
@@ -753,6 +760,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
             </button>
             <input id="taskTitleInput" type="text" class="task-title-input" maxlength="180" autocomplete="off" placeholder="Add a new task..." data-i18n-placeholder="phAddTask" aria-label="New task title" />
+            <kbd class="kbd-hint task-add-kbd" aria-hidden="true">N</kbd>
             <span id="taskTitleCharCount" class="task-char-count hidden" aria-live="polite"></span>
             <button type="button" id="taskTitleClearBtn" class="task-title-clear hidden" aria-label="Clear task input" title="Clear">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>

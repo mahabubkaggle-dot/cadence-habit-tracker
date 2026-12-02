@@ -19,6 +19,7 @@
 
   const TASKS_STORAGE_KEY = 'cadence_tasks_v1';
   const TASKS_VIEW_STORAGE_KEY = 'cadence_tasks_view_v1';
+  const TASKS_SORT_STORAGE_KEY = 'cadence_tasks_sort_v1';
   const tasksOpenBadge = document.getElementById('tasksOpenBadge');
   const tasksOpenCount = document.getElementById('tasksOpenCount');
   const tasksDueTodayCount = document.getElementById('tasksDueTodayCount');
@@ -45,6 +46,7 @@
   const taskFilterBar = document.getElementById('taskFilterBar');
   const taskSearchInput = document.getElementById('taskSearchInput');
   const taskSearchClearBtn = document.getElementById('taskSearchClearBtn');
+  const taskSortSelect = document.getElementById('taskSortSelect');
   const taskViewToggle = document.getElementById('taskViewToggle');
   const taskTagFilterBar = document.getElementById('taskTagFilterBar');
   const taskFilterCountAll = document.getElementById('taskFilterCountAll');
@@ -132,6 +134,15 @@
       return 'list';
     }
   })();
+  let taskSortMode = (() => {
+    try {
+      const saved = localStorage.getItem(TASKS_SORT_STORAGE_KEY);
+      return ['smart', 'priority', 'due', 'newest'].includes(saved) ? saved : 'smart';
+    } catch {
+      return 'smart';
+    }
+  })();
+  if (taskSortSelect) taskSortSelect.value = taskSortMode;
   let activeTaskTag = '';
   let taskSearchQuery = '';
   let quickDraftTags = [];
@@ -334,6 +345,21 @@
     const prioWeight = { high: 0, medium: 1, low: 2 };
     return [...list].sort((a, b) => {
       if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      if (taskSortMode === 'priority') {
+        const pd = (prioWeight[a.priority] ?? 1) - (prioWeight[b.priority] ?? 1);
+        if (pd !== 0) return pd;
+        if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) return a.dueDate < b.dueDate ? -1 : 1;
+        if (a.dueDate && !b.dueDate) return -1;
+        if (!a.dueDate && b.dueDate) return 1;
+        return 0;
+      }
+      if (taskSortMode === 'newest') {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        if (ta !== tb) return tb - ta;
+        return String(b.id).localeCompare(String(a.id));
+      }
+      // 'smart' and 'due': dueDate earliest first, then priority
       if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) return a.dueDate < b.dueDate ? -1 : 1;
       if (a.dueDate && !b.dueDate) return -1;
       if (!a.dueDate && b.dueDate) return 1;
@@ -653,13 +679,19 @@
     emptyTasksState?.classList.add('hidden');
 
     if (taskFilter === 'all') {
-      const groups = [
-        { key: 'overdue', label: tr('groupOverdue'), items: visible.filter((t) => !t.completed && t.dueDate && t.dueDate < todayKey) },
-        { key: 'today', label: tr('groupToday'), items: visible.filter((t) => !t.completed && t.dueDate === todayKey) },
-        { key: 'upcoming', label: tr('groupUpcoming'), items: visible.filter((t) => !t.completed && t.dueDate && t.dueDate > todayKey) },
-        { key: 'anytime', label: tr('groupAnytime'), items: visible.filter((t) => !t.completed && !t.dueDate) },
-        { key: 'completed', label: tr('groupCompleted'), items: visible.filter((t) => t.completed), collapsible: true },
-      ].filter((g) => g.items.length > 0);
+      const useTemporalGroups = taskSortMode === 'smart' || taskSortMode === 'due';
+      const groups = useTemporalGroups
+        ? [
+            { key: 'overdue', label: tr('groupOverdue'), items: visible.filter((t) => !t.completed && t.dueDate && t.dueDate < todayKey) },
+            { key: 'today', label: tr('groupToday'), items: visible.filter((t) => !t.completed && t.dueDate === todayKey) },
+            { key: 'upcoming', label: tr('groupUpcoming'), items: visible.filter((t) => !t.completed && t.dueDate && t.dueDate > todayKey) },
+            { key: 'anytime', label: tr('groupAnytime'), items: visible.filter((t) => !t.completed && !t.dueDate) },
+            { key: 'completed', label: tr('groupCompleted'), items: visible.filter((t) => t.completed), collapsible: true },
+          ].filter((g) => g.items.length > 0)
+        : [
+            { key: 'open', label: tr('tasksOpen'), items: visible.filter((t) => !t.completed) },
+            { key: 'completed', label: tr('groupCompleted'), items: visible.filter((t) => t.completed), collapsible: true },
+          ].filter((g) => g.items.length > 0);
 
       const showHeaders = groups.length > 1 || (groups.length === 1 && groups[0].key === 'overdue');
       if (!showHeaders && groups.length === 1 && !groups[0].collapsible) {
@@ -832,6 +864,7 @@
     }
     const isPopoverOpen = Boolean(taskDatePopover && !taskDatePopover.classList.contains('hidden'));
     const hasFocusInside = Boolean(document.activeElement && taskQuickAddForm.contains(document.activeElement));
+    taskQuickAddForm.classList.toggle('has-text', Boolean(rawVal));
     taskQuickAddForm.classList.toggle('is-expanded', isPopoverOpen || hasFocusInside);
   }
 
@@ -987,7 +1020,9 @@
   if (taskSearchInput) {
     const syncSearchUi = () => {
       taskSearchQuery = taskSearchInput.value || '';
-      if (taskSearchClearBtn) taskSearchClearBtn.classList.toggle('hidden', !taskSearchQuery.trim());
+      const hasQuery = Boolean(taskSearchQuery.trim());
+      if (taskSearchClearBtn) taskSearchClearBtn.classList.toggle('hidden', !hasQuery);
+      taskSearchInput.closest('.task-search-wrap')?.classList.toggle('has-query', hasQuery);
       renderTasksView();
     };
     taskSearchInput.addEventListener('input', syncSearchUi);
@@ -1005,8 +1040,20 @@
       if (taskSearchInput) taskSearchInput.value = '';
       taskSearchQuery = '';
       taskSearchClearBtn.classList.add('hidden');
+      taskSearchInput?.closest('.task-search-wrap')?.classList.remove('has-query');
       renderTasksView();
       taskSearchInput?.focus();
+    });
+  }
+
+  if (taskSortSelect) {
+    taskSortSelect.addEventListener('change', () => {
+      const next = taskSortSelect.value;
+      taskSortMode = ['smart', 'priority', 'due', 'newest'].includes(next) ? next : 'smart';
+      try {
+        localStorage.setItem(TASKS_SORT_STORAGE_KEY, taskSortMode);
+      } catch { /* ignore */ }
+      renderTasksView();
     });
   }
 
@@ -1245,7 +1292,7 @@
     // Keyboard shortcuts on /tasks: "/" focuses search, "n" focuses quick-add
     if (
       isTasksViewActive() &&
-      (e.key === '/' || e.key === 'n') &&
+      (e.key === '/' || e.key === 'n' || e.key === 'N') &&
       !e.ctrlKey &&
       !e.metaKey &&
       !e.altKey &&
@@ -1253,8 +1300,8 @@
       !modalOpen
     ) {
       e.preventDefault();
-      if (e.key === '/' && taskSearchInput) taskSearchInput.focus();
-      else taskTitleInput?.focus();
+      const targetInput = e.key === '/' && taskSearchInput ? taskSearchInput : taskTitleInput;
+      requestAnimationFrame(() => targetInput?.focus());
     }
   });
 

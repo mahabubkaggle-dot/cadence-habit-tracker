@@ -224,6 +224,10 @@
       tileView: 'Tile view',
       tasksRemaining: 'remaining',
       overdueCountPill: '{count} overdue',
+      sortSmart: 'Smart',
+      sortPriority: 'Priority',
+      sortDueDate: 'Due date',
+      sortNewest: 'Newest',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -445,6 +449,10 @@
       tileView: 'টাইল ভিউ',
       tasksRemaining: 'বাকি আছে',
       overdueCountPill: '{count}টি সময় পার',
+      sortSmart: 'স্মার্ট',
+      sortPriority: 'অগ্রাধিকার',
+      sortDueDate: 'শেষ তারিখ',
+      sortNewest: 'নতুন',
     },
   };
 

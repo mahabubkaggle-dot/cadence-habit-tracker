@@ -5868,6 +5868,64 @@ button, input, select, textarea {
   margin-left: 0;
 }
 
+.task-sort-select {
+  height: 32px;
+  padding: 0 10px !important;
+  line-height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.task-sort-select:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-faint);
+  font-family: var(--font-latin-sans);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.task-search-kbd {
+  position: absolute;
+  right: 7px;
+}
+
+.task-search-wrap:focus-within .task-search-kbd,
+.task-search-wrap.has-query .task-search-kbd,
+.task-quick-add:focus-within .task-add-kbd,
+.task-quick-add.has-text .task-add-kbd {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .kbd-hint {
+    display: none;
+  }
+}
+
 .task-view-toggle {
   display: inline-flex;
   align-items: center;
