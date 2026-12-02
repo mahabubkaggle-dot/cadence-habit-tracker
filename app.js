@@ -1892,10 +1892,22 @@
   function showToast(message, options = null) {
     clearTimeout(toastTimer);
     toastEl.innerHTML = '';
+
+    const hasAction = Boolean(options && options.actionLabel && typeof options.onAction === 'function');
+    const iconSpan = document.createElement('span');
+    iconSpan.className = `toast-icon${hasAction ? ' is-action' : ''}`;
+    iconSpan.setAttribute('aria-hidden', 'true');
+    iconSpan.innerHTML = hasAction
+      ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`
+      : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+    toastEl.appendChild(iconSpan);
+
     const msgSpan = document.createElement('span');
+    msgSpan.className = 'toast-msg';
     msgSpan.textContent = message;
     toastEl.appendChild(msgSpan);
-    if (options && options.actionLabel && typeof options.onAction === 'function') {
+
+    if (hasAction) {
       const actionBtn = document.createElement('button');
       actionBtn.type = 'button';
       actionBtn.className = 'toast-undo-btn';
@@ -1907,10 +1919,16 @@
       });
       toastEl.appendChild(actionBtn);
     }
+
     toastEl.classList.remove('hidden');
-    const duration = options?.duration || (options?.actionLabel ? 5000 : 2400);
+    toastEl.classList.remove('is-entering');
+    void toastEl.offsetWidth;
+    toastEl.classList.add('is-entering');
+
+    const duration = options?.duration || (hasAction ? 5000 : 2600);
     toastTimer = setTimeout(() => {
       toastEl.classList.add('hidden');
+      toastEl.classList.remove('is-entering');
     }, duration);
   }
 
