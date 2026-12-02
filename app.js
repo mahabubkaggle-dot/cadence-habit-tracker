@@ -1117,6 +1117,7 @@
         img.style.transform = `translate(-50%, -50%) scale(${t.zoom})`;
       };
       img.onload = applyFraming;
+      img.referrerPolicy = 'no-referrer';
       img.alt = displayName;
       img.src = avatarUrl;
       if (img.complete && img.naturalWidth > 0) applyFraming();
