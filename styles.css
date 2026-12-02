@@ -5742,24 +5742,6 @@ button, input, select, textarea {
   margin-left: 0;
 }
 
-.task-group-action {
-  padding: 3px 9px;
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--border));
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--danger);
-  font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-
-.task-group-action:hover {
-  background: var(--danger-soft);
-  border-color: color-mix(in srgb, var(--danger) 50%, var(--border));
-}
-
 .modal-quick-due-row {
   display: flex;
   align-items: center;

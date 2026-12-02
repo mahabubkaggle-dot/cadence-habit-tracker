@@ -5534,42 +5534,6 @@
           label.className = 'task-group-label';
           label.innerHTML = `<i class="task-group-dot" aria-hidden="true"></i><span>${group.label}</span><span class="task-group-count">${trNum(group.items.length)}</span>`;
           header.appendChild(label);
-
-          if (group.key === 'overdue') {
-            const moveBtn = document.createElement('button');
-            moveBtn.type = 'button';
-            moveBtn.className = 'task-group-action';
-            moveBtn.textContent = tr('moveAllToToday');
-            moveBtn.addEventListener('click', () => {
-              const targetIds = group.items.map((item) => item.id);
-              const prevDueMap = new Map(group.items.map((item) => [item.id, item.dueDate]));
-              for (const t of tasksData) {
-                if (prevDueMap.has(t.id)) t.dueDate = todayKey;
-              }
-              saveTasksLocal();
-              renderTasksView();
-              for (const id of targetIds) {
-                syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'PUT', { dueDate: todayKey }));
-              }
-              showToast(tr('movedToTodayToast'), {
-                actionLabel: tr('undo'),
-                duration: 5000,
-                onAction: () => {
-                  for (const t of tasksData) {
-                    if (prevDueMap.has(t.id)) {
-                      const prevDate = prevDueMap.get(t.id);
-                      t.dueDate = prevDate;
-                      syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(t.id)}`, 'PUT', { dueDate: prevDate }));
-                    }
-                  }
-                  saveTasksLocal();
-                  renderTasksView();
-                  showToast(tr('taskRestoredToast'));
-                },
-              });
-            });
-            header.appendChild(moveBtn);
-          }
         }
 
         const itemsWrap = document.createElement('div');
