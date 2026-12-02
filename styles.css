@@ -6582,6 +6582,33 @@ html[lang="bn"] .task-quick-tag-input:focus {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  transition: opacity 0.16s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .task-item .task-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .task-item:hover .task-actions,
+  .task-item:focus-within .task-actions,
+  .task-item:has(.task-delete-btn.is-armed) .task-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .task-item .task-notes-preview {
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+    overflow: hidden;
+    transition: max-height 0.18s ease, opacity 0.16s ease, margin-top 0.16s ease;
+  }
+  .task-item:hover .task-notes-preview,
+  .task-item:focus-within .task-notes-preview {
+    max-height: 3.4em;
+    opacity: 1;
+    margin-top: 5px;
+  }
 }
 
 .task-snooze-btn:hover {
