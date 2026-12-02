@@ -4902,8 +4902,11 @@
   const taskDateChipLabel = document.getElementById('taskDateChipLabel');
   const taskDateChipText = document.getElementById('taskDateChipText');
   const taskClearDateBtn = document.getElementById('taskClearDateBtn');
+  const taskQuickTagInput = document.getElementById('taskQuickTagInput');
+  const taskQuickTagsList = document.getElementById('taskQuickTagsList');
   const taskQuickPriorityGroup = document.getElementById('taskQuickPriorityGroup');
   const taskFilterBar = document.getElementById('taskFilterBar');
+  const taskTagFilterBar = document.getElementById('taskTagFilterBar');
   const taskFilterCountAll = document.getElementById('taskFilterCountAll');
   const taskFilterCountToday = document.getElementById('taskFilterCountToday');
   const taskFilterCountUpcoming = document.getElementById('taskFilterCountUpcoming');
@@ -4912,6 +4915,7 @@
   const emptyTasksState = document.getElementById('emptyTasksState');
   const emptyTasksTitle = document.getElementById('emptyTasksTitle');
   const emptyTasksSub = document.getElementById('emptyTasksSub');
+  const clearTaskTagFilterBtn = document.getElementById('clearTaskTagFilterBtn');
 
   // Edit Task Modal refs
   const taskEditModalBackdrop = document.getElementById('taskEditModalBackdrop');
@@ -4924,16 +4928,65 @@
   const editTaskNotesInput = document.getElementById('editTaskNotesInput');
   const editTaskPriorityInput = document.getElementById('editTaskPriorityInput');
   const editTaskDueDateInput = document.getElementById('editTaskDueDateInput');
+  const editTaskTagsChips = document.getElementById('editTaskTagsChips');
+  const editTaskTagsInput = document.getElementById('editTaskTagsInput');
+  const editTaskTagSuggestions = document.getElementById('editTaskTagSuggestions');
+
+  function normalizeTaskTags(raw) {
+    const arr = Array.isArray(raw) ? raw : typeof raw === 'string' && raw.trim() ? raw.split(',') : [];
+    const seen = new Set();
+    const out = [];
+    for (const item of arr) {
+      const cleaned = String(item || '')
+        .replace(/^#+/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 24);
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(cleaned);
+      if (out.length >= 5) break;
+    }
+    return out;
+  }
+
+  function extractInlineHashtags(rawTitle) {
+    const extracted = [];
+    const stripped = String(rawTitle || '').replace(/(^|\s)#([^\s#,]{1,24})/g, (match, lead, tag) => {
+      extracted.push(tag);
+      return lead;
+    }).replace(/\s{2,}/g, ' ').trim();
+    if (!stripped) return { title: String(rawTitle || '').trim(), tags: [] };
+    return { title: stripped, tags: normalizeTaskTags(extracted) };
+  }
+
+  function getAllTaskTagCounts() {
+    const map = new Map();
+    for (const t of tasksData) {
+      for (const tag of normalizeTaskTags(t.tags)) {
+        const key = tag.toLowerCase();
+        const prev = map.get(key);
+        if (prev) prev.count += 1;
+        else map.set(key, { key, label: tag, count: 1 });
+      }
+    }
+    return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }
 
   let tasksData = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) || '[]');
-      return Array.isArray(saved) ? saved : [];
+      return Array.isArray(saved) ? saved.map((t) => ({ ...t, tags: normalizeTaskTags(t.tags) })) : [];
     } catch {
       return [];
     }
   })();
   let taskFilter = 'all';
+  let activeTaskTag = '';
+  let quickDraftTags = [];
+  let editModalTags = [];
   let completedGroupCollapsed = false;
   let lastTaskEditTrigger = null;
   let pendingTaskDelete = null;
@@ -4987,8 +5040,14 @@
       return;
     }
     try {
+      const prevTagsById = new Map(tasksData.map((t) => [t.id, normalizeTaskTags(t.tags)]));
       const data = await apiRequest('/api/tasks');
-      tasksData = Array.isArray(data.tasks) ? data.tasks : [];
+      tasksData = Array.isArray(data.tasks)
+        ? data.tasks.map((t) => ({
+            ...t,
+            tags: t.tags !== undefined ? normalizeTaskTags(t.tags) : (prevTagsById.get(t.id) || []),
+          }))
+        : [];
       saveTasksLocal();
       renderTasksView();
     } catch { /* ignore */ }
@@ -5042,6 +5101,60 @@
     renderTasksView();
   }
 
+  function renderDraftTagChips(container, tags, onRemove) {
+    if (!container) return;
+    container.innerHTML = '';
+    for (const tag of tags) {
+      const chip = document.createElement('span');
+      chip.className = 'task-draft-tag';
+      const label = document.createElement('span');
+      label.textContent = `#${tag}`;
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'task-draft-tag-remove';
+      removeBtn.setAttribute('aria-label', `Remove tag ${tag}`);
+      removeBtn.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+      removeBtn.addEventListener('click', () => onRemove(tag));
+      chip.append(label, removeBtn);
+      container.appendChild(chip);
+    }
+  }
+
+  function renderQuickDraftTags() {
+    renderDraftTagChips(taskQuickTagsList, quickDraftTags, (tag) => {
+      quickDraftTags = quickDraftTags.filter((t) => t.toLowerCase() !== tag.toLowerCase());
+      renderQuickDraftTags();
+    });
+  }
+
+  function renderEditModalTags() {
+    renderDraftTagChips(editTaskTagsChips, editModalTags, (tag) => {
+      editModalTags = editModalTags.filter((t) => t.toLowerCase() !== tag.toLowerCase());
+      renderEditModalTags();
+    });
+    if (!editTaskTagSuggestions) return;
+    const allTags = getAllTaskTagCounts();
+    const selectedSet = new Set(editModalTags.map((t) => t.toLowerCase()));
+    const available = allTags.filter((item) => !selectedSet.has(item.key));
+    editTaskTagSuggestions.innerHTML = '';
+    if (available.length === 0 || editModalTags.length >= 5) {
+      editTaskTagSuggestions.classList.add('hidden');
+      return;
+    }
+    editTaskTagSuggestions.classList.remove('hidden');
+    for (const item of available.slice(0, 8)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'task-tag-suggestion';
+      btn.textContent = `+ #${item.label}`;
+      btn.addEventListener('click', () => {
+        editModalTags = normalizeTaskTags([...editModalTags, item.label]);
+        renderEditModalTags();
+      });
+      editTaskTagSuggestions.appendChild(btn);
+    }
+  }
+
   function openTaskEditModal(task, triggerEl = null) {
     if (!taskEditModalBackdrop || !task) return;
     lastTaskEditTrigger = triggerEl || document.activeElement;
@@ -5050,6 +5163,9 @@
     editTaskNotesInput.value = task.notes || '';
     editTaskPriorityInput.value = task.priority || 'medium';
     editTaskDueDateInput.value = task.dueDate || '';
+    editModalTags = normalizeTaskTags(task.tags);
+    if (editTaskTagsInput) editTaskTagsInput.value = '';
+    renderEditModalTags();
     taskEditModalBackdrop.classList.remove('hidden');
     editTaskTitleInput.focus();
   }
@@ -5124,6 +5240,23 @@
       dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : isUpcoming ? ' upcoming' : ''}`;
       dueEl.textContent = isOverdue ? `${tr('overdue')} · ${formatDateLabel(task.dueDate)}` : formatDateLabel(task.dueDate);
       meta.appendChild(dueEl);
+    }
+
+    const taskTags = normalizeTaskTags(task.tags);
+    for (const tag of taskTags) {
+      const tagBtn = document.createElement('button');
+      tagBtn.type = 'button';
+      const isSelected = activeTaskTag && activeTaskTag === tag.toLowerCase();
+      tagBtn.className = `task-tag-pill${isSelected ? ' active' : ''}`;
+      tagBtn.textContent = `#${tag}`;
+      tagBtn.title = tr('filterByTagTitle', { tag });
+      tagBtn.setAttribute('aria-pressed', String(Boolean(isSelected)));
+      tagBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeTaskTag = activeTaskTag === tag.toLowerCase() ? '' : tag.toLowerCase();
+        renderTasksView();
+      });
+      meta.appendChild(tagBtn);
     }
 
     main.appendChild(meta);
@@ -5212,6 +5345,52 @@
 
     syncQuickDateChips();
 
+    // Render dynamic tag filter bar when any tags exist
+    const allTagCounts = getAllTaskTagCounts();
+    if (activeTaskTag && !allTagCounts.some((item) => item.key === activeTaskTag)) {
+      activeTaskTag = '';
+    }
+    if (taskTagFilterBar) {
+      if (allTagCounts.length === 0) {
+        taskTagFilterBar.classList.add('hidden');
+        taskTagFilterBar.innerHTML = '';
+      } else {
+        taskTagFilterBar.classList.remove('hidden');
+        taskTagFilterBar.innerHTML = '';
+
+        const allTagsBtn = document.createElement('button');
+        allTagsBtn.type = 'button';
+        allTagsBtn.className = `task-tag-filter-pill${activeTaskTag === '' ? ' active' : ''}`;
+        allTagsBtn.setAttribute('aria-pressed', String(activeTaskTag === ''));
+        allTagsBtn.textContent = tr('allTags');
+        allTagsBtn.addEventListener('click', () => {
+          activeTaskTag = '';
+          renderTasksView();
+        });
+        taskTagFilterBar.appendChild(allTagsBtn);
+
+        for (const item of allTagCounts) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = activeTaskTag === item.key;
+          btn.className = `task-tag-filter-pill${isActive ? ' active' : ''}`;
+          btn.setAttribute('aria-pressed', String(isActive));
+          const lbl = document.createElement('span');
+          lbl.className = 'task-tag-filter-name';
+          lbl.textContent = `#${item.label}`;
+          const cnt = document.createElement('span');
+          cnt.className = 'filter-count';
+          cnt.textContent = trNum(item.count);
+          btn.append(lbl, cnt);
+          btn.addEventListener('click', () => {
+            activeTaskTag = activeTaskTag === item.key ? '' : item.key;
+            renderTasksView();
+          });
+          taskTagFilterBar.appendChild(btn);
+        }
+      }
+    }
+
     let visible = tasksData;
     if (taskFilter === 'today') {
       visible = dueTodayTasks;
@@ -5220,12 +5399,19 @@
     } else if (taskFilter === 'completed') {
       visible = completedTasks;
     }
+    if (activeTaskTag) {
+      visible = visible.filter((t) => normalizeTaskTags(t.tags).some((tg) => tg.toLowerCase() === activeTaskTag));
+    }
     visible = sortTasksForDisplay(visible);
 
     tasksListEl.innerHTML = '';
     if (visible.length === 0) {
       if (emptyTasksTitle && emptyTasksSub) {
-        if (taskFilter === 'today') {
+        if (activeTaskTag) {
+          const matchedTag = allTagCounts.find((i) => i.key === activeTaskTag)?.label || activeTaskTag;
+          emptyTasksTitle.textContent = tr('emptyTagTitle', { tag: matchedTag });
+          emptyTasksSub.textContent = tr('emptyTagSub');
+        } else if (taskFilter === 'today') {
           emptyTasksTitle.textContent = tr('emptyTodayTitle');
           emptyTasksSub.textContent = tr('emptyTodaySub');
         } else if (taskFilter === 'upcoming') {
@@ -5239,9 +5425,11 @@
           emptyTasksSub.textContent = tr('noTasksSub');
         }
       }
+      if (clearTaskTagFilterBtn) clearTaskTagFilterBtn.classList.toggle('hidden', !activeTaskTag);
       emptyTasksState?.classList.remove('hidden');
       return;
     }
+    if (clearTaskTagFilterBtn) clearTaskTagFilterBtn.classList.add('hidden');
     emptyTasksState?.classList.add('hidden');
 
     if (taskFilter === 'all') {
@@ -5363,11 +5551,72 @@
     });
   }
 
+  if (taskQuickTagInput) {
+    const commitQuickTag = () => {
+      const val = (taskQuickTagInput.value || '').trim();
+      if (!val) return;
+      quickDraftTags = normalizeTaskTags([...quickDraftTags, ...val.split(',')]);
+      taskQuickTagInput.value = '';
+      renderQuickDraftTags();
+    };
+    taskQuickTagInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        commitQuickTag();
+      } else if (e.key === 'Backspace' && !taskQuickTagInput.value && quickDraftTags.length > 0) {
+        quickDraftTags.pop();
+        renderQuickDraftTags();
+      }
+    });
+    taskQuickTagInput.addEventListener('blur', commitQuickTag);
+  }
+
+  if (editTaskTagsInput) {
+    const commitModalTag = () => {
+      const val = (editTaskTagsInput.value || '').trim();
+      if (!val) return;
+      editModalTags = normalizeTaskTags([...editModalTags, ...val.split(',')]);
+      editTaskTagsInput.value = '';
+      renderEditModalTags();
+    };
+    editTaskTagsInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        e.stopPropagation();
+        commitModalTag();
+      } else if (e.key === 'Backspace' && !editTaskTagsInput.value && editModalTags.length > 0) {
+        editModalTags.pop();
+        renderEditModalTags();
+      }
+    });
+    editTaskTagsInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+      }
+    });
+    editTaskTagsInput.addEventListener('blur', commitModalTag);
+  }
+
+  if (clearTaskTagFilterBtn) {
+    clearTaskTagFilterBtn.addEventListener('click', () => {
+      activeTaskTag = '';
+      renderTasksView();
+    });
+  }
+
   if (taskQuickAddForm) {
     taskQuickAddForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const title = (taskTitleInput.value || '').trim();
-      if (!title) return;
+      const rawTitle = (taskTitleInput.value || '').trim();
+      if (!rawTitle) return;
+      const pendingTagText = (taskQuickTagInput?.value || '').trim();
+      const parsed = extractInlineHashtags(rawTitle);
+      const title = parsed.title;
+      const tags = normalizeTaskTags([
+        ...quickDraftTags,
+        ...parsed.tags,
+        ...(pendingTagText ? pendingTagText.split(',') : []),
+      ]);
       const priority = taskPriorityInput?.value || 'medium';
       const dueDate = taskDueDateInput?.value || '';
       const newTask = {
@@ -5376,12 +5625,16 @@
         notes: '',
         priority,
         dueDate,
+        tags,
         completed: false,
         completedAt: null,
       };
       tasksData.unshift(newTask);
       saveTasksLocal();
       taskTitleInput.value = '';
+      if (taskQuickTagInput) taskQuickTagInput.value = '';
+      quickDraftTags = [];
+      renderQuickDraftTags();
       if (taskFilter === 'completed') {
         setTaskFilter('all');
       } else {
@@ -5439,10 +5692,16 @@
       if (!task) return;
       const title = (editTaskTitleInput.value || '').trim();
       if (!title) return;
+      const pendingModalTag = (editTaskTagsInput?.value || '').trim();
+      const tags = normalizeTaskTags([
+        ...editModalTags,
+        ...(pendingModalTag ? pendingModalTag.split(',') : []),
+      ]);
       task.title = title;
       task.notes = (editTaskNotesInput.value || '').trim();
       task.priority = editTaskPriorityInput.value || 'medium';
       task.dueDate = editTaskDueDateInput.value || '';
+      task.tags = tags;
       saveTasksLocal();
       closeTaskEditModal();
       renderTasksView();
@@ -5453,6 +5712,7 @@
           notes: task.notes,
           priority: task.priority,
           dueDate: task.dueDate,
+          tags: task.tags,
         })
       );
     });

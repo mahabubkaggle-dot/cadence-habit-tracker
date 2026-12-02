@@ -1334,10 +1334,45 @@ app.delete('/api/habits/:id', requireAuth, requireUserRole, async (req, res) => 
 // ============================================================
 const VALID_TASK_PRIORITIES = new Set(['low', 'medium', 'high']);
 
+function sanitizeTaskTags(raw) {
+  let arr = [];
+  if (Array.isArray(raw)) {
+    arr = raw;
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) arr = parsed;
+      } catch {
+        arr = trimmed.split(',');
+      }
+    } else if (trimmed) {
+      arr = trimmed.split(',');
+    }
+  }
+  const seen = new Set();
+  const out = [];
+  for (const item of arr) {
+    const cleaned = String(item || '')
+      .replace(/^#+/, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 24);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(cleaned);
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
 app.get('/api/tasks', requireAuth, requireUserRole, async (req, res) => {
   try {
     const result = await query(
-      `SELECT id, title, notes, priority, due_date, completed, completed_at, created_at
+      `SELECT id, title, notes, priority, due_date, tags, completed, completed_at, created_at
        FROM tasks
        WHERE user_id = $1
        ORDER BY completed ASC, due_date ASC NULLS LAST, sort_order ASC, created_at DESC`,
@@ -1349,6 +1384,7 @@ app.get('/api/tasks', requireAuth, requireUserRole, async (req, res) => {
       notes: r.notes || '',
       priority: VALID_TASK_PRIORITIES.has(r.priority) ? r.priority : 'medium',
       dueDate: r.due_date ? formatDateKey(r.due_date) : '',
+      tags: sanitizeTaskTags(r.tags),
       completed: Boolean(r.completed),
       completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : null,
       createdAt: r.created_at ? new Date(r.created_at).toISOString() : null,
@@ -1369,11 +1405,12 @@ app.post('/api/tasks', requireAuth, requireUserRole, async (req, res) => {
     const priority = VALID_TASK_PRIORITIES.has(rawPriority) ? rawPriority : 'medium';
     const rawDue = String(req.body?.dueDate || '').trim();
     const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : null;
+    const tags = sanitizeTaskTags(req.body?.tags);
 
     await query(
-      `INSERT INTO tasks (id, user_id, title, notes, priority, due_date, completed)
-       VALUES ($1, $2, $3, $4, $5, $6, FALSE)`,
-      [id, req.user.id, title, notes, priority, dueDate]
+      `INSERT INTO tasks (id, user_id, title, notes, priority, due_date, tags, completed)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE)`,
+      [id, req.user.id, title, notes, priority, dueDate, JSON.stringify(tags)]
     );
     broadcastUserUpdate(req.user.id, 'tasks', getRequestClientId(req));
     res.status(201).json({
@@ -1383,6 +1420,7 @@ app.post('/api/tasks', requireAuth, requireUserRole, async (req, res) => {
         notes,
         priority,
         dueDate: dueDate || '',
+        tags,
         completed: false,
         completedAt: null,
       },
@@ -1405,7 +1443,7 @@ app.delete('/api/tasks/completed', requireAuth, requireUserRole, async (req, res
 app.put('/api/tasks/:id', requireAuth, requireUserRole, async (req, res) => {
   try {
     const existingRes = await query(
-      'SELECT id, title, notes, priority, due_date, completed FROM tasks WHERE id = $1 AND user_id = $2',
+      'SELECT id, title, notes, priority, due_date, tags, completed FROM tasks WHERE id = $1 AND user_id = $2',
       [req.params.id, req.user.id]
     );
     const existing = existingRes.rows[0];
@@ -1421,6 +1459,7 @@ app.put('/api/tasks/:id', requireAuth, requireUserRole, async (req, res) => {
       const rawDue = String(req.body.dueDate || '').trim();
       dueDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDue) ? rawDue : null;
     }
+    const tags = req.body?.tags !== undefined ? sanitizeTaskTags(req.body.tags) : sanitizeTaskTags(existing.tags);
     const completed = req.body?.completed !== undefined ? Boolean(req.body.completed) : Boolean(existing.completed);
 
     await query(
@@ -1429,10 +1468,11 @@ app.put('/api/tasks/:id', requireAuth, requireUserRole, async (req, res) => {
            notes = $2,
            priority = $3,
            due_date = $4,
-           completed = $5,
-           completed_at = CASE WHEN $5 THEN COALESCE(completed_at, NOW()) ELSE NULL END
-       WHERE id = $6 AND user_id = $7`,
-      [title, notes, priority, dueDate, completed, req.params.id, req.user.id]
+           tags = $5,
+           completed = $6,
+           completed_at = CASE WHEN $6 THEN COALESCE(completed_at, NOW()) ELSE NULL END
+       WHERE id = $7 AND user_id = $8`,
+      [title, notes, priority, dueDate, JSON.stringify(tags), completed, req.params.id, req.user.id]
     );
     broadcastUserUpdate(req.user.id, 'tasks', getRequestClientId(req));
     res.json({ ok: true });

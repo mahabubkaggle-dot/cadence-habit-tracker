@@ -51,6 +51,10 @@ html[lang="bn"] .brand-title {
 html[lang="bn"] .habit-name,
 html[lang="bn"] .task-title,
 html[lang="bn"] .task-notes-preview,
+html[lang="bn"] .task-tag-pill,
+html[lang="bn"] .task-draft-tag,
+html[lang="bn"] .task-tag-filter-name,
+html[lang="bn"] .task-tag-suggestion,
 html[lang="bn"] .habit-note-preview,
 html[lang="bn"] .habit-note-input,
 html[lang="bn"] .journal-textarea,
@@ -5884,6 +5888,212 @@ button, input, select, textarea {
 .task-due-pill.upcoming {
   background: var(--info-soft);
   color: var(--info);
+}
+
+/* Task Tags: Quick Composer, Filter Row, Card Pills & Modal Editor */
+.task-quick-tags-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.task-tag-input-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.task-tag-input-box:focus-within {
+  border-style: solid;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.task-tag-hash {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-faint);
+}
+
+.task-quick-tag-input {
+  width: 72px;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text);
+  outline: none;
+  box-shadow: none !important;
+  transition: width 0.16s ease;
+}
+
+.task-quick-tag-input:focus {
+  width: 108px;
+}
+
+html[lang="bn"] .task-quick-tag-input {
+  width: 82px;
+}
+
+html[lang="bn"] .task-quick-tag-input:focus {
+  width: 112px;
+}
+
+.task-draft-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.task-draft-tags:empty {
+  display: none;
+}
+
+.task-draft-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.task-draft-tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.task-draft-tag-remove:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.task-tag-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -6px;
+  margin-bottom: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.task-tag-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.task-tag-filter-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.task-tag-filter-pill.active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent);
+}
+
+.task-tag-filter-pill.active .filter-count {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.task-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.task-tag-pill:hover,
+.task-tag-pill.active {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.modal-tags-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-tag-suggestions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.task-tag-suggestion {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.task-tag-suggestion:hover {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .task-actions {

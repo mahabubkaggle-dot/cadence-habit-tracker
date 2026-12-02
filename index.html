@@ -666,6 +666,13 @@
               <button type="button" id="taskClearDateBtn" class="task-meta-clear hidden" aria-label="Clear due date" title="Clear due date">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
+              <div class="task-quick-tags-wrap" id="taskQuickTagsWrap">
+                <span class="task-tag-input-box">
+                  <span class="task-tag-hash" aria-hidden="true">#</span>
+                  <input id="taskQuickTagInput" type="text" class="task-quick-tag-input" maxlength="24" placeholder="Add tag" data-i18n-placeholder="phAddTag" aria-label="Add task tag" />
+                </span>
+                <div id="taskQuickTagsList" class="task-draft-tags"></div>
+              </div>
             </div>
 
             <div class="task-chip-group task-priority-group" id="taskQuickPriorityGroup" role="group" aria-label="Task priority">
@@ -709,6 +716,10 @@
           </button>
         </div>
 
+        <div id="taskTagFilterBar" class="task-tag-filter-row hidden" role="group" aria-label="Filter by tag">
+          <!-- Populated dynamically when tags exist -->
+        </div>
+
         <div id="tasksList" class="tasks-list" aria-live="polite">
           <!-- Populated dynamically -->
         </div>
@@ -719,6 +730,7 @@
           </div>
           <h3 id="emptyTasksTitle" data-i18n="noTasksYet">No tasks here</h3>
           <p id="emptyTasksSub" data-i18n="noTasksSub">Add a task above to plan your day alongside your habits.</p>
+          <button type="button" id="clearTaskTagFilterBtn" class="btn btn-ghost btn-sm hidden" data-i18n="clearTagFilter">Clear tag filter</button>
         </div>
       </section>
     </section>
@@ -1350,6 +1362,14 @@
             <label for="editTaskDueDateInput" data-i18n="dueDateLabel">Due Date</label>
             <input id="editTaskDueDateInput" type="date" />
           </div>
+        </div>
+        <div class="form-group">
+          <label for="editTaskTagsInput" data-i18n="taskTagsLabel">Tags (up to 5)</label>
+          <div class="modal-tags-editor">
+            <div id="editTaskTagsChips" class="task-draft-tags"></div>
+            <input id="editTaskTagsInput" type="text" maxlength="24" placeholder="Type a tag and press Enter..." data-i18n-placeholder="phModalAddTag" />
+          </div>
+          <div id="editTaskTagSuggestions" class="task-tag-suggestions hidden" aria-label="Existing tags"></div>
         </div>
         <div class="modal-footer">
           <button type="button" id="deleteTaskModalBtn" class="btn btn-danger" data-i18n="deleteTask">Delete</button>
