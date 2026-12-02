@@ -233,6 +233,9 @@
       toggleSubtasks: 'Show or hide subtasks',
       snoozeTomorrow: 'Move to tomorrow',
       snoozedTomorrowToast: 'Moved to tomorrow',
+      bridgeTasksDueToday: '{count} tasks due today',
+      bridgeOpenTasks: '{count} open tasks',
+      habitsTodayGlance: 'Habits {done}/{total}',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -463,6 +466,9 @@
       toggleSubtasks: 'সাব-টাস্ক দেখান বা লুকান',
       snoozeTomorrow: 'আগামীকাল সরান',
       snoozedTomorrowToast: 'আগামীকাল সরানো হয়েছে',
+      bridgeTasksDueToday: 'আজ {count}টি কাজ বাকি',
+      bridgeOpenTasks: '{count}টি বাকি কাজ',
+      habitsTodayGlance: 'অভ্যাস {done}/{total}',
     },
   };
 

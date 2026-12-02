@@ -15,6 +15,7 @@
       showToast,
       isApiMode,
       isTasksViewActive,
+      onSummaryChange,
     } = deps;
 
   const TASKS_STORAGE_KEY = 'cadence_tasks_v1';
@@ -699,6 +700,15 @@
     }
     if (tasksCompletedCount) {
       tasksCompletedCount.textContent = `${trNum(completedTasks.length)}/${trNum(totalCount)}`;
+    }
+    if (typeof onSummaryChange === 'function') {
+      onSummaryChange({
+        totalCount,
+        openCount: openTasks.length,
+        dueTodayCount: dueTodayTasks.length,
+        overdueCount: overdueTasks.length,
+        completedCount: completedTasks.length,
+      });
     }
     if (tasksCompletionPct) tasksCompletionPct.textContent = `${trNum(completionPct)}%`;
     if (tasksCompletionBarFill) tasksCompletionBarFill.style.width = `${completionPct}%`;
@@ -1569,6 +1579,7 @@
     return {
       loadFromApi: loadTasksFromApi,
       render: renderTasksView,
+      setFilter: setTaskFilter,
     };
   }
 

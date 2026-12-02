@@ -1668,6 +1668,17 @@
     progressPercent.textContent = isRestDayOnly ? tr('restShort') : `${trNum(pct)}%`;
 
     const todayKey = toDateKey(new Date());
+    if (tasksHabitsGlanceBtn && tasksHabitsGlanceText) {
+      const todayScheduled = state.habits.filter((h) => isHabitScheduledOnDate(h, todayKey));
+      if (todayScheduled.length > 0) {
+        const todayDone = todayScheduled.filter((h) => isHabitDone(h, todayKey)).length;
+        tasksHabitsGlanceText.textContent = tr('habitsTodayGlance', { done: todayDone, total: todayScheduled.length });
+        tasksHabitsGlanceBtn.classList.toggle('all-done', todayDone === todayScheduled.length);
+        tasksHabitsGlanceBtn.classList.remove('hidden');
+      } else {
+        tasksHabitsGlanceBtn.classList.add('hidden');
+      }
+    }
     selectedDayLabel.textContent = selectedDate === todayKey ? tr('todaysProgress') : tr('selectedDay');
     completedCountText.textContent = isRestDayOnly
       ? tr('restDay')
@@ -4886,6 +4897,52 @@
     else setActiveView('habits', false);
   });
 
+  const habitsTasksBridgeCard = document.getElementById('habitsTasksBridgeCard');
+  const habitsTasksBridgeTitle = document.getElementById('habitsTasksBridgeTitle');
+  const habitsTasksBridgeOverdue = document.getElementById('habitsTasksBridgeOverdue');
+  const tasksHabitsGlanceBtn = document.getElementById('tasksHabitsGlanceBtn');
+  const tasksHabitsGlanceText = document.getElementById('tasksHabitsGlanceText');
+  let lastTasksSummary = { openCount: 0, dueTodayCount: 0, overdueCount: 0 };
+
+  function updateHabitsTasksBridge(summary) {
+    if (summary) lastTasksSummary = summary;
+    if (!habitsTasksBridgeCard || !habitsTasksBridgeTitle) return;
+    const { openCount = 0, dueTodayCount = 0, overdueCount = 0 } = lastTasksSummary;
+    if (openCount === 0 && dueTodayCount === 0) {
+      habitsTasksBridgeCard.classList.add('hidden');
+      return;
+    }
+    habitsTasksBridgeCard.classList.remove('hidden');
+    if (dueTodayCount > 0) {
+      habitsTasksBridgeTitle.textContent = tr('bridgeTasksDueToday', { count: dueTodayCount });
+    } else {
+      habitsTasksBridgeTitle.textContent = tr('bridgeOpenTasks', { count: openCount });
+    }
+    if (habitsTasksBridgeOverdue) {
+      if (overdueCount > 0) {
+        habitsTasksBridgeOverdue.textContent = tr('overdueCountPill', { count: overdueCount });
+        habitsTasksBridgeOverdue.classList.remove('hidden');
+      } else {
+        habitsTasksBridgeOverdue.classList.add('hidden');
+      }
+    }
+  }
+
+  if (habitsTasksBridgeCard) {
+    habitsTasksBridgeCard.addEventListener('click', () => {
+      setActiveView('tasks', true);
+      if (lastTasksSummary.dueTodayCount > 0 && tasksModule.setFilter) {
+        tasksModule.setFilter('today');
+      }
+    });
+  }
+
+  if (tasksHabitsGlanceBtn) {
+    tasksHabitsGlanceBtn.addEventListener('click', () => {
+      setActiveView('habits', true);
+    });
+  }
+
   const tasksModule = window.CadenceTasks
     ? window.CadenceTasks.init({
         tr,
@@ -4900,8 +4957,9 @@
         showToast,
         isApiMode: () => useApi,
         isTasksViewActive: () => activeView === 'tasks',
+        onSummaryChange: updateHabitsTasksBridge,
       })
-    : { loadFromApi: async () => {}, render: () => {} };
+    : { loadFromApi: async () => {}, render: () => {}, setFilter: () => {} };
 
   function loadTasksFromApi() {
     return tasksModule.loadFromApi();
@@ -4936,9 +4994,11 @@
       }
       renderAll();
       renderTasksView();
+      updateHabitsTasksBridge();
     } else if (window.location.protocol === 'file:') {
       renderAll();
       renderTasksView();
+      updateHabitsTasksBridge();
     }
   });
 
