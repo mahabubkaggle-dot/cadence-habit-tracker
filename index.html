@@ -359,6 +359,11 @@
           <span data-i18n="navTasks">Tasks</span>
           <span id="tasksOpenBadge" class="workspace-tab-badge hidden">0</span>
         </button>
+        <button type="button" id="navChecklistsTab" class="workspace-tab" data-workspace="checklists" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3 6 1.5 1.5L7 5"/><path d="m3 12 1.5 1.5L7 11"/><path d="m3 18 1.5 1.5L7 17"/></svg>
+          <span data-i18n="navChecklists">Checklists</span>
+          <span id="checklistsCountBadge" class="workspace-tab-badge hidden">0</span>
+        </button>
       </nav>
 
       <div class="topbar-actions">
@@ -801,6 +806,93 @@
             </button>
           </div>
         </form>
+      </div>
+    </section>
+
+    <!-- Dedicated Checklists Workspace View -->
+    <section id="checklistsWorkspace" class="checklists-workspace hidden" aria-label="Checklists">
+      <div class="tasks-summary-strip checklists-summary-strip" aria-label="Checklists summary">
+        <div class="task-stat-btn" style="cursor: default;">
+          <strong class="stat-value" id="clTotalListsCount">0</strong>
+          <span class="stat-label" data-i18n="clListsLabel">lists</span>
+        </div>
+        <div class="task-stat-done">
+          <strong class="stat-value" id="clItemsProgressText">0/0</strong>
+          <span class="stat-label" data-i18n="clCheckedLabel">Checked</span>
+          <span class="stat-pct" id="clCompletionPct">0%</span>
+          <div class="task-stat-bar" aria-hidden="true">
+            <div class="task-stat-bar-fill" id="clCompletionBarFill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card checklists-panel">
+        <div class="tasks-toolbar checklists-toolbar">
+          <div id="clFilterBar" class="task-filter-tabs" role="group" aria-label="Filter checklists">
+            <button type="button" class="filter-pill active" data-cl-filter="all" aria-pressed="true">
+              <span data-i18n="clFilterAll">All</span>
+              <span class="filter-count">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-cl-filter="active" aria-pressed="false">
+              <span data-i18n="clFilterActive">Active</span>
+              <span class="filter-count">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-cl-filter="completed" aria-pressed="false">
+              <span data-i18n="clFilterCompleted">Completed</span>
+              <span class="filter-count">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-cl-filter="pinned" aria-pressed="false">
+              <span data-i18n="clFilterPinned">Pinned</span>
+              <span class="filter-count">0</span>
+            </button>
+          </div>
+
+          <div class="tasks-toolbar-right">
+            <div class="task-search-wrap">
+              <svg class="task-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="clSearchInput" type="search" class="task-search-input" maxlength="80" placeholder="Search checklists..." data-i18n-placeholder="phSearchChecklists" aria-label="Search checklists" />
+              <kbd class="kbd-hint task-search-kbd" aria-hidden="true">/</kbd>
+              <button type="button" id="clSearchClearBtn" class="task-search-clear hidden" aria-label="Clear search" title="Clear search">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create New Checklist Bar -->
+        <form id="clCreateForm" class="checklist-create-bar" autocomplete="off">
+          <input id="clNewTitleInput" type="text" class="checklist-create-input" maxlength="140" placeholder="Create a new checklist (e.g. Groceries, Travel Packing)..." data-i18n-placeholder="phNewChecklist" aria-label="New checklist title" />
+          <div id="clColorPicker" class="checklist-color-dots" role="group" aria-label="Checklist color">
+            <button type="button" class="cl-color-dot active" data-cl-color="#0f766e" style="--dot-color:#0f766e" aria-label="Teal" aria-pressed="true"></button>
+            <button type="button" class="cl-color-dot" data-cl-color="#2563eb" style="--dot-color:#2563eb" aria-label="Blue" aria-pressed="false"></button>
+            <button type="button" class="cl-color-dot" data-cl-color="#d97706" style="--dot-color:#d97706" aria-label="Amber" aria-pressed="false"></button>
+            <button type="button" class="cl-color-dot" data-cl-color="#dc2626" style="--dot-color:#dc2626" aria-label="Red" aria-pressed="false"></button>
+            <button type="button" class="cl-color-dot" data-cl-color="#7c3aed" style="--dot-color:#7c3aed" aria-label="Violet" aria-pressed="false"></button>
+            <button type="button" class="cl-color-dot" data-cl-color="#0891b2" style="--dot-color:#0891b2" aria-label="Cyan" aria-pressed="false"></button>
+          </div>
+          <button type="submit" id="clCreateBtn" class="btn btn-primary btn-sm" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span data-i18n="clNewListBtn">New List</span>
+          </button>
+        </form>
+
+        <!-- Checklists Grid -->
+        <div id="checklistsGrid" class="checklists-grid" aria-live="polite"></div>
+
+        <!-- Empty State + Quick Starter Templates -->
+        <div id="emptyChecklistsState" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3 6 1.5 1.5L7 5"/><path d="m3 12 1.5 1.5L7 11"/><path d="m3 18 1.5 1.5L7 17"/></svg>
+          </div>
+          <h3 id="emptyChecklistsTitle" data-i18n="checklistsEmptyTitle">No checklists yet</h3>
+          <p id="emptyChecklistsSub" data-i18n="checklistsEmptySub">Create reusable lists for groceries, packing, routines, or projects.</p>
+          <div id="clStarterTemplates" class="checklist-templates-row">
+            <button type="button" class="task-meta-chip" data-cl-template="groceries">+ Groceries</button>
+            <button type="button" class="task-meta-chip" data-cl-template="travel">+ Travel Packing</button>
+            <button type="button" class="task-meta-chip" data-cl-template="morning">+ Morning Launch</button>
+            <button type="button" class="task-meta-chip" data-cl-template="launch">+ Release Checklist</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1523,6 +1615,7 @@
   <script src="/i18n.js"></script>
   <script src="/promo-engine.js"></script>
   <script src="/tasks.js"></script>
+  <script src="/checklists.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

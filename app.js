@@ -572,6 +572,7 @@
       url.startsWith('/api/habits') ||
       url.startsWith('/api/logs/') ||
       url.startsWith('/api/tasks') ||
+      url.startsWith('/api/checklists') ||
       url.startsWith('/api/settings/') ||
       url === '/api/import' ||
       url === '/api/data'
@@ -1212,6 +1213,8 @@
         setActiveView('settings', false);
       } else if (p === '/tasks') {
         setActiveView('tasks', false);
+      } else if (p === '/checklists') {
+        setActiveView('checklists', false);
       } else {
         if (window.location.protocol !== 'file:' && p !== '/') {
           window.history.replaceState({}, '', '/');
@@ -1223,6 +1226,7 @@
 
   const workspaceTabs = document.getElementById('workspaceTabs');
   const tasksWorkspace = document.getElementById('tasksWorkspace');
+  const checklistsWorkspace = document.getElementById('checklistsWorkspace');
 
   function setActiveView(view, updateUrl = true) {
     const isAdmin = isAdminRole(currentUser?.role);
@@ -1232,15 +1236,18 @@
       activeView = 'admin';
     } else if (view === 'tasks' && !isAdmin) {
       activeView = 'tasks';
+    } else if (view === 'checklists' && !isAdmin) {
+      activeView = 'checklists';
     } else {
       activeView = 'habits';
     }
 
     const isHabitsView = activeView === 'habits';
     const isTasksView = activeView === 'tasks';
+    const isChecklistsView = activeView === 'checklists';
     const isAdminView = activeView === 'admin';
     const isSettingsView = activeView === 'settings';
-    const isUserWorkspace = isHabitsView || isTasksView;
+    const isUserWorkspace = isHabitsView || isTasksView || isChecklistsView;
 
     if (workspaceTabs) {
       workspaceTabs.classList.toggle('hidden', !isUserWorkspace);
@@ -1253,6 +1260,7 @@
 
     habitWorkspace.classList.toggle('hidden', !isHabitsView);
     if (tasksWorkspace) tasksWorkspace.classList.toggle('hidden', !isTasksView);
+    if (checklistsWorkspace) checklistsWorkspace.classList.toggle('hidden', !isChecklistsView);
     document.body.classList.toggle('view-tasks-active', isTasksView);
     adminDashboard.classList.toggle('hidden', !isAdminView);
     settingsPage.classList.toggle('hidden', !isSettingsView);
@@ -1268,7 +1276,9 @@
           ? '/admin'
           : isTasksView
             ? '/tasks'
-            : '/';
+            : isChecklistsView
+              ? '/checklists'
+              : '/';
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
@@ -1282,6 +1292,8 @@
       setSettingsTab(settingsTab);
     } else if (isTasksView && typeof renderTasksView === 'function') {
       renderTasksView();
+    } else if (isChecklistsView && typeof renderChecklistsView === 'function') {
+      renderChecklistsView();
     }
   }
 
@@ -1402,6 +1414,11 @@
 
       if (eventType === 'tasks') {
         await loadTasksFromApi();
+        return;
+      }
+
+      if (eventType === 'checklists') {
+        await loadChecklistsFromApi();
         return;
       }
 
@@ -1539,6 +1556,7 @@
     storageStatusText.textContent = 'Synced in real time with PostgreSQL.';
     renderAll();
     loadTasksFromApi().catch(() => {});
+    loadChecklistsFromApi().catch(() => {});
     connectRealtimeSync();
   }
 
@@ -3160,6 +3178,7 @@
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(OFFLINE_QUEUE_KEY);
       localStorage.removeItem('cadence_tasks_v1');
+      localStorage.removeItem('cadence_checklists_v1');
     } catch { /* ignore */ }
     updateOfflineStatusUi();
     if (window.location.protocol !== 'file:') {
@@ -5201,6 +5220,7 @@
     if (!currentUser || isAdminRole(currentUser.role)) return;
     const p = window.location.pathname;
     if (p === '/tasks') setActiveView('tasks', false);
+    else if (p === '/checklists') setActiveView('checklists', false);
     else if (p === '/settings') setActiveView('settings', false);
     else setActiveView('habits', false);
   });
@@ -5277,6 +5297,26 @@
     return tasksModule.render();
   }
 
+  const checklistsModule = window.CadenceChecklists
+    ? window.CadenceChecklists.init({
+        tr,
+        trNum,
+        apiRequest,
+        syncToApi,
+        showToast,
+        isApiMode: () => useApi,
+        isChecklistsViewActive: () => activeView === 'checklists',
+      })
+    : { loadFromApi: async () => {}, render: () => {} };
+
+  function loadChecklistsFromApi() {
+    return checklistsModule.loadFromApi();
+  }
+
+  function renderChecklistsView() {
+    return checklistsModule.render();
+  }
+
   // Bangla-English language toggle wiring (modern segmented switch)
   document.querySelectorAll('.lang-switch').forEach((wrap) => {
     wrap.addEventListener('click', (e) => {
@@ -5302,10 +5342,12 @@
       }
       renderAll();
       renderTasksView();
+      renderChecklistsView();
       updateHabitsTasksBridge();
     } else if (window.location.protocol === 'file:') {
       renderAll();
       renderTasksView();
+      renderChecklistsView();
       updateHabitsTasksBridge();
     }
   });

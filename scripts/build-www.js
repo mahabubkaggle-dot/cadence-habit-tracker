@@ -10,6 +10,7 @@ const FILES = [
   'styles.css',
   'i18n.js',
   'tasks.js',
+  'checklists.js',
   'app.js',
   'promo-engine.js',
   'favicon.svg',

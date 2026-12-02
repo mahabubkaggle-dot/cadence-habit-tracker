@@ -114,6 +114,7 @@ const PUBLIC_FILES = new Set([
   '/styles.css',
   '/app.js',
   '/tasks.js',
+  '/checklists.js',
   '/i18n.js',
   '/promo.html',
   '/promo-engine.js',
@@ -1516,6 +1517,130 @@ app.delete('/api/tasks/:id', requireAuth, requireUserRole, async (req, res) => {
   try {
     await query('DELETE FROM tasks WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
     broadcastUserUpdate(req.user.id, 'tasks', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+function sanitizeChecklistItems(raw) {
+  let arr = raw;
+  if (typeof arr === 'string') {
+    try {
+      arr = JSON.parse(arr);
+    } catch {
+      arr = [];
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const item = arr[i];
+    if (!item || typeof item !== 'object') continue;
+    const text = String(item.text || '').trim().slice(0, 180);
+    if (!text) continue;
+    const id = String(item.id || `ci_${Date.now()}_${i}`).slice(0, 48);
+    out.push({ id, text, done: Boolean(item.done) });
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
+const VALID_CHECKLIST_COLORS = new Set(['#0f766e', '#2563eb', '#d97706', '#dc2626', '#7c3aed', '#0891b2']);
+
+app.get('/api/checklists', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT id, title, color, pinned, items, created_at, updated_at
+       FROM checklists
+       WHERE user_id = $1
+       ORDER BY pinned DESC, sort_order ASC, created_at DESC`,
+      [req.user.id]
+    );
+    const checklists = result.rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      color: VALID_CHECKLIST_COLORS.has(r.color) ? r.color : '#0f766e',
+      pinned: Boolean(r.pinned),
+      items: sanitizeChecklistItems(r.items),
+      createdAt: r.created_at ? new Date(r.created_at).toISOString() : null,
+      updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null,
+    }));
+    res.json({ checklists });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.post('/api/checklists', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim().slice(0, 140);
+    if (!title) return res.status(400).json({ error: 'Checklist title is required.' });
+    const id = String(req.body?.id || `cl_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`).slice(0, 64);
+    const rawColor = String(req.body?.color || '#0f766e').trim();
+    const color = VALID_CHECKLIST_COLORS.has(rawColor) ? rawColor : '#0f766e';
+    const pinned = Boolean(req.body?.pinned);
+    const items = sanitizeChecklistItems(req.body?.items);
+
+    await query(
+      `INSERT INTO checklists (id, user_id, title, color, pinned, items)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [id, req.user.id, title, color, pinned, JSON.stringify(items)]
+    );
+    broadcastUserUpdate(req.user.id, 'checklists', getRequestClientId(req));
+    res.status(201).json({
+      checklist: {
+        id,
+        title,
+        color,
+        pinned,
+        items,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.put('/api/checklists/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const existingRes = await query(
+      'SELECT id, title, color, pinned, items FROM checklists WHERE id = $1 AND user_id = $2',
+      [req.params.id, req.user.id]
+    );
+    const existing = existingRes.rows[0];
+    if (!existing) return res.status(404).json({ error: 'Checklist not found.' });
+
+    const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 140) : existing.title;
+    if (!title) return res.status(400).json({ error: 'Checklist title is required.' });
+    const rawColor = req.body?.color !== undefined ? String(req.body.color).trim() : existing.color;
+    const color = VALID_CHECKLIST_COLORS.has(rawColor) ? rawColor : '#0f766e';
+    const pinned = req.body?.pinned !== undefined ? Boolean(req.body.pinned) : Boolean(existing.pinned);
+    const items = req.body?.items !== undefined ? sanitizeChecklistItems(req.body.items) : sanitizeChecklistItems(existing.items);
+
+    await query(
+      `UPDATE checklists
+       SET title = $1,
+           color = $2,
+           pinned = $3,
+           items = $4,
+           updated_at = NOW()
+       WHERE id = $5 AND user_id = $6`,
+      [title, color, pinned, JSON.stringify(items), req.params.id, req.user.id]
+    );
+    broadcastUserUpdate(req.user.id, 'checklists', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/checklists/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    await query('DELETE FROM checklists WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    broadcastUserUpdate(req.user.id, 'checklists', getRequestClientId(req));
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });

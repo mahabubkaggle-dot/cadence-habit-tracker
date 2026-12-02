@@ -1,9 +1,10 @@
-const CACHE_NAME = 'cadence-shell-v60';
+const CACHE_NAME = 'cadence-shell-v63';
 const SHELL_ASSETS = [
   '/',
   '/styles.css',
   '/i18n.js',
   '/tasks.js',
+  '/checklists.js',
   '/app.js',
   '/promo-engine.js',
   '/favicon.svg',
