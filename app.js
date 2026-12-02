@@ -5699,13 +5699,9 @@
         taskTitleCharCount.classList.toggle('near-limit', rawVal.length >= 165);
       }
     }
-    const hasDraft = Boolean(
-      trimmed ||
-      (taskDueDateInput?.value || '') ||
-      quickDraftTags.length > 0 ||
-      (taskDatePopover && !taskDatePopover.classList.contains('hidden'))
-    );
-    taskQuickAddForm.classList.toggle('is-expanded', hasDraft);
+    const isPopoverOpen = Boolean(taskDatePopover && !taskDatePopover.classList.contains('hidden'));
+    const hasFocusInside = Boolean(document.activeElement && taskQuickAddForm.contains(document.activeElement));
+    taskQuickAddForm.classList.toggle('is-expanded', isPopoverOpen || hasFocusInside);
   }
 
   if (taskQuickPlusBtn) {
@@ -5726,21 +5722,30 @@
     taskTitleInput.addEventListener('input', syncQuickAddExpandedState);
   }
 
-  // Keep quick-add expanded reliably when clicking chips inside it, and let Escape exit from anywhere in the form
+  // Expand on interaction inside quick-add; collapse cleanly when clicking outside or pressing Escape
   if (taskQuickAddForm) {
-    taskQuickAddForm.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.task-quick-meta')) {
-        taskQuickAddForm.classList.add('is-expanded');
+    taskQuickAddForm.addEventListener('pointerdown', () => {
+      taskQuickAddForm.classList.add('is-expanded');
+    });
+    taskQuickAddForm.addEventListener('focusin', () => {
+      taskQuickAddForm.classList.add('is-expanded');
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!taskQuickAddForm.contains(e.target)) {
+        taskQuickAddForm.classList.remove('is-expanded');
+        if (document.activeElement && taskQuickAddForm.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
       }
     });
     taskQuickAddForm.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && (!taskDatePopover || taskDatePopover.classList.contains('hidden'))) {
         e.preventDefault();
-        resetQuickAddFormState();
-        taskQuickAddForm.classList.remove('is-expanded');
         if (document.activeElement && taskQuickAddForm.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
           document.activeElement.blur();
         }
+        resetQuickAddFormState();
+        taskQuickAddForm.classList.remove('is-expanded');
       }
     });
   }
