@@ -1,7 +1,11 @@
 const fs = require('fs');
 const path = require('path');
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const { hashPassword } = require('./auth');
+
+// Return PostgreSQL DATE columns (OID 1082) as exact 'YYYY-MM-DD' strings
+// without local-timezone Date conversion (prevents off-by-one day shifts across timezones).
+types.setTypeParser(1082, (val) => val);
 
 function buildPoolConfig() {
   const connectionString = (process.env.DATABASE_URL || '').trim();

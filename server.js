@@ -137,9 +137,9 @@ function formatDateKey(value) {
   if (!value) return '';
   if (typeof value === 'string') return value.slice(0, 10);
   const d = new Date(value);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
@@ -1188,10 +1188,12 @@ app.get('/api/state', requireAuth, requireUserRole, async (req, res) => {
       return logs[dateKey];
     };
 
+    const habitTargetById = new Map(habits.map((h) => [h.id, h.targetCount]));
     for (const row of habitLogsRes.rows) {
       const dateKey = formatDateKey(row.log_date);
       const day = ensureDay(dateKey);
-      const countVal = Math.max(0, Number(row.count) || (row.completed ? 1 : 0));
+      const target = habitTargetById.get(row.habit_id) || 1;
+      const countVal = Math.max(0, Number(row.count) || (row.completed ? target : 0));
       if (row.completed) day.completed[row.habit_id] = true;
       if (countVal > 0) day.counts[row.habit_id] = countVal;
       if (row.note) day.notes[row.habit_id] = row.note;
