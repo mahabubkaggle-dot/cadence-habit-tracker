@@ -5265,6 +5265,22 @@ button, input, select, textarea {
 /* ============================================================
    Workspace Switcher (Habits · Tasks)
    ============================================================ */
+.habits-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.habits-subbar .calendar-popover {
+  left: 0;
+  right: auto;
+  transform: none;
+  animation: none;
+}
+
 .workspace-tabs {
   display: inline-flex;
   align-items: center;
@@ -7447,6 +7463,22 @@ html[lang="bn"] .task-quick-tag-input:focus {
   gap: 14px;
 }
 
+.habits-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.habits-subbar .calendar-popover {
+  left: 0;
+  right: auto;
+  transform: none;
+  animation: none;
+}
+
 .workspace-tabs {
   gap: 2px;
 }
@@ -7468,7 +7500,23 @@ html[lang="bn"] .task-quick-tag-input:focus {
     order: 2;
     margin-left: auto;
   }
-  .topbar .workspace-tabs {
+  .topbar .habits-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.habits-subbar .calendar-popover {
+  left: 0;
+  right: auto;
+  transform: none;
+  animation: none;
+}
+
+.workspace-tabs {
     order: 3;
     flex: 1 0 100%;
     display: grid;
@@ -7911,7 +7959,23 @@ body.view-tasks-active .toast {
 }
 
 @media (max-width: 640px) {
-  .workspace-tabs {
+  .habits-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.habits-subbar .calendar-popover {
+  left: 0;
+  right: auto;
+  transform: none;
+  animation: none;
+}
+
+.workspace-tabs {
     order: 3;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
