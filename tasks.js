@@ -76,9 +76,6 @@
   const editTaskTagsChips = document.getElementById('editTaskTagsChips');
   const editTaskTagsInput = document.getElementById('editTaskTagsInput');
   const editTaskTagSuggestions = document.getElementById('editTaskTagSuggestions');
-  const editTaskSubtasksList = document.getElementById('editTaskSubtasksList');
-  const editTaskSubtaskInput = document.getElementById('editTaskSubtaskInput');
-  const editTaskSubtaskAddBtn = document.getElementById('editTaskSubtaskAddBtn');
 
   function normalizeTaskSubtasks(raw) {
     const arr = Array.isArray(raw) ? raw : [];
@@ -173,8 +170,9 @@
   let taskSearchQuery = '';
   let quickDraftTags = [];
   let editModalTags = [];
-  let editModalSubtasks = [];
   const expandedSubtaskCards = new Set();
+  let inlineNotesCardId = null;
+  let openCardMenuId = null;
   let activeTaskCardId = null;
   let completedGroupCollapsed = false;
   let lastTaskEditTrigger = null;
@@ -348,37 +346,6 @@
     }
   }
 
-  function renderEditModalSubtasks() {
-    if (!editTaskSubtasksList) return;
-    editTaskSubtasksList.innerHTML = '';
-    for (const st of editModalSubtasks) {
-      const item = document.createElement('div');
-      item.className = `modal-subtask-item${st.completed ? ' done' : ''}`;
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = Boolean(st.completed);
-      cb.setAttribute('aria-label', st.title);
-      cb.addEventListener('change', () => {
-        st.completed = cb.checked;
-        item.classList.toggle('done', st.completed);
-      });
-      const lbl = document.createElement('span');
-      lbl.className = 'modal-subtask-title';
-      lbl.textContent = st.title;
-      const rmBtn = document.createElement('button');
-      rmBtn.type = 'button';
-      rmBtn.className = 'task-draft-tag-remove';
-      rmBtn.setAttribute('aria-label', `Remove ${st.title}`);
-      rmBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
-      rmBtn.addEventListener('click', () => {
-        editModalSubtasks = editModalSubtasks.filter((x) => x.id !== st.id);
-        renderEditModalSubtasks();
-      });
-      item.append(cb, lbl, rmBtn);
-      editTaskSubtasksList.appendChild(item);
-    }
-  }
-
   function syncEditModalChips() {
     const prio = editTaskPriorityInput?.value || 'medium';
     editTaskPriorityGroup?.querySelectorAll('[data-edit-priority]').forEach((btn) => {
@@ -410,12 +377,9 @@
     editTaskPriorityInput.value = task.priority || 'medium';
     editTaskDueDateInput.value = task.dueDate || '';
     editModalTags = normalizeTaskTags(task.tags);
-    editModalSubtasks = normalizeTaskSubtasks(task.subtasks).map((s) => ({ ...s }));
     if (editTaskTagsInput) editTaskTagsInput.value = '';
-    if (editTaskSubtaskInput) editTaskSubtaskInput.value = '';
     syncEditModalChips();
     renderEditModalTags();
-    renderEditModalSubtasks();
     taskEditModalBackdrop.classList.remove('hidden');
     editTaskTitleInput.focus();
   }
@@ -462,7 +426,8 @@
     const isHigh = !task.completed && task.priority === 'high';
     const row = document.createElement('article');
     row.dataset.taskId = task.id;
-    row.className = `task-item${task.completed ? ' completed' : ''}${isOverdue ? ' is-overdue' : ''}${isToday ? ' is-today' : ''}${isHigh ? ' is-high' : ''}${activeTaskCardId === task.id ? ' is-active' : ''}`;
+    const isMenuOpen = openCardMenuId === task.id;
+    row.className = `task-item${task.completed ? ' completed' : ''}${isOverdue ? ' is-overdue' : ''}${isToday ? ' is-today' : ''}${isHigh ? ' is-high' : ''}${activeTaskCardId === task.id || isMenuOpen ? ' is-active' : ''}${isMenuOpen ? ' menu-open' : ''}`;
     row.addEventListener('click', (e) => {
       if (e.target.closest('button, input, label, a')) return;
       const nextActive = activeTaskCardId === task.id ? null : task.id;
@@ -600,12 +565,66 @@
 
     main.appendChild(meta);
 
-    if (taskSubtasks.length > 0 && expandedSubtaskCards.has(task.id)) {
+    if (inlineNotesCardId === task.id) {
+      const noteEditor = document.createElement('div');
+      noteEditor.className = 'task-inline-notes-editor';
+      const ta = document.createElement('textarea');
+      ta.className = 'task-inline-notes-input';
+      ta.rows = 2;
+      ta.maxLength = 2000;
+      ta.placeholder = tr('phTaskNotes');
+      ta.value = task.notes || '';
+      const btnRow = document.createElement('div');
+      btnRow.className = 'task-inline-notes-actions';
+      const cancelNoteBtn = document.createElement('button');
+      cancelNoteBtn.type = 'button';
+      cancelNoteBtn.className = 'btn btn-ghost btn-sm';
+      cancelNoteBtn.textContent = tr('cancel');
+      cancelNoteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        inlineNotesCardId = null;
+        renderTasksView();
+      });
+      const saveNoteBtn = document.createElement('button');
+      saveNoteBtn.type = 'button';
+      saveNoteBtn.className = 'btn btn-primary btn-sm';
+      saveNoteBtn.textContent = tr('saveChanges');
+      const commitInlineNote = () => {
+        task.notes = (ta.value || '').trim();
+        inlineNotesCardId = null;
+        saveTasksLocal();
+        renderTasksView();
+        showToast(tr('taskUpdatedToast'));
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { notes: task.notes }));
+      };
+      saveNoteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        commitInlineNote();
+      });
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          inlineNotesCardId = null;
+          renderTasksView();
+        } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          commitInlineNote();
+        }
+      });
+      btnRow.append(cancelNoteBtn, saveNoteBtn);
+      noteEditor.append(ta, btnRow);
+      main.appendChild(noteEditor);
+      requestAnimationFrame(() => ta.focus());
+    }
+
+    if (expandedSubtaskCards.has(task.id)) {
       const subWrap = document.createElement('div');
       subWrap.className = 'task-subtasks-inline';
       for (const st of taskSubtasks) {
-        const subRow = document.createElement('label');
+        const subRow = document.createElement('div');
         subRow.className = `task-subtask-row${st.completed ? ' done' : ''}`;
+        const labelWrap = document.createElement('label');
+        labelWrap.className = 'task-subtask-label';
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.checked = Boolean(st.completed);
@@ -619,8 +638,65 @@
         const span = document.createElement('span');
         span.className = 'task-subtask-text';
         span.textContent = st.title;
-        subRow.append(cb, span);
+        labelWrap.append(cb, span);
+
+        const rmSubBtn = document.createElement('button');
+        rmSubBtn.type = 'button';
+        rmSubBtn.className = 'task-draft-tag-remove';
+        rmSubBtn.setAttribute('aria-label', `Remove ${st.title}`);
+        rmSubBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+        rmSubBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          task.subtasks = taskSubtasks.filter((x) => x.id !== st.id);
+          saveTasksLocal();
+          renderTasksView();
+          syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { subtasks: task.subtasks }));
+        });
+        subRow.append(labelWrap, rmSubBtn);
         subWrap.appendChild(subRow);
+      }
+
+      if (taskSubtasks.length < 12) {
+        const addSubRow = document.createElement('div');
+        addSubRow.className = 'task-subtask-add-inline';
+        const subInput = document.createElement('input');
+        subInput.type = 'text';
+        subInput.maxLength = 140;
+        subInput.className = 'task-subtask-inline-input';
+        subInput.placeholder = tr('phAddSubtask');
+        const subAddBtn = document.createElement('button');
+        subAddBtn.type = 'button';
+        subAddBtn.className = 'btn btn-ghost btn-sm task-subtask-add-btn';
+        subAddBtn.textContent = tr('addTask');
+        const commitInlineSub = () => {
+          const val = (subInput.value || '').trim().slice(0, 140);
+          if (!val) return;
+          const nextSubs = normalizeTaskSubtasks([
+            ...taskSubtasks,
+            { id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, title: val, completed: false },
+          ]);
+          task.subtasks = nextSubs;
+          saveTasksLocal();
+          renderTasksView();
+          syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { subtasks: task.subtasks }));
+        };
+        subAddBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          commitInlineSub();
+        });
+        subInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            commitInlineSub();
+          } else if (e.key === 'Escape') {
+            e.stopPropagation();
+            expandedSubtaskCards.delete(task.id);
+            renderTasksView();
+          }
+        });
+        addSubRow.append(subInput, subAddBtn);
+        subWrap.appendChild(addSubRow);
       }
       main.appendChild(subWrap);
     }
@@ -628,15 +704,74 @@
     const actions = document.createElement('div');
     actions.className = 'task-actions';
 
-    if (isOverdue || isToday) {
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = `icon-btn task-more-btn${isMenuOpen ? ' open' : ''}`;
+    moreBtn.title = tr('taskMoreActions');
+    moreBtn.setAttribute('aria-label', `${tr('taskMoreActions')}: ${task.title}`);
+    moreBtn.setAttribute('aria-haspopup', 'menu');
+    moreBtn.setAttribute('aria-expanded', String(isMenuOpen));
+    moreBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`;
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCardMenuId = openCardMenuId === task.id ? null : task.id;
+      activeTaskCardId = openCardMenuId ? task.id : activeTaskCardId;
+      renderTasksView();
+    });
+    actions.appendChild(moreBtn);
+
+    if (isMenuOpen) {
+      const menu = document.createElement('div');
+      menu.className = 'task-card-menu';
+      menu.setAttribute('role', 'menu');
+
+      // 1. Notes icon
+      const notesBtn = document.createElement('button');
+      notesBtn.type = 'button';
+      notesBtn.className = 'icon-btn task-menu-icon-btn';
+      notesBtn.setAttribute('role', 'menuitem');
+      notesBtn.title = tr('taskNotesLabel');
+      notesBtn.setAttribute('aria-label', `${tr('taskNotesLabel')}: ${task.title}`);
+      notesBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" x2="16" y1="13" y2="13"/><line x1="8" x2="14" y1="17" y2="17"/></svg>`;
+      notesBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCardMenuId = null;
+        inlineNotesCardId = inlineNotesCardId === task.id ? null : task.id;
+        activeTaskCardId = task.id;
+        renderTasksView();
+      });
+
+      // 2. Add Subtasks icon
+      const subtasksBtn = document.createElement('button');
+      subtasksBtn.type = 'button';
+      subtasksBtn.className = 'icon-btn task-menu-icon-btn';
+      subtasksBtn.setAttribute('role', 'menuitem');
+      subtasksBtn.title = tr('addSubtasksAction');
+      subtasksBtn.setAttribute('aria-label', `${tr('addSubtasksAction')}: ${task.title}`);
+      subtasksBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>`;
+      subtasksBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCardMenuId = null;
+        expandedSubtaskCards.add(task.id);
+        activeTaskCardId = task.id;
+        renderTasksView();
+        requestAnimationFrame(() => {
+          const inp = tasksListEl?.querySelector(`[data-task-id="${CSS.escape(task.id)}"] .task-subtask-inline-input`);
+          inp?.focus();
+        });
+      });
+
+      // 3. Snooze (Move to tomorrow) icon
       const snoozeBtn = document.createElement('button');
       snoozeBtn.type = 'button';
-      snoozeBtn.className = 'icon-btn task-snooze-btn';
+      snoozeBtn.className = 'icon-btn task-menu-icon-btn task-snooze-btn';
+      snoozeBtn.setAttribute('role', 'menuitem');
       snoozeBtn.title = tr('snoozeTomorrow');
       snoozeBtn.setAttribute('aria-label', `${tr('snoozeTomorrow')}: ${task.title}`);
       snoozeBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`;
       snoozeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        openCardMenuId = null;
         const prevDue = task.dueDate || '';
         const tomorrowKey = addDays(todayKey, 1);
         task.dueDate = tomorrowKey;
@@ -654,54 +789,50 @@
           },
         });
       });
-      actions.appendChild(snoozeBtn);
+
+      // 4. Delete icon (2-tap armed)
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon-btn task-menu-icon-btn task-delete-btn';
+      delBtn.setAttribute('role', 'menuitem');
+      delBtn.title = tr('deleteTask');
+      delBtn.setAttribute('aria-label', `Delete ${task.title}`);
+      const trashSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+      delBtn.innerHTML = trashSvg;
+      let delArmTimer = null;
+      const disarmDelete = () => {
+        clearTimeout(delArmTimer);
+        delArmTimer = null;
+        delBtn.classList.remove('is-armed');
+        delBtn.innerHTML = trashSvg;
+        delBtn.setAttribute('aria-label', `Delete ${task.title}`);
+      };
+      delBtn.addEventListener('blur', disarmDelete);
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!delBtn.classList.contains('is-armed')) {
+          delBtn.classList.add('is-armed');
+          delBtn.textContent = tr('confirmDeleteShort');
+          delBtn.setAttribute('aria-label', `Confirm delete ${task.title}`);
+          delArmTimer = setTimeout(disarmDelete, 3200);
+          return;
+        }
+        disarmDelete();
+        openCardMenuId = null;
+        const snapshot = tasksData.map((t) => ({ ...t }));
+        const deletedId = task.id;
+        tasksData = tasksData.filter((t) => t.id !== deletedId);
+        saveTasksLocal();
+        renderTasksView();
+        scheduleTaskDeleteWithUndo(tr('taskDeletedToast'), snapshot, () => {
+          syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(deletedId)}`, 'DELETE'));
+        });
+      });
+
+      menu.append(notesBtn, subtasksBtn, snoozeBtn, delBtn);
+      actions.appendChild(menu);
     }
 
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'icon-btn';
-    editBtn.title = tr('editTask');
-    editBtn.setAttribute('aria-label', `Edit ${task.title}`);
-    editBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
-    editBtn.addEventListener('click', () => openTaskEditModal(task, editBtn));
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'icon-btn task-delete-btn';
-    delBtn.title = tr('deleteTask');
-    delBtn.setAttribute('aria-label', `Delete ${task.title}`);
-    const trashSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-    delBtn.innerHTML = trashSvg;
-    let delArmTimer = null;
-    const disarmDelete = () => {
-      clearTimeout(delArmTimer);
-      delArmTimer = null;
-      delBtn.classList.remove('is-armed');
-      delBtn.innerHTML = trashSvg;
-      delBtn.setAttribute('aria-label', `Delete ${task.title}`);
-    };
-    delBtn.addEventListener('blur', disarmDelete);
-    delBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!delBtn.classList.contains('is-armed')) {
-        delBtn.classList.add('is-armed');
-        delBtn.textContent = tr('confirmDeleteShort');
-        delBtn.setAttribute('aria-label', `Confirm delete ${task.title}`);
-        delArmTimer = setTimeout(disarmDelete, 3200);
-        return;
-      }
-      disarmDelete();
-      const snapshot = tasksData.map((t) => ({ ...t }));
-      const deletedId = task.id;
-      tasksData = tasksData.filter((t) => t.id !== deletedId);
-      saveTasksLocal();
-      renderTasksView();
-      scheduleTaskDeleteWithUndo(tr('taskDeletedToast'), snapshot, () => {
-        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(deletedId)}`, 'DELETE'));
-      });
-    });
-
-    actions.append(editBtn, delBtn);
     row.append(checkBtn, main, actions);
     return row;
   }
@@ -1096,6 +1227,10 @@
       taskQuickAddForm.classList.add('is-expanded');
     });
     document.addEventListener('pointerdown', (e) => {
+      if (openCardMenuId && !e.target.closest('.task-actions')) {
+        openCardMenuId = null;
+        renderTasksView();
+      }
       if (activeTaskCardId && tasksListEl && !tasksListEl.contains(e.target)) {
         activeTaskCardId = null;
         tasksListEl.querySelectorAll('.task-item.is-active').forEach((el) => el.classList.remove('is-active'));
@@ -1349,31 +1484,6 @@
     editTaskTagsInput.addEventListener('blur', commitModalTag);
   }
 
-  if (editTaskSubtaskInput) {
-    const commitModalSubtask = () => {
-      const title = (editTaskSubtaskInput.value || '').trim().slice(0, 140);
-      if (!title || editModalSubtasks.length >= 12) return;
-      editModalSubtasks.push({
-        id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-        title,
-        completed: false,
-      });
-      editTaskSubtaskInput.value = '';
-      renderEditModalSubtasks();
-    };
-    editTaskSubtaskAddBtn?.addEventListener('click', commitModalSubtask);
-    editTaskSubtaskInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        commitModalSubtask();
-      }
-    });
-    editTaskSubtaskInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') e.preventDefault();
-    });
-  }
-
   if (clearTaskTagFilterBtn) {
     clearTaskTagFilterBtn.addEventListener('click', () => {
       activeTaskTag = '';
@@ -1484,16 +1594,12 @@
       ...editModalTags,
       ...((editTaskTagsInput?.value || '').trim() ? editTaskTagsInput.value.split(',') : []),
     ]).join('|');
-    const origSubtasks = JSON.stringify(normalizeTaskSubtasks(task.subtasks));
-    const curSubtasks = JSON.stringify(normalizeTaskSubtasks(editModalSubtasks));
     return (
       curTitle !== (task.title || '') ||
       curNotes !== (task.notes || '') ||
       curPrio !== (task.priority || 'medium') ||
       curDue !== (task.dueDate || '') ||
-      curTags !== origTags ||
-      curSubtasks !== origSubtasks ||
-      Boolean((editTaskSubtaskInput?.value || '').trim())
+      curTags !== origTags
     );
   }
 
@@ -1566,17 +1672,11 @@
         ...editModalTags,
         ...(pendingModalTag ? pendingModalTag.split(',') : []),
       ]);
-      const pendingSubtask = (editTaskSubtaskInput?.value || '').trim().slice(0, 140);
-      const nextSubtasks = normalizeTaskSubtasks([
-        ...editModalSubtasks,
-        ...(pendingSubtask ? [{ id: `st_${Date.now()}`, title: pendingSubtask, completed: false }] : []),
-      ]);
       task.title = title;
       task.notes = (editTaskNotesInput.value || '').trim();
       task.priority = editTaskPriorityInput.value || 'medium';
       task.dueDate = editTaskDueDateInput.value || '';
       task.tags = tags;
-      task.subtasks = nextSubtasks;
       saveTasksLocal();
       closeTaskEditModal();
       renderTasksView();
@@ -1588,7 +1688,6 @@
           priority: task.priority,
           dueDate: task.dueDate,
           tags: task.tags,
-          subtasks: task.subtasks,
         })
       );
     });

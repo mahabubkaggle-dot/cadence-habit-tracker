@@ -6787,6 +6787,99 @@ html[lang="bn"] .task-quick-tag-input:focus {
   }
 }
 
+.task-more-btn.open {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.task-item.menu-open {
+  z-index: 12;
+}
+
+.task-card-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  z-index: 30;
+}
+
+.task-menu-icon-btn {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+}
+
+.task-inline-notes-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.task-inline-notes-input {
+  width: 100%;
+  resize: vertical;
+  min-height: 54px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-latin-sans);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.task-inline-notes-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.task-subtask-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.task-subtask-add-inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.task-subtask-inline-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
+.task-subtask-add-btn {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 0.74rem;
+}
+
 .task-snooze-btn:hover {
   color: var(--info) !important;
   background: var(--info-soft) !important;

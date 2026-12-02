@@ -236,6 +236,8 @@
       bridgeTasksDueToday: '{count} tasks due today',
       bridgeOpenTasks: '{count} open tasks',
       habitsTodayGlance: 'Habits {done}/{total}',
+      taskMoreActions: 'Task actions',
+      addSubtasksAction: 'Add subtasks',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -469,6 +471,8 @@
       bridgeTasksDueToday: 'আজ {count}টি কাজ বাকি',
       bridgeOpenTasks: '{count}টি বাকি কাজ',
       habitsTodayGlance: 'অভ্যাস {done}/{total}',
+      taskMoreActions: 'কাজের অপশন',
+      addSubtasksAction: 'সাব-টাস্ক যোগ করুন',
     },
   };
 
