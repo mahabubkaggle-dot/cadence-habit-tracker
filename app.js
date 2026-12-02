@@ -2522,22 +2522,87 @@
 
   function updateHabitsGreeting() {
     const el = document.getElementById('habitsGreetingText');
-    if (!el) return;
+    const subEl = document.getElementById('habitsGreetingSub');
     const hr = new Date().getHours();
     const isBn = getLangCode() === 'bn';
     const rawName = (currentUser?.displayName || '').trim();
     const firstName = rawName && rawName !== 'My Journal' ? rawName.split(/\s+/)[0] : '';
-    let greet = '';
-    if (isBn) {
-      greet = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ দুপুর' : hr < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
-    } else {
-      greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    if (el) {
+      const greet = isBn
+        ? (hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ দুপুর' : hr < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি')
+        : (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening');
+      el.textContent = firstName ? `${greet}, ${firstName}` : greet;
     }
-    el.textContent = firstName ? `${greet}, ${firstName}` : greet;
+    if (subEl) {
+      const scheduled = state.habits.filter((h) => isHabitActiveOnDate(h, selectedDate));
+      const doneCount = scheduled.filter((h) => isHabitDone(h, selectedDate)).length;
+      const remaining = Math.max(0, scheduled.length - doneCount);
+      const isToday = selectedDate === toDateKey(new Date());
+      if (scheduled.length === 0) {
+        subEl.textContent = isBn ? 'আজ কোনো অভ্যাস নির্ধারিত নেই' : 'No habits scheduled for this day';
+      } else if (remaining === 0) {
+        subEl.textContent = isBn
+          ? (isToday ? 'আজকের সব অভ্যাস সম্পন্ন!' : 'এই দিনের সব অভ্যাস সম্পন্ন')
+          : (isToday ? 'All habits completed today' : 'All habits completed');
+      } else {
+        subEl.textContent = isBn
+          ? `${trNum(remaining)}টি অভ্যাস বাকি`
+          : `${remaining} habit${remaining === 1 ? '' : 's'} remaining${isToday ? ' today' : ''}`;
+      }
+    }
+  }
+
+  function renderHabitsWeekStrip() {
+    const strip = document.getElementById('habitsWeekStrip');
+    if (!strip) return;
+    const todayKey = toDateKey(new Date());
+    const isBn = getLangCode() === 'bn';
+    const wdShort = isBn ? ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    // Anchor the 7-day window so today is the right edge unless selectedDate is older than 6 days ago
+    const sixDaysAgo = addDays(todayKey, -6);
+    const windowEnd = selectedDate < sixDaysAgo ? selectedDate : todayKey;
+
+    strip.innerHTML = '';
+    for (let offset = -6; offset <= 0; offset++) {
+      const key = addDays(windowEnd, offset);
+      const dt = fromDateKey(key);
+      const isSelected = key === selectedDate;
+      const isToday = key === todayKey;
+      const activity = getDayActivityState(key);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `week-strip-day${isSelected ? ' is-selected' : ''}${isToday ? ' is-today' : ''}`;
+      btn.setAttribute('aria-pressed', String(isSelected));
+      btn.setAttribute('aria-label', formatDateLabel(key));
+      btn.title = formatDateLabel(key);
+
+      const wd = document.createElement('span');
+      wd.className = 'week-strip-wd';
+      wd.textContent = wdShort[dt.getDay()];
+
+      const num = document.createElement('span');
+      num.className = 'week-strip-num';
+      num.textContent = trNum(dt.getDate());
+
+      const dot = document.createElement('i');
+      dot.className = `cal-dot${activity ? ` ${activity}` : ''}`;
+      dot.setAttribute('aria-hidden', 'true');
+
+      btn.append(wd, num, dot);
+      btn.addEventListener('click', () => {
+        if (selectedDate === key) return;
+        selectedDate = key;
+        openNoteHabitId = null;
+        renderAll();
+      });
+      strip.appendChild(btn);
+    }
   }
 
   function renderAll() {
     updateHabitsGreeting();
+    renderHabitsWeekStrip();
     const todayKey = toDateKey(new Date());
     if (selectedDate > todayKey) selectedDate = todayKey;
     dateDisplayText.textContent = formatDateLabel(selectedDate);
