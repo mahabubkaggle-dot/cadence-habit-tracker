@@ -2520,7 +2520,24 @@
     }
   }
 
+  function updateHabitsGreeting() {
+    const el = document.getElementById('habitsGreetingText');
+    if (!el) return;
+    const hr = new Date().getHours();
+    const isBn = getLangCode() === 'bn';
+    const rawName = (currentUser?.displayName || '').trim();
+    const firstName = rawName && rawName !== 'My Journal' ? rawName.split(/\s+/)[0] : '';
+    let greet = '';
+    if (isBn) {
+      greet = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ দুপুর' : hr < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি';
+    } else {
+      greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    }
+    el.textContent = firstName ? `${greet}, ${firstName}` : greet;
+  }
+
   function renderAll() {
+    updateHabitsGreeting();
     const todayKey = toDateKey(new Date());
     if (selectedDate > todayKey) selectedDate = todayKey;
     dateDisplayText.textContent = formatDateLabel(selectedDate);
