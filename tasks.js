@@ -619,6 +619,20 @@
     if (taskSubtasks.length > 0 || isSubtasksPinned) {
       const subWrap = document.createElement('div');
       subWrap.className = `task-subtasks-inline${isSubtasksPinned ? ' is-pinned' : ''}`;
+
+      if (taskSubtasks.length > 0) {
+        const doneCount = taskSubtasks.filter((s) => s.completed).length;
+        const pct = Math.round((doneCount / taskSubtasks.length) * 100);
+        const progTrack = document.createElement('div');
+        progTrack.className = 'task-subtasks-progress';
+        progTrack.setAttribute('aria-hidden', 'true');
+        const progFill = document.createElement('span');
+        progFill.className = 'task-subtasks-progress-fill';
+        progFill.style.width = `${pct}%`;
+        progTrack.appendChild(progFill);
+        subWrap.appendChild(progTrack);
+      }
+
       for (const st of taskSubtasks) {
         const subRow = document.createElement('div');
         subRow.className = `task-subtask-row${st.completed ? ' done' : ''}`;
@@ -626,6 +640,7 @@
         labelWrap.className = 'task-subtask-label';
         const cb = document.createElement('input');
         cb.type = 'checkbox';
+        cb.className = 'task-subtask-native-cb';
         cb.checked = Boolean(st.completed);
         cb.addEventListener('change', () => {
           st.completed = cb.checked;
@@ -634,14 +649,19 @@
           renderTasksView();
           syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { subtasks: task.subtasks }));
         });
+        const checkBox = document.createElement('span');
+        checkBox.className = 'task-subtask-box';
+        checkBox.setAttribute('aria-hidden', 'true');
+        checkBox.innerHTML = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
         const span = document.createElement('span');
         span.className = 'task-subtask-text';
         span.textContent = st.title;
-        labelWrap.append(cb, span);
+        labelWrap.append(cb, checkBox, span);
 
         const rmSubBtn = document.createElement('button');
         rmSubBtn.type = 'button';
-        rmSubBtn.className = 'task-draft-tag-remove';
+        rmSubBtn.className = 'task-subtask-remove-btn';
+        rmSubBtn.title = tr('deleteTask');
         rmSubBtn.setAttribute('aria-label', `Remove ${st.title}`);
         rmSubBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
         rmSubBtn.addEventListener('click', (e) => {
@@ -658,6 +678,10 @@
       if (isSubtasksPinned && taskSubtasks.length < 12) {
         const addSubRow = document.createElement('div');
         addSubRow.className = 'task-subtask-add-inline';
+        const plusIcon = document.createElement('span');
+        plusIcon.className = 'task-subtask-add-icon';
+        plusIcon.setAttribute('aria-hidden', 'true');
+        plusIcon.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`;
         const subInput = document.createElement('input');
         subInput.type = 'text';
         subInput.maxLength = 140;
@@ -665,8 +689,12 @@
         subInput.placeholder = tr('phAddSubtask');
         const subAddBtn = document.createElement('button');
         subAddBtn.type = 'button';
-        subAddBtn.className = 'btn btn-ghost btn-sm task-subtask-add-btn';
+        subAddBtn.className = 'task-subtask-add-btn';
         subAddBtn.textContent = tr('addTask');
+        subAddBtn.disabled = true;
+        subInput.addEventListener('input', () => {
+          subAddBtn.disabled = !(subInput.value || '').trim();
+        });
         const commitInlineSub = () => {
           const val = (subInput.value || '').trim().slice(0, 140);
           if (!val) return;
@@ -678,6 +706,10 @@
           saveTasksLocal();
           renderTasksView();
           syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { subtasks: task.subtasks }));
+          requestAnimationFrame(() => {
+            const nextInp = tasksListEl?.querySelector(`[data-task-id="${CSS.escape(task.id)}"] .task-subtask-inline-input`);
+            nextInp?.focus();
+          });
         };
         subAddBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -694,7 +726,7 @@
             renderTasksView();
           }
         });
-        addSubRow.append(subInput, subAddBtn);
+        addSubRow.append(plusIcon, subInput, subAddBtn);
         subWrap.appendChild(addSubRow);
       }
       main.appendChild(subWrap);
