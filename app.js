@@ -123,7 +123,7 @@
     });
     if (key === today) return `${tr('today')} · ${formatted}`;
     if (key === yesterday) return `${tr('yesterday')} · ${formatted}`;
-    if (key === tomorrow) return `Tomorrow · ${formatted}`;
+    if (key === tomorrow) return `${tr('tomorrow')} · ${formatted}`;
     return formatted;
   }
 

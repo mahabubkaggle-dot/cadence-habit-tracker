@@ -184,6 +184,7 @@
       taskUpdatedToast: 'Task updated',
       taskDeletedToast: 'Task deleted',
       tasksClearedToast: 'Completed tasks cleared',
+      tomorrow: 'Tomorrow',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -365,6 +366,7 @@
       taskUpdatedToast: 'কাজ আপডেট করা হয়েছে',
       taskDeletedToast: 'কাজ মুছে ফেলা হয়েছে',
       tasksClearedToast: 'সম্পন্ন কাজগুলো মুছে ফেলা হয়েছে',
+      tomorrow: 'আগামীকাল',
     },
   };
 
