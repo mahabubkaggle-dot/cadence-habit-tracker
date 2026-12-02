@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadence Features — Free Daily Habit Tracker, Tasks, Checklists &amp; Reflection Journal</title>
+  <meta name="description" content="Explore Cadence: a free offline-first daily habit tracker, task manager with subtasks and tags, reusable checklists, daily reflection journal, and 14-day consistency rhythm in English and Bangla." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" href="__APP_BASE_URL__/features" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Cadence" />
+  <meta property="og:title" content="Cadence — Free Daily Habit Tracker, Tasks &amp; Checklists" />
+  <meta property="og:description" content="Build daily habits, organize tasks and reusable checklists, log reflections, and stay consistent offline in English and Bangla." />
+  <meta property="og:url" content="__APP_BASE_URL__/features" />
+  <meta property="og:image" content="__APP_BASE_URL__/assets/og-preview.jpg?v=2" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cadence — Daily Habit Tracker, Tasks &amp; Checklists" />
+  <meta name="twitter:description" content="Free offline-first habit tracker, tasks, reusable checklists, and progress journal in English and Bangla." />
+  <meta name="twitter:image" content="__APP_BASE_URL__/assets/og-preview.jpg?v=2" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is Cadence free to use?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Cadence is free to use for tracking daily habits, tasks, reusable checklists, and daily reflections with real-time cloud sync and offline support."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Cadence work offline on mobile?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Cadence is an offline-first Progressive Web App (PWA) that caches your habits, tasks, and checklists on your device and syncs automatically when you reconnect."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Cadence support Bangla (বাংলা) and English?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. You can switch between English and Bangla (বাংলা) in one tap, including localized numerals, dates, and daily motivational quotes."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I export or permanently delete my data?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. You can export a full JSON backup anytime or permanently delete your account and all associated data from Settings."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0c1010;
+      --surface: #141918;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef3f2;
+      --muted: #98a6a3;
+      --accent: #2dd4bf;
+      --accent-ink: #071614;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8f7;
+        --surface: #ffffff;
+        --border: rgba(15, 23, 22, 0.1);
+        --text: #141f1d;
+        --muted: #52605d;
+        --accent: #0f766e;
+        --accent-ink: #ffffff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 28px 16px 64px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; color: var(--text); text-decoration: none; }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      padding: 9px 18px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-decoration: none;
+    }
+    .hero { margin-bottom: 36px; }
+    h1 { margin: 0 0 12px; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; letter-spacing: -0.025em; }
+    .lead { margin: 0 0 20px; font-size: 1.04rem; color: var(--muted); max-width: 680px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 1.04rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .faq { margin-top: 32px; }
+    .faq h2 { font-size: 1.35rem; margin: 0 0 16px; }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 10px;
+    }
+    .faq-item h3 { margin: 0 0 6px; font-size: 0.96rem; }
+    .faq-item p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">Cadence — Daily Habit &amp; Progress Journal</a>
+      <a class="cta" href="/">Open Cadence Free →</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Build daily habits, organize tasks, and reflect — online or offline.</h1>
+        <p class="lead">Cadence combines a calm daily habit tracker, a fast task manager with subtasks and tags, reusable checklists, and an energy-aware reflection journal in one minimalist workspace — available in English and বাংলা (Bangla).</p>
+        <a class="cta" href="/">Start Tracking Free</a>
+      </section>
+
+      <section class="grid" aria-label="Core features">
+        <article class="card">
+          <h2>Daily Habits &amp; 14-Day Rhythm</h2>
+          <p>Track single or multi-count daily habits, custom weekday schedules, active streaks, 7-day consistency, and a visual 14-day rhythm matrix with shareable progress cards.</p>
+        </article>
+        <article class="card">
+          <h2>Smart Tasks with Subtasks &amp; Tags</h2>
+          <p>Capture tasks quickly from a floating dock, organize by priority, due date, and #hashtags, expand inline subtasks on hover, and snooze tasks to tomorrow in one click.</p>
+        </article>
+        <article class="card">
+          <h2>Dedicated Reusable Checklists</h2>
+          <p>Create color-coded checklists for groceries, travel packing, morning routines, or project launches—with pin-to-top and 1-click Reset for repeatable lists.</p>
+        </article>
+        <article class="card">
+          <h2>Daily Reflection &amp; Energy Moods</h2>
+          <p>Jot down daily wins and reflections with energy-aware text colors, clean read-only prose on blur, and daily motivational quotes.</p>
+        </article>
+        <article class="card">
+          <h2>Offline-First Mobile PWA</h2>
+          <p>Install Cadence on Android or iOS for instant launch and full offline use. Changes queue locally and sync automatically when you reconnect.</p>
+        </article>
+        <article class="card">
+          <h2>English &amp; বাংলা (Bangla) Support</h2>
+          <p>Switch seamlessly between English and Bangla—including Bangla numerals, calendar dates, and localized interface labels—plus Google Sign-In and JSON backups.</p>
+        </article>
+      </section>
+
+      <section class="faq" aria-label="Frequently asked questions">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-item">
+          <h3>Is Cadence free to use?</h3>
+          <p>Yes. Cadence is completely free with real-time cloud sync, Google Sign-In, offline support, and JSON export/import.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does Cadence work offline on mobile?</h3>
+          <p>Yes. Install Cadence to your Home Screen and continue checking off habits, tasks, and checklists even in Airplane Mode.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does Cadence support Bangla (বাংলা)?</h3>
+          <p>Yes. Tap বাংলা in the top bar anytime to switch the entire workspace, calendar, and numerals to Bangla.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Can I export or permanently delete my data?</h3>
+          <p>Yes. Export a full JSON backup anytime or permanently delete your account and all data from Settings → Data &amp; Backups.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a href="/">Sign In / Launch App</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Service</a>
+    </footer>
+  </div>
+</body>
+</html>

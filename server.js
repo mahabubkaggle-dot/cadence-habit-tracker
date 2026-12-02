@@ -143,6 +143,62 @@ app.get('/terms', (req, res) => {
   res.sendFile(path.join(__dirname, 'terms.html'));
 });
 
+app.get('/features', (req, res) => {
+  const baseUrl = getAppBaseUrl(req);
+  const template = fs.readFileSync(path.join(__dirname, 'features.html'), 'utf8');
+  res.type('text/html').send(template.replace(/__APP_BASE_URL__/g, baseUrl));
+});
+
+app.get('/robots.txt', (req, res) => {
+  const baseUrl = getAppBaseUrl(req);
+  res.type('text/plain').send([
+    'User-agent: *',
+    'Allow: /',
+    'Allow: /features',
+    'Allow: /privacy',
+    'Allow: /terms',
+    'Disallow: /api/',
+    'Disallow: /admin',
+    'Disallow: /reset-password',
+    'Disallow: /verify-email',
+    '',
+    `Sitemap: ${baseUrl}/sitemap.xml`,
+    '',
+  ].join('\n'));
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const baseUrl = getAppBaseUrl(req);
+  const today = formatDateKey(new Date());
+  const urls = [
+    { loc: `${baseUrl}/`, changefreq: 'weekly', priority: '1.0' },
+    { loc: `${baseUrl}/features`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${baseUrl}/privacy`, changefreq: 'monthly', priority: '0.4' },
+    { loc: `${baseUrl}/terms`, changefreq: 'monthly', priority: '0.4' },
+  ];
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls.map(
+      (u) =>
+        `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+    ),
+    '</urlset>',
+  ].join('\n');
+  res.type('application/xml').send(xml);
+});
+
+app.use((req, res, next) => {
+  if (
+    req.path.startsWith('/admin') ||
+    req.path === '/reset-password' ||
+    req.path === '/verify-email'
+  ) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+});
+
 function formatDateKey(value) {
   if (!value) return '';
   if (typeof value === 'string') return value.slice(0, 10);
