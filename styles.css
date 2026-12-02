@@ -6270,7 +6270,43 @@ button, input, select, textarea {
 .task-group-items {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+/* List View Refinements (Matching Redesigned Editorial Tile Cards) */
+.tasks-list:not(.view-tile) .task-item {
+  align-items: flex-start;
+  padding: 12px 15px;
+  gap: 12px;
+}
+
+.tasks-list:not(.view-tile) .task-meta {
+  margin-top: 6px;
   gap: 7px;
+}
+
+.tasks-list:not(.view-tile) .task-note-indicator {
+  margin-left: 2px;
+}
+
+.tasks-list:not(.view-tile) .task-actions {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 4;
+  gap: 2px;
+  padding: 2px 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.tasks-list:not(.view-tile) .task-actions .icon-btn {
+  width: 28px;
+  height: 28px;
 }
 
 .task-item {
