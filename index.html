@@ -494,61 +494,7 @@
       </div>
     </div>
 
-    <!-- Summary Strip -->
-    <section class="summary-grid" aria-label="Daily progress summary">
-      <div class="card progress-card">
-        <div class="ring-wrap">
-          <svg class="progress-ring" viewBox="0 0 84 84" aria-hidden="true">
-            <circle class="ring-bg" cx="42" cy="42" r="35" />
-            <circle id="progressRingFill" class="ring-fill" cx="42" cy="42" r="35" stroke-dasharray="219.91" stroke-dashoffset="219.91" />
-          </svg>
-          <div class="ring-label">
-            <span id="progressPercent">0%</span>
-          </div>
-        </div>
-        <div class="progress-meta">
-          <div class="progress-meta-head">
-            <span class="meta-eyebrow" id="selectedDayLabel">Today's Progress</span>
-            <button id="shareProgressBtn" type="button" class="progress-share-btn" title="Share progress card" aria-label="Share progress card">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
-              <span data-i18n="share">Share</span>
-            </button>
-          </div>
-          <h2 class="meta-headline" id="completedCountText">0 of 0 completed</h2>
-          <p class="meta-sub" id="progressMotivation">Start with one small win today.</p>
-        </div>
-      </div>
-
-      <div id="habitsWeekStrip" class="habits-week-strip" role="group" aria-label="Last 7 days"></div>
-
-      <div class="card stat-card">
-        <span class="stat-label" data-i18n="bestActiveStreak">Best Active Streak</span>
-        <div class="stat-value-row">
-          <span class="stat-value" id="bestStreakValue">0</span>
-          <span class="stat-unit" id="bestStreakUnit">days</span>
-        </div>
-        <span class="stat-foot" id="bestStreakHabit" data-i18n="keepChainGoing">Keep your chain going</span>
-      </div>
-
-      <div class="card stat-card">
-        <span class="stat-label" data-i18n="sevenDayConsistency">7-Day Consistency</span>
-        <div class="stat-value-row">
-          <span class="stat-value" id="weeklyRateValue">0%</span>
-        </div>
-        <span class="stat-foot" id="weeklyLogsCount">0 check-ins this week</span>
-      </div>
-
-      <div class="card stat-card">
-        <span class="stat-label" data-i18n="notesLogged">Notes Logged</span>
-        <div class="stat-value-row">
-          <span class="stat-value" id="notesCountValue">0</span>
-          <span class="stat-unit" id="notesCountUnit">entries</span>
-        </div>
-        <span class="stat-foot" data-i18n="notesFoot">Reflections &amp; progress notes</span>
-      </div>
-    </section>
-
-    <!-- Main Workspace -->
+    <!-- Main Workspace (Action-First Priority Vision) -->
     <main id="mainContent" class="workspace-grid" tabindex="-1">
       <!-- Left Column: Daily Habits Checklist & Per-Habit Notes -->
       <section class="card habits-panel" aria-label="Daily habits">
@@ -638,6 +584,60 @@
           ></textarea>
         </section>
       </aside>
+
+      <!-- Summary Strip (Progress, 7-Day Strip & Streaks) -->
+      <section class="summary-grid full-span" aria-label="Daily progress summary">
+        <div class="card progress-card">
+          <div class="ring-wrap">
+            <svg class="progress-ring" viewBox="0 0 84 84" aria-hidden="true">
+              <circle class="ring-bg" cx="42" cy="42" r="35" />
+              <circle id="progressRingFill" class="ring-fill" cx="42" cy="42" r="35" stroke-dasharray="219.91" stroke-dashoffset="219.91" />
+            </svg>
+            <div class="ring-label">
+              <span id="progressPercent">0%</span>
+            </div>
+          </div>
+          <div class="progress-meta">
+            <div class="progress-meta-head">
+              <span class="meta-eyebrow" id="selectedDayLabel">Today's Progress</span>
+              <button id="shareProgressBtn" type="button" class="progress-share-btn" title="Share progress card" aria-label="Share progress card">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+                <span data-i18n="share">Share</span>
+              </button>
+            </div>
+            <h2 class="meta-headline" id="completedCountText">0 of 0 completed</h2>
+            <p class="meta-sub" id="progressMotivation">Start with one small win today.</p>
+          </div>
+        </div>
+
+        <div id="habitsWeekStrip" class="habits-week-strip" role="group" aria-label="Last 7 days"></div>
+
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="bestActiveStreak">Best Active Streak</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="bestStreakValue">0</span>
+            <span class="stat-unit" id="bestStreakUnit">days</span>
+          </div>
+          <span class="stat-foot" id="bestStreakHabit" data-i18n="keepChainGoing">Keep your chain going</span>
+        </div>
+
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="sevenDayConsistency">7-Day Consistency</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="weeklyRateValue">0%</span>
+          </div>
+          <span class="stat-foot" id="weeklyLogsCount">0 check-ins this week</span>
+        </div>
+
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="notesLogged">Notes Logged</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="notesCountValue">0</span>
+            <span class="stat-unit" id="notesCountUnit">entries</span>
+          </div>
+          <span class="stat-foot" data-i18n="notesFoot">Reflections &amp; progress notes</span>
+        </div>
+      </section>
 
       <!-- Full-Width 14-Day Consistency Matrix -->
       <section class="card matrix-panel full-span" aria-label="14-day habit consistency">

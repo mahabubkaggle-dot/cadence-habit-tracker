@@ -766,6 +766,10 @@ button, input, select, textarea {
   border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
 }
 
+.summary-grid.full-span {
+  margin-bottom: 0;
+}
+
 .summary-grid .habits-week-strip {
   grid-column: 2 / -1;
   margin-bottom: 0;
@@ -4679,7 +4683,11 @@ button, input, select, textarea {
     grid-column: 1 / -1;
     grid-row: auto;
   }
-  .summary-grid .habits-week-strip {
+  .summary-grid.full-span {
+  margin-bottom: 0;
+}
+
+.summary-grid .habits-week-strip {
     grid-column: 1 / -1;
   }
   .workspace-grid,
