@@ -5075,8 +5075,12 @@
   }
 
   function buildTaskRowElement(task, todayKey) {
+    const isOverdue = !task.completed && Boolean(task.dueDate && task.dueDate < todayKey);
+    const isToday = !task.completed && task.dueDate === todayKey;
+    const isUpcoming = !task.completed && Boolean(task.dueDate && task.dueDate > todayKey);
+    const isHigh = !task.completed && task.priority === 'high';
     const row = document.createElement('article');
-    row.className = `task-item${task.completed ? ' completed' : ''}`;
+    row.className = `task-item${task.completed ? ' completed' : ''}${isOverdue ? ' is-overdue' : ''}${isToday ? ' is-today' : ''}${isHigh ? ' is-high' : ''}`;
 
     const checkBtn = document.createElement('button');
     checkBtn.type = 'button';
@@ -5117,9 +5121,7 @@
 
     if (task.dueDate) {
       const dueEl = document.createElement('span');
-      const isOverdue = !task.completed && task.dueDate < todayKey;
-      const isToday = task.dueDate === todayKey;
-      dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : ''}`;
+      dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : isUpcoming ? ' upcoming' : ''}`;
       dueEl.textContent = isOverdue ? `${tr('overdue')} · ${formatDateLabel(task.dueDate)}` : formatDateLabel(task.dueDate);
       meta.appendChild(dueEl);
     }
@@ -5178,6 +5180,7 @@
     if (tasksDueTodayCount) tasksDueTodayCount.textContent = trNum(dueTodayTasks.length);
     if (tasksDueTodayFoot) {
       const todayStatCard = tasksDueTodayFoot.closest('.task-stat-btn');
+      todayStatCard?.classList.toggle('has-due-today', dueTodayTasks.length > 0 && overdueTasks.length === 0);
       if (overdueTasks.length > 0) {
         tasksDueTodayFoot.textContent = tr('includesOverdue', { count: overdueTasks.length });
         todayStatCard?.classList.add('has-overdue');
@@ -5186,7 +5189,10 @@
         todayStatCard?.classList.remove('has-overdue');
       }
     }
-    if (tasksCompletedCount) tasksCompletedCount.textContent = trNum(completedTasks.length);
+    if (tasksCompletedCount) {
+      tasksCompletedCount.textContent = trNum(completedTasks.length);
+      tasksCompletedCount.closest('.task-stat-btn')?.classList.toggle('has-completed', completedTasks.length > 0);
+    }
     if (tasksCompletionPct) tasksCompletionPct.textContent = `${trNum(completionPct)}%`;
     if (tasksCompletionBarFill) tasksCompletionBarFill.style.width = `${completionPct}%`;
     if (clearCompletedTasksBtn) {
