@@ -704,6 +704,21 @@
     const actions = document.createElement('div');
     actions.className = 'task-actions';
 
+    // Direct quick-note icon on the task card
+    const cardNotesBtn = document.createElement('button');
+    cardNotesBtn.type = 'button';
+    cardNotesBtn.className = 'icon-btn task-card-note-btn';
+    cardNotesBtn.title = tr('taskNotesLabel');
+    cardNotesBtn.setAttribute('aria-label', `${tr('taskNotesLabel')}: ${task.title}`);
+    cardNotesBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" x2="16" y1="13" y2="13"/><line x1="8" x2="14" y1="17" y2="17"/></svg>`;
+    cardNotesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCardMenuId = null;
+      inlineNotesCardId = inlineNotesCardId === task.id ? null : task.id;
+      activeTaskCardId = task.id;
+      renderTasksView();
+    });
+
     const moreBtn = document.createElement('button');
     moreBtn.type = 'button';
     moreBtn.className = `icon-btn task-more-btn${isMenuOpen ? ' open' : ''}`;
@@ -711,34 +726,33 @@
     moreBtn.setAttribute('aria-label', `${tr('taskMoreActions')}: ${task.title}`);
     moreBtn.setAttribute('aria-haspopup', 'menu');
     moreBtn.setAttribute('aria-expanded', String(isMenuOpen));
-    moreBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`;
+    moreBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>`;
     moreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       openCardMenuId = openCardMenuId === task.id ? null : task.id;
       activeTaskCardId = openCardMenuId ? task.id : activeTaskCardId;
       renderTasksView();
     });
-    actions.appendChild(moreBtn);
+    actions.append(cardNotesBtn, moreBtn);
 
     if (isMenuOpen) {
       const menu = document.createElement('div');
       menu.className = 'task-card-menu';
       menu.setAttribute('role', 'menu');
 
-      // 1. Notes icon
-      const notesBtn = document.createElement('button');
-      notesBtn.type = 'button';
-      notesBtn.className = 'icon-btn task-menu-icon-btn';
-      notesBtn.setAttribute('role', 'menuitem');
-      notesBtn.title = tr('taskNotesLabel');
-      notesBtn.setAttribute('aria-label', `${tr('taskNotesLabel')}: ${task.title}`);
-      notesBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" x2="16" y1="13" y2="13"/><line x1="8" x2="14" y1="17" y2="17"/></svg>`;
-      notesBtn.addEventListener('click', (e) => {
+      // 1. Edit Task icon
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'icon-btn task-menu-icon-btn';
+      editBtn.setAttribute('role', 'menuitem');
+      editBtn.title = tr('editTask');
+      editBtn.setAttribute('aria-label', `${tr('editTask')}: ${task.title}`);
+      editBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      editBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         openCardMenuId = null;
-        inlineNotesCardId = inlineNotesCardId === task.id ? null : task.id;
-        activeTaskCardId = task.id;
         renderTasksView();
+        openTaskEditModal(task, moreBtn);
       });
 
       // 2. Add Subtasks icon
@@ -790,6 +804,11 @@
         });
       });
 
+      // Visual separator + extra spacing before destructive Delete
+      const menuSep = document.createElement('span');
+      menuSep.className = 'task-menu-sep';
+      menuSep.setAttribute('aria-hidden', 'true');
+
       // 4. Delete icon (2-tap armed)
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
@@ -829,7 +848,7 @@
         });
       });
 
-      menu.append(notesBtn, subtasksBtn, snoozeBtn, delBtn);
+      menu.append(editBtn, subtasksBtn, snoozeBtn, menuSep, delBtn);
       actions.appendChild(menu);
     }
 

@@ -6817,6 +6817,14 @@ html[lang="bn"] .task-quick-tag-input:focus {
   border-radius: 8px !important;
 }
 
+.task-menu-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+
 .task-inline-notes-editor {
   display: flex;
   flex-direction: column;
