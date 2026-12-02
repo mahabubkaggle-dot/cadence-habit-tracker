@@ -7440,6 +7440,55 @@ html[lang="bn"] .task-quick-tag-input:focus {
   color: #ffffff !important;
 }
 
+/* Offline & Syncing Status Bar */
+.offline-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--warning) 34%, var(--border));
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.offline-status-bar.is-syncing {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.offline-status-left,
+.offline-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offline-status-icon {
+  flex-shrink: 0;
+}
+
+.offline-pending-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.offline-sync-btn {
+  height: 26px !important;
+  padding: 0 9px !important;
+  font-size: 0.74rem !important;
+}
+
 /* Toast Undo Button */
 .toast {
   display: inline-flex;

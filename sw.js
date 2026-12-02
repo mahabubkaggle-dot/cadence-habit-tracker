@@ -1,5 +1,6 @@
-const CACHE_NAME = 'cadence-shell-v59';
+const CACHE_NAME = 'cadence-shell-v60';
 const SHELL_ASSETS = [
+  '/',
   '/styles.css',
   '/i18n.js',
   '/tasks.js',
@@ -43,10 +44,18 @@ self.addEventListener('fetch', (event) => {
   // Never intercept or cache authenticated API routes or real-time SSE streams
   if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first for HTML navigations so auth & latest deploys are always fresh
+  // Network-first for HTML navigations, caching fresh shell under '/' for offline boot on any SPA route
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/'))
+      fetch(request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match('/'))
     );
     return;
   }

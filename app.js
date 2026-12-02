@@ -496,13 +496,216 @@
   let realtimeSource = null;
   let realtimeSyncTimer = null;
 
+  const CACHED_USER_KEY = 'cadence_cached_user_v1';
+  const OFFLINE_QUEUE_KEY = 'cadence_offline_queue_v1';
+  const offlineStatusBar = document.getElementById('offlineStatusBar');
+  const offlineStatusText = document.getElementById('offlineStatusText');
+  const offlinePendingBadge = document.getElementById('offlinePendingBadge');
+  const offlineSyncNowBtn = document.getElementById('offlineSyncNowBtn');
+  const installAppRow = document.getElementById('installAppRow');
+  const installAppBtn = document.getElementById('installAppBtn');
+  let isOfflineMode = typeof navigator !== 'undefined' && navigator.onLine === false;
+  let offlineFlushInFlight = false;
+
+  function saveCachedUser(user) {
+    if (!user || user.role !== 'user' || user.mustChangePassword) return;
+    try {
+      localStorage.setItem(
+        CACHED_USER_KEY,
+        JSON.stringify({
+          id: user.id,
+          username: user.username,
+          displayName: user.displayName,
+          email: user.email || '',
+          avatarUrl: user.avatarUrl || '',
+          role: user.role,
+          mustChangePassword: false,
+          emailVerified: Boolean(user.emailVerified),
+        })
+      );
+    } catch { /* ignore */ }
+  }
+
+  function loadCachedUser() {
+    try {
+      const raw = localStorage.getItem(CACHED_USER_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.id && parsed.role === 'user' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearCachedUser() {
+    try {
+      localStorage.removeItem(CACHED_USER_KEY);
+    } catch { /* ignore */ }
+  }
+
+  function loadOfflineQueue() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveOfflineQueue(queue) {
+    try {
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+    } catch { /* ignore */ }
+  }
+
+  function isQueueableEndpoint(url, method) {
+    if (!method || method === 'GET') return false;
+    return (
+      url.startsWith('/api/habits') ||
+      url.startsWith('/api/logs/') ||
+      url.startsWith('/api/tasks') ||
+      url.startsWith('/api/settings/') ||
+      url === '/api/import' ||
+      url === '/api/data'
+    );
+  }
+
+  function enqueueOfflineOp(url, method, body) {
+    const queue = loadOfflineQueue();
+    queue.push({
+      id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      url,
+      method,
+      body: body === undefined ? null : body,
+      ts: Date.now(),
+    });
+    saveOfflineQueue(queue);
+    updateOfflineStatusUi();
+  }
+
+  function updateOfflineStatusUi({ syncing = false } = {}) {
+    const pendingCount = loadOfflineQueue().length;
+    const offlineNow = isOfflineMode || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if (storageStatusText) {
+      if (syncing) {
+        storageStatusText.textContent = `Syncing ${pendingCount} offline change${pendingCount === 1 ? '' : 's'}...`;
+      } else if (offlineNow) {
+        storageStatusText.textContent = pendingCount > 0
+          ? `Offline mode — ${pendingCount} change${pendingCount === 1 ? '' : 's'} queued on this device.`
+          : 'Offline mode — saved on this device.';
+      } else if (pendingCount > 0) {
+        storageStatusText.textContent = `${pendingCount} offline change${pendingCount === 1 ? '' : 's'} waiting to sync.`;
+      } else {
+        storageStatusText.textContent = 'Synced in real time with PostgreSQL.';
+      }
+    }
+    if (!offlineStatusBar || !offlineStatusText) return;
+    if (syncing) {
+      offlineStatusBar.classList.remove('hidden');
+      offlineStatusBar.classList.add('is-syncing');
+      offlineStatusText.textContent = `Syncing ${pendingCount} offline change${pendingCount === 1 ? '' : 's'}...`;
+      offlinePendingBadge?.classList.add('hidden');
+      offlineSyncNowBtn?.classList.add('hidden');
+      return;
+    }
+    offlineStatusBar.classList.remove('is-syncing');
+    if (offlineNow) {
+      offlineStatusBar.classList.remove('hidden');
+      offlineStatusText.textContent = 'Offline mode · Changes saved on this device';
+      if (offlinePendingBadge) {
+        offlinePendingBadge.textContent = `${pendingCount} pending`;
+        offlinePendingBadge.classList.toggle('hidden', pendingCount === 0);
+      }
+      offlineSyncNowBtn?.classList.add('hidden');
+    } else if (pendingCount > 0) {
+      offlineStatusBar.classList.remove('hidden');
+      offlineStatusText.textContent = 'Back online · Ready to sync local changes';
+      if (offlinePendingBadge) {
+        offlinePendingBadge.textContent = `${pendingCount} pending`;
+        offlinePendingBadge.classList.remove('hidden');
+      }
+      offlineSyncNowBtn?.classList.remove('hidden');
+    } else {
+      offlineStatusBar.classList.add('hidden');
+    }
+  }
+
+  async function flushOfflineQueue() {
+    if (offlineFlushInFlight || !useApi) return { flushed: 0, remaining: loadOfflineQueue().length };
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { flushed: 0, remaining: loadOfflineQueue().length };
+    }
+    const queue = loadOfflineQueue();
+    if (queue.length === 0) {
+      updateOfflineStatusUi();
+      return { flushed: 0, remaining: 0 };
+    }
+    offlineFlushInFlight = true;
+    updateOfflineStatusUi({ syncing: true });
+    let flushed = 0;
+    try {
+      while (queue.length > 0) {
+        const op = queue[0];
+        const opts = { method: op.method, headers: { 'X-Cadence-Client': REALTIME_CLIENT_ID } };
+        if (op.body !== null && op.body !== undefined) {
+          opts.headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(op.body);
+        }
+        let res;
+        try {
+          res = await fetch(op.url, opts);
+        } catch {
+          isOfflineMode = true;
+          break;
+        }
+        if (res.status === 401) {
+          clearCachedUser();
+          currentUser = null;
+          showAuthScreen('Session expired. Please sign in to sync your offline changes.');
+          break;
+        }
+        if (res.ok || res.status === 404 || res.status === 400) {
+          queue.shift();
+          saveOfflineQueue(queue);
+          if (res.ok) flushed += 1;
+        } else {
+          break;
+        }
+      }
+    } finally {
+      offlineFlushInFlight = false;
+      if (queue.length === 0) isOfflineMode = false;
+      updateOfflineStatusUi();
+    }
+    if (flushed > 0) {
+      showToast(`Back online — ${flushed} offline change${flushed === 1 ? '' : 's'} synced`);
+    }
+    return { flushed, remaining: queue.length };
+  }
+
   async function apiRequest(url, method = 'GET', body = null) {
     const opts = { method, headers: { 'X-Cadence-Client': REALTIME_CLIENT_ID } };
     if (body !== null) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(body);
     }
-    const res = await fetch(url, opts);
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && isQueueableEndpoint(url, method) && currentUser?.role === 'user') {
+      isOfflineMode = true;
+      enqueueOfflineOp(url, method, body);
+      return { ok: true, queued: true };
+    }
+    let res;
+    try {
+      res = await fetch(url, opts);
+    } catch (networkErr) {
+      if (isQueueableEndpoint(url, method) && currentUser?.role === 'user') {
+        isOfflineMode = true;
+        enqueueOfflineOp(url, method, body);
+        return { ok: true, queued: true };
+      }
+      throw networkErr;
+    }
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;
       try {
@@ -510,6 +713,10 @@
         if (errBody?.error) msg = errBody.error;
       } catch { /* ignore */ }
       throw new Error(msg);
+    }
+    if (isOfflineMode) {
+      isOfflineMode = false;
+      updateOfflineStatusUi();
     }
     return res.json();
   }
@@ -519,7 +726,12 @@
     try {
       await fn();
     } catch (err) {
-      console.error('MSSQL sync error:', err);
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        isOfflineMode = true;
+        updateOfflineStatusUi();
+        return;
+      }
+      console.error('Database sync error:', err);
       showToast('Database sync failed — check server connection');
     }
   }
@@ -1256,10 +1468,53 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && currentUser && currentUser.role === 'user' && !currentUser.mustChangePassword) {
-      connectRealtimeSync();
-      refreshFromRealtimeUpdate('state');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        isOfflineMode = true;
+        updateOfflineStatusUi();
+        return;
+      }
+      flushOfflineQueue().then(({ remaining }) => {
+        if (remaining === 0) {
+          connectRealtimeSync();
+          refreshFromRealtimeUpdate('state');
+        }
+      });
     }
   });
+
+  window.addEventListener('offline', () => {
+    isOfflineMode = true;
+    disconnectRealtimeSync();
+    updateOfflineStatusUi();
+  });
+
+  window.addEventListener('online', () => {
+    isOfflineMode = false;
+    updateOfflineStatusUi();
+    if (currentUser && currentUser.role === 'user' && !currentUser.mustChangePassword) {
+      flushOfflineQueue()
+        .then(({ remaining }) => {
+          if (remaining === 0) {
+            return loadUserStateFromApi();
+          }
+          return null;
+        })
+        .catch(() => {});
+    }
+  });
+
+  if (offlineSyncNowBtn) {
+    offlineSyncNowBtn.addEventListener('click', () => {
+      flushOfflineQueue()
+        .then(({ remaining }) => {
+          if (remaining === 0 && currentUser?.role === 'user') {
+            return loadUserStateFromApi();
+          }
+          return null;
+        })
+        .catch(() => {});
+    });
+  }
 
   async function loadUserStateFromApi() {
     const remote = await apiRequest('/api/state');
@@ -1317,6 +1572,7 @@
       try {
         const res = await fetch('/api/auth/me');
         if (res.status === 401) {
+          clearCachedUser();
           currentUser = null;
           useApi = true;
           if (window.location.pathname === '/admin') {
@@ -1329,12 +1585,26 @@
         const data = await res.json();
         currentUser = data.user;
         useApi = true;
+        isOfflineMode = false;
+        saveCachedUser(currentUser);
         showAppScreen();
         if (!currentUser.mustChangePassword && currentUser.role === 'user') {
+          await flushOfflineQueue();
           await loadUserStateFromApi();
         }
+        updateOfflineStatusUi();
       } catch {
-        // Fail closed: never expose the main dashboard when authentication cannot be verified
+        const cachedUser = loadCachedUser();
+        if (cachedUser && !isAdminPortalPath()) {
+          currentUser = cachedUser;
+          useApi = true;
+          isOfflineMode = true;
+          showAppScreen();
+          renderAll();
+          updateOfflineStatusUi();
+          return;
+        }
+        // Fail closed when no prior authenticated user session is cached on this device
         currentUser = null;
         useApi = true;
         showAuthScreen('Could not verify your session. Please sign in to continue.');
@@ -2789,6 +3059,8 @@
       }
       currentUser = data.user;
       useApi = true;
+      isOfflineMode = false;
+      saveCachedUser(currentUser);
       authForm.reset();
       showAppScreen();
       if (!currentUser.mustChangePassword) {
@@ -2854,10 +3126,15 @@
     currentUser = null;
     adminOverview = null;
     adminAuditLogs = [];
+    isOfflineMode = false;
     state = { theme: state.theme || 'light', habits: [], logs: {} };
     try {
+      clearCachedUser();
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(OFFLINE_QUEUE_KEY);
+      localStorage.removeItem('cadence_tasks_v1');
     } catch { /* ignore */ }
+    updateOfflineStatusUi();
     if (window.location.protocol !== 'file:') {
       window.history.replaceState({}, '', wasAdmin ? '/admin/login' : '/');
     }
@@ -4670,24 +4947,28 @@
     e.preventDefault();
     deferredInstallPrompt = e;
     if (installAppMenuBtn) installAppMenuBtn.classList.remove('hidden');
+    if (installAppRow) installAppRow.classList.remove('hidden');
   });
 
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
     if (installAppMenuBtn) installAppMenuBtn.classList.add('hidden');
+    if (installAppRow) installAppRow.classList.add('hidden');
     showToast('Cadence installed on your device!');
   });
 
-  if (installAppMenuBtn) {
-    installAppMenuBtn.addEventListener('click', async () => {
-      closeProfileDropdown();
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice.catch(() => null);
-      deferredInstallPrompt = null;
-      installAppMenuBtn.classList.add('hidden');
-    });
-  }
+  const triggerPwaInstall = async () => {
+    closeProfileDropdown();
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice.catch(() => null);
+    deferredInstallPrompt = null;
+    if (installAppMenuBtn) installAppMenuBtn.classList.add('hidden');
+    if (installAppRow) installAppRow.classList.add('hidden');
+  };
+
+  if (installAppMenuBtn) installAppMenuBtn.addEventListener('click', triggerPwaInstall);
+  if (installAppBtn) installAppBtn.addEventListener('click', triggerPwaInstall);
 
   // Pointer-based Drag & Drop Habit Reordering (works on Desktop mouse + Mobile touch)
   (function initHabitDragAndDrop() {

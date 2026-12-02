@@ -457,6 +457,18 @@
       </div>
     </header>
 
+    <!-- Offline / Syncing Status Bar -->
+    <div id="offlineStatusBar" class="offline-status-bar hidden" role="status" aria-live="polite">
+      <div class="offline-status-left">
+        <svg class="offline-status-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2 22 22"/><path d="M10.94 6.08A6.93 6.93 0 0 1 12 6c3.18 0 6.17 2.29 7.91 6a15.23 15.23 0 0 1-.9 1.64"/><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span id="offlineStatusText">Offline mode · Changes saved on this device</span>
+      </div>
+      <div class="offline-status-right">
+        <span id="offlinePendingBadge" class="offline-pending-badge hidden">0 pending</span>
+        <button id="offlineSyncNowBtn" type="button" class="btn btn-ghost btn-sm offline-sync-btn hidden">Sync now</button>
+      </div>
+    </div>
+
     <!-- Personal Habit Tracker View -->
     <div id="habitWorkspace">
 
@@ -1030,6 +1042,17 @@
             </div>
 
             <div class="settings-action-list">
+              <div id="installAppRow" class="settings-action-row hidden">
+                <div>
+                  <h4 class="settings-item-title">Install Mobile App</h4>
+                  <p class="settings-item-desc">Add Cadence to your Home Screen for instant launch and full offline use.</p>
+                </div>
+                <button id="installAppBtn" type="button" class="btn btn-primary">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  <span>Install App</span>
+                </button>
+              </div>
+
               <div class="settings-action-row">
                 <div>
                   <h4 class="settings-item-title" data-i18n="exportJsonBackup">Export JSON Backup</h4>
