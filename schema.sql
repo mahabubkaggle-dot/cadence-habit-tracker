@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS checklists (
 
 -- Safe additive column migrations for existing databases
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(160) NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(128) NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_transform VARCHAR(200) NULL;
@@ -130,6 +131,7 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS subtasks TEXT NOT NULL DEFAULT '[]';
 
 -- Helpful indexes
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email)) WHERE email IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users (google_id) WHERE google_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_habits_user_id ON habits (user_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks (user_id, completed, sort_order);

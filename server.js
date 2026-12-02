@@ -709,6 +709,219 @@ async function handlePortalLogin(req, res, expectedRole) {
 app.post('/api/auth/login', (req, res) => handlePortalLogin(req, res, 'user'));
 app.post('/api/admin/login', (req, res) => handlePortalLogin(req, res, 'admin'));
 
+// ============================================================
+// Google OAuth 2.0 Sign-In (/api/auth/google & callback)
+// ============================================================
+function getGoogleOAuthConfig(req) {
+  const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+  const clientSecret = String(process.env.GOOGLE_CLIENT_SECRET || '').trim();
+  const callbackUrl = String(process.env.GOOGLE_CALLBACK_URL || '').trim() || `${getAppBaseUrl(req)}/api/auth/google/callback`;
+  return { clientId, clientSecret, callbackUrl, configured: Boolean(clientId && clientSecret) };
+}
+
+function parseCookieValue(req, name) {
+  const raw = req.headers.cookie || '';
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    if (k === name) return decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return '';
+}
+
+function setOAuthStateCookie(req, res, stateVal) {
+  const isSecure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+  const parts = [
+    `cadence_oauth_state=${encodeURIComponent(stateVal)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=600',
+  ];
+  if (isSecure) parts.push('Secure');
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function clearOAuthStateCookie(req, res) {
+  const isSecure = req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+  const parts = [
+    'cadence_oauth_state=',
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (isSecure) parts.push('Secure');
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+async function generateUniqueUsernameFromEmail(email, displayName) {
+  const baseRaw = (String(email || '').split('@')[0] || String(displayName || 'user'))
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 24);
+  const base = baseRaw.length >= 3 ? baseRaw : `user_${crypto.randomBytes(2).toString('hex')}`;
+  const check = await query('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [base]);
+  if (check.rows.length === 0) return base;
+  for (let i = 0; i < 6; i++) {
+    const candidate = `${base.slice(0, 20)}_${crypto.randomBytes(2).toString('hex')}`;
+    const c = await query('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [candidate]);
+    if (c.rows.length === 0) return candidate;
+  }
+  return `user_${Date.now().toString(36)}`;
+}
+
+app.get('/api/auth/providers', (req, res) => {
+  const g = getGoogleOAuthConfig(req);
+  res.json({ google: g.configured });
+});
+
+app.get('/api/auth/google', (req, res) => {
+  const g = getGoogleOAuthConfig(req);
+  if (!g.configured) {
+    return res.redirect('/?auth_error=google_not_configured');
+  }
+  const stateVal = crypto.randomBytes(32).toString('hex');
+  setOAuthStateCookie(req, res, stateVal);
+  const params = new URLSearchParams({
+    client_id: g.clientId,
+    redirect_uri: g.callbackUrl,
+    response_type: 'code',
+    scope: 'openid email profile',
+    state: stateVal,
+    prompt: 'select_account',
+  });
+  return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+  const g = getGoogleOAuthConfig(req);
+  const ip = getClientIp(req);
+  const returnedError = String(req.query.error || '').trim();
+  const code = String(req.query.code || '').trim();
+  const stateParam = String(req.query.state || '').trim();
+  const stateCookie = parseCookieValue(req, 'cadence_oauth_state');
+  clearOAuthStateCookie(req, res);
+
+  if (!g.configured) {
+    return res.redirect('/?auth_error=google_not_configured');
+  }
+  if (returnedError) {
+    return res.redirect('/?auth_error=google_cancelled');
+  }
+  if (!code || !stateParam || !stateCookie || stateParam.length !== stateCookie.length) {
+    return res.redirect('/?auth_error=google_state_mismatch');
+  }
+  const stateOk = crypto.timingSafeEqual(Buffer.from(stateParam), Buffer.from(stateCookie));
+  if (!stateOk) {
+    return res.redirect('/?auth_error=google_state_mismatch');
+  }
+
+  try {
+    // 1. Exchange authorization code for tokens
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: g.clientId,
+        client_secret: g.clientSecret,
+        redirect_uri: g.callbackUrl,
+        grant_type: 'authorization_code',
+      }),
+    });
+    if (!tokenRes.ok) {
+      return res.redirect('/?auth_error=google_token_failed');
+    }
+    const tokenData = await tokenRes.json();
+    const accessToken = tokenData.access_token;
+    if (!accessToken) {
+      return res.redirect('/?auth_error=google_token_failed');
+    }
+
+    // 2. Fetch verified user profile from Google OIDC UserInfo
+    const infoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!infoRes.ok) {
+      return res.redirect('/?auth_error=google_profile_failed');
+    }
+    const profile = await infoRes.json();
+    const googleId = String(profile.sub || '').trim();
+    const email = String(profile.email || '').trim().toLowerCase();
+    const emailVerified = Boolean(profile.email_verified);
+    const displayName = String(profile.name || email.split('@')[0] || 'Cadence User').trim().slice(0, 100);
+    const picture = String(profile.picture || '').trim();
+
+    if (!googleId || !email || !emailVerified) {
+      return res.redirect('/?auth_error=google_email_unverified');
+    }
+
+    // 3. Find existing user by google_id or verified email, or create a new user
+    let userRes = await query(
+      'SELECT id, username, email, display_name, role, is_active, deactivated_at, avatar_url, google_id FROM users WHERE google_id = $1',
+      [googleId]
+    );
+    let user = userRes.rows[0];
+
+    if (!user) {
+      userRes = await query(
+        'SELECT id, username, email, display_name, role, is_active, deactivated_at, avatar_url, google_id FROM users WHERE LOWER(email) = LOWER($1)',
+        [email]
+      );
+      user = userRes.rows[0];
+    }
+
+    if (user) {
+      if (user.role !== 'user') {
+        return res.redirect('/?auth_error=google_admin_blocked');
+      }
+      if (!user.is_active) {
+        return res.redirect('/?auth_error=account_suspended');
+      }
+      const nextAvatar = user.avatar_url || picture || null;
+      await query(
+        `UPDATE users
+         SET google_id = COALESCE(google_id, $1),
+             email_verified = TRUE,
+             deactivated_at = NULL,
+             avatar_url = COALESCE(NULLIF(avatar_url, ''), $2)
+         WHERE id = $3`,
+        [googleId, nextAvatar, user.id]
+      );
+    } else {
+      const newId = `u_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+      const username = await generateUniqueUsernameFromEmail(email, displayName);
+      const randomPassHash = hashPassword(crypto.randomBytes(32).toString('hex'));
+      await query(
+        `INSERT INTO users (id, username, email, display_name, password_hash, role, is_active, email_verified, must_change_password, avatar_url, google_id)
+         VALUES ($1, $2, $3, $4, $5, 'user', TRUE, TRUE, FALSE, $6, $7)`,
+        [newId, username, email, displayName, randomPassHash, picture || null, googleId]
+      );
+      user = { id: newId, username, role: 'user' };
+    }
+
+    const { token, ttlMs, sameSite } = await createSession(user.id, 'user');
+    setSessionCookie(req, res, token, ttlMs, sameSite);
+
+    await writeAuditLog({
+      actorId: user.id,
+      actorUsername: user.username,
+      action: 'auth.google_login',
+      targetId: user.id,
+      targetLabel: user.username,
+      details: 'Signed in with Google OAuth 2.0',
+      ipAddress: ip,
+    });
+
+    return res.redirect('/');
+  } catch (err) {
+    console.error('Google OAuth callback error:', err);
+    return res.redirect('/?auth_error=google_failed');
+  }
+});
+
 app.post('/api/auth/deactivate', requireAuth, async (req, res) => {
   try {
     if (req.user.role !== 'user') {

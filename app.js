@@ -882,6 +882,7 @@
     authError.classList.add('hidden');
     authTabs.classList.add('hidden');
     authForm.classList.add('hidden');
+    if (googleAuthSection) googleAuthSection.classList.add('hidden');
     authHintText.classList.add('hidden');
     if (verifyEmailNotice) verifyEmailNotice.classList.add('hidden');
     forgotPasswordForm.classList.remove('hidden');
@@ -896,6 +897,7 @@
     forgotPasswordForm.classList.add('hidden');
     if (verifyEmailNotice) verifyEmailNotice.classList.add('hidden');
     authForm.classList.remove('hidden');
+    if (googleAuthSection) googleAuthSection.classList.toggle('hidden', isAdminPortalPath());
     applyAuthPortalUi();
     authUsernameInput.focus();
   }
@@ -905,6 +907,7 @@
     pendingVerifyIdentifier = identifier || '';
     authError.classList.add('hidden');
     authTabs.classList.add('hidden');
+    if (googleAuthSection) googleAuthSection.classList.add('hidden');
     authForm.classList.add('hidden');
     authHintText.classList.add('hidden');
     if (forgotPasswordForm) forgotPasswordForm.classList.add('hidden');
@@ -1003,6 +1006,23 @@
     }
   }
 
+  const googleAuthSection = document.getElementById('googleAuthSection');
+
+  function getOAuthErrorMessage(code) {
+    const map = {
+      google_not_configured: 'Google Sign-In is not configured on this server yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.',
+      google_cancelled: 'Google Sign-In was cancelled.',
+      google_state_mismatch: 'Sign-in session expired. Please try again.',
+      google_token_failed: 'Could not complete Google Sign-In. Please try again.',
+      google_profile_failed: 'Could not load your Google profile. Please try again.',
+      google_email_unverified: 'Your Google account email must be verified to sign in.',
+      google_admin_blocked: 'Admin accounts must sign in through the Admin Portal with username and password.',
+      account_suspended: 'This account has been suspended. Please contact an administrator.',
+      google_failed: 'Google Sign-In failed. Please try again.',
+    };
+    return map[code] || '';
+  }
+
   function showAuthScreen(message = '') {
     disconnectRealtimeSync();
     if (forgotPasswordForm) {
@@ -1013,13 +1033,30 @@
     if (resetPasswordView) resetPasswordView.classList.add('hidden');
     if (verifyEmailView) verifyEmailView.classList.add('hidden');
     applyAuthPortalUi();
+    if (googleAuthSection) {
+      googleAuthSection.classList.toggle('hidden', isAdminPortalPath());
+    }
     resetPasswordVisibility('authPasswordInput');
     resetPasswordVisibility('authConfirmPasswordInput');
     authView.classList.remove('hidden');
     forcePasswordView.classList.add('hidden');
     appView.classList.add('hidden');
-    if (message) {
-      authError.textContent = message;
+
+    let finalMessage = message;
+    if (!finalMessage && window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      const oauthErr = params.get('auth_error');
+      if (oauthErr) {
+        finalMessage = getOAuthErrorMessage(oauthErr);
+        params.delete('auth_error');
+        const nextQuery = params.toString();
+        const cleanUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    }
+
+    if (finalMessage) {
+      authError.textContent = finalMessage;
       authError.classList.remove('hidden');
     } else {
       authError.classList.add('hidden');
