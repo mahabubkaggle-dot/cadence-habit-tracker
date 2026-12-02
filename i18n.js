@@ -217,6 +217,9 @@
       taskCompletedToast: 'Task completed',
       moveAllToToday: 'Move all to today',
       movedToTodayToast: 'Overdue tasks moved to today',
+      confirmDeleteShort: 'Delete?',
+      confirmClearCount: 'Clear {count}?',
+      unsavedChangesToast: 'Unsaved changes — click Save or Cancel',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -431,6 +434,9 @@
       taskCompletedToast: 'কাজ সম্পন্ন হয়েছে',
       moveAllToToday: 'সব আজকে সরান',
       movedToTodayToast: 'সময় পার হওয়া কাজগুলো আজকে সরানো হয়েছে',
+      confirmDeleteShort: 'মুছবেন?',
+      confirmClearCount: '{count}টি মুছবেন?',
+      unsavedChangesToast: 'অসংরক্ষিত পরিবর্তন আছে — সেভ বা বাতিল করুন',
     },
   };
 

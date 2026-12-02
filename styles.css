@@ -5939,6 +5939,7 @@ button, input, select, textarea {
 }
 
 .task-check-btn {
+  position: relative;
   width: 26px;
   height: 26px;
   margin-top: 1px;
@@ -5954,6 +5955,12 @@ button, input, select, textarea {
   cursor: pointer;
   flex-shrink: 0;
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.15s ease;
+}
+
+.task-check-btn::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
 }
 
 .task-check-btn svg {
@@ -5982,20 +5989,26 @@ button, input, select, textarea {
 .task-main {
   flex: 1;
   min-width: 0;
-  cursor: pointer;
 }
 
 .task-title {
-  display: block;
+  display: inline-block;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text);
   line-height: 1.35;
   overflow-wrap: anywhere;
+  cursor: pointer;
   transition: color 0.14s ease;
 }
 
-.task-main:hover .task-title {
+.task-title:hover {
   color: var(--accent);
 }
 
@@ -6295,13 +6308,36 @@ html[lang="bn"] .task-quick-tag-input:focus {
 .task-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .task-delete-btn:hover {
   color: var(--danger) !important;
   background: var(--danger-soft) !important;
+}
+
+.task-delete-btn.is-armed {
+  width: auto !important;
+  padding: 0 9px !important;
+  border-radius: 999px !important;
+  background: var(--danger-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border)) !important;
+  color: var(--danger) !important;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tasks-clear-btn.is-armed {
+  background: var(--danger-soft) !important;
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border)) !important;
+  color: var(--danger) !important;
+}
+
+#deleteTaskModalBtn.is-armed {
+  background: var(--danger) !important;
+  color: #ffffff !important;
 }
 
 /* Toast Undo Button */
@@ -6403,6 +6439,9 @@ html[lang="bn"] .task-quick-tag-input:focus {
   .task-item {
     padding: 10px 11px;
     gap: 9px;
+  }
+  .task-actions {
+    gap: 10px;
   }
   .task-actions .icon-btn {
     width: 34px;

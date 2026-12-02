@@ -5232,11 +5232,15 @@
 
     const main = document.createElement('div');
     main.className = 'task-main';
-    main.addEventListener('click', () => openTaskEditModal(task, editBtn));
 
-    const titleEl = document.createElement('span');
+    const titleEl = document.createElement('button');
+    titleEl.type = 'button';
     titleEl.className = 'task-title';
     titleEl.textContent = task.title;
+    titleEl.addEventListener('click', () => {
+      if (window.getSelection && String(window.getSelection()).trim()) return;
+      openTaskEditModal(task, titleEl);
+    });
     main.appendChild(titleEl);
 
     if (task.notes && task.notes.trim()) {
@@ -5296,8 +5300,27 @@
     delBtn.className = 'icon-btn task-delete-btn';
     delBtn.title = tr('deleteTask');
     delBtn.setAttribute('aria-label', `Delete ${task.title}`);
-    delBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-    delBtn.addEventListener('click', () => {
+    const trashSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+    delBtn.innerHTML = trashSvg;
+    let delArmTimer = null;
+    const disarmDelete = () => {
+      clearTimeout(delArmTimer);
+      delArmTimer = null;
+      delBtn.classList.remove('is-armed');
+      delBtn.innerHTML = trashSvg;
+      delBtn.setAttribute('aria-label', `Delete ${task.title}`);
+    };
+    delBtn.addEventListener('blur', disarmDelete);
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!delBtn.classList.contains('is-armed')) {
+        delBtn.classList.add('is-armed');
+        delBtn.textContent = tr('confirmDeleteShort');
+        delBtn.setAttribute('aria-label', `Confirm delete ${task.title}`);
+        delArmTimer = setTimeout(disarmDelete, 3200);
+        return;
+      }
+      disarmDelete();
       const snapshot = tasksData.map((t) => ({ ...t }));
       const deletedId = task.id;
       tasksData = tasksData.filter((t) => t.id !== deletedId);
@@ -5934,7 +5957,24 @@
   }
 
   if (clearCompletedTasksBtn) {
+    let clearArmTimer = null;
+    const disarmClear = () => {
+      clearTimeout(clearArmTimer);
+      clearArmTimer = null;
+      clearCompletedTasksBtn.classList.remove('is-armed');
+      clearCompletedTasksBtn.textContent = tr('clearCompleted');
+    };
+    clearCompletedTasksBtn.addEventListener('blur', disarmClear);
     clearCompletedTasksBtn.addEventListener('click', () => {
+      const completedCount = tasksData.filter((t) => t.completed).length;
+      if (completedCount === 0) return;
+      if (!clearCompletedTasksBtn.classList.contains('is-armed')) {
+        clearCompletedTasksBtn.classList.add('is-armed');
+        clearCompletedTasksBtn.textContent = tr('confirmClearCount', { count: completedCount });
+        clearArmTimer = setTimeout(disarmClear, 3200);
+        return;
+      }
+      disarmClear();
       const snapshot = tasksData.map((t) => ({ ...t }));
       tasksData = tasksData.filter((t) => !t.completed);
       saveTasksLocal();
@@ -5945,11 +5985,44 @@
     });
   }
 
+  function isTaskEditModalDirty() {
+    const id = editTaskIdInput?.value;
+    const task = tasksData.find((t) => t.id === id);
+    if (!task) return false;
+    const curTitle = (editTaskTitleInput?.value || '').trim();
+    const curNotes = (editTaskNotesInput?.value || '').trim();
+    const curPrio = editTaskPriorityInput?.value || 'medium';
+    const curDue = editTaskDueDateInput?.value || '';
+    const origTags = normalizeTaskTags(task.tags).join('|');
+    const curTags = normalizeTaskTags([
+      ...editModalTags,
+      ...((editTaskTagsInput?.value || '').trim() ? editTaskTagsInput.value.split(',') : []),
+    ]).join('|');
+    return (
+      curTitle !== (task.title || '') ||
+      curNotes !== (task.notes || '') ||
+      curPrio !== (task.priority || 'medium') ||
+      curDue !== (task.dueDate || '') ||
+      curTags !== origTags
+    );
+  }
+
   if (closeTaskEditModalBtn) closeTaskEditModalBtn.addEventListener('click', closeTaskEditModal);
   if (cancelTaskEditBtn) cancelTaskEditBtn.addEventListener('click', closeTaskEditModal);
   if (taskEditModalBackdrop) {
+    let backdropPointerDownOnOverlay = false;
+    taskEditModalBackdrop.addEventListener('pointerdown', (e) => {
+      backdropPointerDownOnOverlay = e.target === taskEditModalBackdrop;
+    });
     taskEditModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === taskEditModalBackdrop) closeTaskEditModal();
+      if (e.target === taskEditModalBackdrop && backdropPointerDownOnOverlay) {
+        if (isTaskEditModalDirty()) {
+          showToast(tr('unsavedChangesToast'));
+        } else {
+          closeTaskEditModal();
+        }
+      }
+      backdropPointerDownOnOverlay = false;
     });
   }
   document.addEventListener('keydown', (e) => {
@@ -6025,9 +6098,24 @@
   }
 
   if (deleteTaskModalBtn) {
+    let modalDelArmTimer = null;
+    const disarmModalDelete = () => {
+      clearTimeout(modalDelArmTimer);
+      modalDelArmTimer = null;
+      deleteTaskModalBtn.classList.remove('is-armed');
+      deleteTaskModalBtn.textContent = tr('deleteTask');
+    };
+    deleteTaskModalBtn.addEventListener('blur', disarmModalDelete);
     deleteTaskModalBtn.addEventListener('click', () => {
       const id = editTaskIdInput.value;
       if (!id) return;
+      if (!deleteTaskModalBtn.classList.contains('is-armed')) {
+        deleteTaskModalBtn.classList.add('is-armed');
+        deleteTaskModalBtn.textContent = tr('confirmDeleteShort');
+        modalDelArmTimer = setTimeout(disarmModalDelete, 3200);
+        return;
+      }
+      disarmModalDelete();
       const snapshot = tasksData.map((t) => ({ ...t }));
       tasksData = tasksData.filter((t) => t.id !== id);
       saveTasksLocal();
