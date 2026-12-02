@@ -5127,26 +5127,11 @@
     );
   });
 
-  const journalWordCountEl = document.getElementById('journalWordCount');
-  const clearJournalBtn = document.getElementById('clearJournalBtn');
-  const journalPromptChips = document.getElementById('journalPromptChips');
-
   function syncJournalEditorUi() {
     if (!dailyJournalInput) return;
-    const text = (dailyJournalInput.value || '').trim();
-    const hasContent = Boolean(text);
+    const hasContent = Boolean((dailyJournalInput.value || '').trim());
     const box = dailyJournalInput.closest('.journal-editor-box');
     if (box) box.classList.toggle('has-content', hasContent);
-    const words = hasContent ? text.split(/\s+/).filter(Boolean).length : 0;
-    if (journalWordCountEl) {
-      const isBn = getLangCode() === 'bn';
-      journalWordCountEl.textContent = isBn
-        ? `${trNum(words)} শব্দ`
-        : `${words} ${words === 1 ? 'word' : 'words'}`;
-    }
-    if (clearJournalBtn) {
-      clearJournalBtn.classList.toggle('hidden', !hasContent);
-    }
     // Auto-grow height smoothly to fit all lines without any scrollbar
     dailyJournalInput.style.height = 'auto';
     const minH = hasContent ? 30 : 54;
@@ -5155,46 +5140,6 @@
 
   dailyJournalInput.addEventListener('focus', () => requestAnimationFrame(syncJournalEditorUi));
   dailyJournalInput.addEventListener('blur', () => requestAnimationFrame(syncJournalEditorUi));
-
-  if (journalPromptChips) {
-    const PROMPTS = {
-      win: { en: 'Win: ', bn: 'আজকের সাফল্য: ' },
-      grateful: { en: 'Grateful for: ', bn: 'কৃতজ্ঞতা: ' },
-      tomorrow: { en: 'Tomorrow: ', bn: 'আগামীকাল: ' },
-    };
-    journalPromptChips.addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-journal-prompt]');
-      if (!chip || !dailyJournalInput) return;
-      const spec = PROMPTS[chip.dataset.journalPrompt];
-      if (!spec) return;
-      const prefix = getLangCode() === 'bn' ? spec.bn : spec.en;
-      const cur = dailyJournalInput.value || '';
-      const sep = cur && !cur.endsWith('\n') ? '\n' : '';
-      dailyJournalInput.value = `${cur}${sep}${prefix}`;
-      dailyJournalInput.focus();
-      dailyJournalInput.setSelectionRange(dailyJournalInput.value.length, dailyJournalInput.value.length);
-      dailyJournalInput.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-  }
-
-  if (clearJournalBtn) {
-    clearJournalBtn.addEventListener('click', () => {
-      if (!dailyJournalInput) return;
-      const prev = dailyJournalInput.value || '';
-      if (!prev.trim()) return;
-      dailyJournalInput.value = '';
-      dailyJournalInput.dispatchEvent(new Event('input', { bubbles: true }));
-      showToast(getLangCode() === 'bn' ? 'নোট মুছে ফেলা হয়েছে' : 'Reflection cleared', {
-        actionLabel: tr('undo'),
-        duration: 4500,
-        onAction: () => {
-          dailyJournalInput.value = prev;
-          dailyJournalInput.dispatchEvent(new Event('input', { bubbles: true }));
-          dailyJournalInput.focus();
-        },
-      });
-    });
-  }
 
   dailyJournalInput.addEventListener('input', (e) => {
     const log = ensureDayLog(selectedDate);
