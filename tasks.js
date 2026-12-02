@@ -68,7 +68,6 @@
   const taskEditForm = document.getElementById('taskEditForm');
   const editTaskIdInput = document.getElementById('editTaskIdInput');
   const editTaskTitleInput = document.getElementById('editTaskTitleInput');
-  const editTaskNotesInput = document.getElementById('editTaskNotesInput');
   const editTaskPriorityInput = document.getElementById('editTaskPriorityInput');
   const editTaskPriorityGroup = document.getElementById('editTaskPriorityGroup');
   const editTaskDueDateInput = document.getElementById('editTaskDueDateInput');
@@ -373,7 +372,6 @@
     lastTaskEditTrigger = triggerEl || document.activeElement;
     editTaskIdInput.value = task.id;
     editTaskTitleInput.value = task.title || '';
-    editTaskNotesInput.value = task.notes || '';
     editTaskPriorityInput.value = task.priority || 'medium';
     editTaskDueDateInput.value = task.dueDate || '';
     editModalTags = normalizeTaskTags(task.tags);
@@ -1605,7 +1603,6 @@
     const task = tasksData.find((t) => t.id === id);
     if (!task) return false;
     const curTitle = (editTaskTitleInput?.value || '').trim();
-    const curNotes = (editTaskNotesInput?.value || '').trim();
     const curPrio = editTaskPriorityInput?.value || 'medium';
     const curDue = editTaskDueDateInput?.value || '';
     const origTags = normalizeTaskTags(task.tags).join('|');
@@ -1615,7 +1612,6 @@
     ]).join('|');
     return (
       curTitle !== (task.title || '') ||
-      curNotes !== (task.notes || '') ||
       curPrio !== (task.priority || 'medium') ||
       curDue !== (task.dueDate || '') ||
       curTags !== origTags
@@ -1692,7 +1688,6 @@
         ...(pendingModalTag ? pendingModalTag.split(',') : []),
       ]);
       task.title = title;
-      task.notes = (editTaskNotesInput.value || '').trim();
       task.priority = editTaskPriorityInput.value || 'medium';
       task.dueDate = editTaskDueDateInput.value || '';
       task.tags = tags;
@@ -1703,7 +1698,6 @@
       syncToApi(() =>
         apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'PUT', {
           title: task.title,
-          notes: task.notes,
           priority: task.priority,
           dueDate: task.dueDate,
           tags: task.tags,
