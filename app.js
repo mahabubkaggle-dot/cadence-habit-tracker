@@ -1734,11 +1734,17 @@
       }
 
       // Check button
+      const isBeforeStart = Boolean(habit.createdAt && selectedDate < habit.createdAt);
       const checkBtn = document.createElement('button');
       checkBtn.type = 'button';
       checkBtn.className = 'check-btn';
+      checkBtn.disabled = isBeforeStart;
+      checkBtn.setAttribute('aria-pressed', String(isDone));
+      if (isBeforeStart) {
+        checkBtn.title = `Starts ${formatDateLabel(habit.createdAt)}`;
+      }
       checkBtn.setAttribute('aria-label', `Mark ${habit.name} as ${isDone ? 'incomplete' : 'complete'}`);
-      checkBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+      checkBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
       checkBtn.addEventListener('click', () => toggleHabitCompletion(habit.id, selectedDate));
 
       // Icon badge

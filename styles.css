@@ -767,30 +767,42 @@ button, input, select, textarea {
 .check-btn {
   width: 28px;
   height: 28px;
+  padding: 0;
+  line-height: 0;
   border-radius: 9px;
   border: 2px solid var(--border-strong);
   background: var(--surface);
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
   color: transparent;
-  transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.check-btn:hover {
+.check-btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.check-btn:hover:not(:disabled) {
   border-color: var(--habit-color, var(--accent));
 }
 
-.check-btn:active {
+.check-btn:active:not(:disabled) {
   transform: scale(0.92);
+}
+
+.check-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 .habit-item.completed .check-btn {
   background: var(--habit-color, var(--accent));
   border-color: var(--habit-color, var(--accent));
   color: #ffffff;
-  transform: scale(1.03);
 }
 
 .habit-icon-badge {
