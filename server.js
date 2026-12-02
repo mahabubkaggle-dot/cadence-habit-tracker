@@ -1647,6 +1647,44 @@ app.delete('/api/checklists/:id', requireAuth, requireUserRole, async (req, res)
   }
 });
 
+// Live Daily Motivational Quote proxy (caches a daily pool of 50 quotes so daily + random are instant and never rate-limited)
+let cachedQuotePool = { date: '', quotes: [] };
+
+app.get('/api/quote', async (req, res) => {
+  const isRandom = req.query.random === '1' || req.query.random === 'true';
+  const todayKey = formatDateKey(new Date());
+
+  if (cachedQuotePool.date !== todayKey || cachedQuotePool.quotes.length === 0) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const upstream = await fetch('https://zenquotes.io/api/quotes', { signal: controller.signal });
+      clearTimeout(timeout);
+      if (!upstream.ok) throw new Error(`HTTP ${upstream.status}`);
+      const data = await upstream.json();
+      const parsed = (Array.isArray(data) ? data : [])
+        .map((item) => ({
+          text: String(item?.q || '').trim(),
+          author: String(item?.a || '').trim() || 'Unknown',
+          date: todayKey,
+        }))
+        .filter((q) => q.text && !q.text.toLowerCase().includes('too many requests'));
+      if (parsed.length > 0) {
+        cachedQuotePool = { date: todayKey, quotes: parsed };
+      }
+    } catch { /* fall through to cached/503 */ }
+  }
+
+  if (cachedQuotePool.quotes.length > 0) {
+    const pool = cachedQuotePool.quotes;
+    const quote = isRandom
+      ? pool[Math.floor(Math.random() * pool.length)]
+      : pool[0];
+    return res.json({ quote, source: 'live' });
+  }
+  res.status(503).json({ error: 'Live quote temporarily unavailable' });
+});
+
 app.put('/api/logs/:date/habit/:habitId', requireAuth, requireUserRole, async (req, res) => {
   try {
     const { completed = false, count, note = '' } = req.body;

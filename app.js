@@ -2623,7 +2623,17 @@
     { en: 'What you do every day matters more than what you do once in a while.', bn: 'মাঝে মাঝে যা করেন তার চেয়ে প্রতিদিন যা করেন, তা অনেক বেশি গুরুত্বপূর্ণ।', author: 'Gretchen Rubin', authorBn: 'গ্রেচেন রুবিন' },
   ];
 
+  const DAILY_QUOTE_CACHE_KEY = 'cadence_daily_quote_v1';
   let quoteOffset = 0;
+  let liveQuote = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DAILY_QUOTE_CACHE_KEY) || 'null');
+      return saved && saved.date === toDateKey(new Date()) && saved.text ? saved : null;
+    } catch {
+      return null;
+    }
+  })();
+  let liveQuoteRequested = false;
 
   function getQuoteForDate(dateKey, offset = 0) {
     let hash = 0;
@@ -2635,29 +2645,83 @@
     return DAILY_QUOTES[idx];
   }
 
+  function getActiveQuoteDisplay() {
+    const isBn = getLangCode() === 'bn';
+    const todayKey = toDateKey(new Date());
+    if (!isBn && liveQuote && liveQuote.text && (selectedDate === todayKey || liveQuote.isRandom)) {
+      return { text: liveQuote.text, author: liveQuote.author || 'Unknown' };
+    }
+    const q = getQuoteForDate(selectedDate, quoteOffset);
+    return {
+      text: isBn ? q.bn : q.en,
+      author: isBn ? q.authorBn : q.author,
+    };
+  }
+
+  async function fetchLiveDailyQuote({ random = false } = {}) {
+    if (isStandaloneOfflineApp() || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      if (random) {
+        quoteOffset = (quoteOffset + 1) % DAILY_QUOTES.length;
+        renderDailyQuote();
+      }
+      return;
+    }
+    try {
+      const res = await fetch(random ? '/api/quote?random=1' : '/api/quote');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data?.quote?.text) {
+        liveQuote = {
+          text: data.quote.text,
+          author: data.quote.author || 'Unknown',
+          date: toDateKey(new Date()),
+          isRandom: Boolean(random),
+        };
+        if (!random) {
+          try {
+            localStorage.setItem(DAILY_QUOTE_CACHE_KEY, JSON.stringify(liveQuote));
+          } catch { /* ignore */ }
+        }
+        renderDailyQuote();
+        return;
+      }
+    } catch { /* fallback to offline collection */ }
+    if (random) {
+      liveQuote = null;
+      quoteOffset = (quoteOffset + 1) % DAILY_QUOTES.length;
+      renderDailyQuote();
+    }
+  }
+
   function renderDailyQuote() {
     const textEl = document.getElementById('dailyQuoteText');
     const authorEl = document.getElementById('dailyQuoteAuthor');
     if (!textEl || !authorEl) return;
-    const isBn = getLangCode() === 'bn';
-    const q = getQuoteForDate(selectedDate, quoteOffset);
-    textEl.textContent = `“${isBn ? q.bn : q.en}”`;
-    authorEl.textContent = `— ${isBn ? q.authorBn : q.author}`;
+    if (!liveQuote && !liveQuoteRequested && getLangCode() !== 'bn') {
+      liveQuoteRequested = true;
+      fetchLiveDailyQuote({ random: false });
+    }
+    const active = getActiveQuoteDisplay();
+    textEl.textContent = `“${active.text}”`;
+    authorEl.textContent = `— ${active.author}`;
   }
 
   const nextQuoteBtn = document.getElementById('nextQuoteBtn');
   const copyQuoteBtn = document.getElementById('copyQuoteBtn');
   if (nextQuoteBtn) {
     nextQuoteBtn.addEventListener('click', () => {
-      quoteOffset = (quoteOffset + 1) % DAILY_QUOTES.length;
-      renderDailyQuote();
+      if (getLangCode() === 'bn') {
+        quoteOffset = (quoteOffset + 1) % DAILY_QUOTES.length;
+        renderDailyQuote();
+      } else {
+        fetchLiveDailyQuote({ random: true });
+      }
     });
   }
   if (copyQuoteBtn) {
     copyQuoteBtn.addEventListener('click', async () => {
-      const isBn = getLangCode() === 'bn';
-      const q = getQuoteForDate(selectedDate, quoteOffset);
-      const formatted = `"${isBn ? q.bn : q.en}" — ${isBn ? q.authorBn : q.author}`;
+      const active = getActiveQuoteDisplay();
+      const formatted = `"${active.text}" — ${active.author}`;
       try {
         await navigator.clipboard.writeText(formatted);
         showToast(tr('quoteCopiedToast'));
