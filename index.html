@@ -605,42 +605,29 @@
 
     <!-- Tasks Workspace View (/tasks) -->
     <section id="tasksWorkspace" class="tasks-workspace hidden" aria-label="Tasks manager">
-      <div class="tasks-stats-grid" role="group" aria-label="Task summary">
-        <button type="button" class="card stat-card task-stat-btn" data-stat-filter="all" aria-pressed="true">
-          <span class="stat-label" data-i18n="tasksOpen">Open Tasks</span>
-          <div class="stat-value-row">
-            <span class="stat-value" id="tasksOpenCount">0</span>
-          </div>
-          <span class="stat-foot" id="tasksOpenFoot" data-i18n="tasksOpenFoot">Remaining to finish</span>
+      <div class="card tasks-summary-strip" role="group" aria-label="Task summary">
+        <button type="button" class="task-stat-btn" data-stat-filter="all" aria-pressed="true">
+          <span class="stat-value" id="tasksOpenCount">0</span>
+          <span class="stat-label" data-i18n="tasksOpen">Open</span>
         </button>
-        <button type="button" class="card stat-card task-stat-btn" data-stat-filter="today" aria-pressed="false">
+        <span class="summary-sep" aria-hidden="true"></span>
+        <button type="button" class="task-stat-btn" data-stat-filter="today" aria-pressed="false">
+          <span class="stat-value" id="tasksDueTodayCount">0</span>
           <span class="stat-label" data-i18n="tasksDueToday">Due Today</span>
-          <div class="stat-value-row">
-            <span class="stat-value" id="tasksDueTodayCount">0</span>
-          </div>
-          <span class="stat-foot" id="tasksDueTodayFoot" data-i18n="tasksDueTodayFoot">Scheduled for today</span>
+          <span class="stat-overdue-chip hidden" id="tasksDueTodayFoot"></span>
         </button>
-        <button type="button" class="card stat-card task-stat-btn" data-stat-filter="completed" aria-pressed="false">
+        <span class="summary-sep" aria-hidden="true"></span>
+        <button type="button" class="task-stat-btn task-stat-done" data-stat-filter="completed" aria-pressed="false">
+          <span class="stat-value" id="tasksCompletedCount">0</span>
           <span class="stat-label" data-i18n="tasksCompleted">Completed</span>
-          <div class="stat-value-row">
-            <span class="stat-value" id="tasksCompletedCount">0</span>
-            <span class="stat-unit" id="tasksCompletionPct">0%</span>
-          </div>
-          <div class="task-stat-bar" aria-hidden="true">
+          <span class="stat-unit" id="tasksCompletionPct">0%</span>
+          <span class="task-stat-bar" aria-hidden="true">
             <span id="tasksCompletionBarFill" class="task-stat-bar-fill" style="width: 0%;"></span>
-          </div>
+          </span>
         </button>
       </div>
 
       <section class="card tasks-panel">
-        <div class="panel-header compact tasks-panel-header">
-          <div>
-            <h2 class="panel-title" data-i18n="tasksTitle">Tasks</h2>
-            <p class="panel-subtitle" data-i18n="tasksSub">Capture one-off to-dos, set priorities, and plan your day alongside your habits.</p>
-          </div>
-          <button type="button" id="clearCompletedTasksBtn" class="btn btn-ghost btn-sm hidden" data-i18n="clearCompleted">Clear completed</button>
-        </div>
-
         <form id="taskQuickAddForm" class="task-quick-add">
           <div class="task-quick-top">
             <span class="task-quick-plus" aria-hidden="true">
@@ -716,23 +703,26 @@
           </div>
         </form>
 
-        <div class="filter-pills tasks-filter-row" id="taskFilterBar" role="tablist" aria-label="Filter tasks">
-          <button type="button" class="filter-pill active" data-task-filter="all" role="tab" aria-selected="true">
-            <span data-i18n="all">All</span>
-            <span class="filter-count" id="taskFilterCountAll">0</span>
-          </button>
-          <button type="button" class="filter-pill" data-task-filter="today" role="tab" aria-selected="false">
-            <span data-i18n="today">Today</span>
-            <span class="filter-count" id="taskFilterCountToday">0</span>
-          </button>
-          <button type="button" class="filter-pill" data-task-filter="upcoming" role="tab" aria-selected="false">
-            <span data-i18n="tasksUpcoming">Upcoming</span>
-            <span class="filter-count" id="taskFilterCountUpcoming">0</span>
-          </button>
-          <button type="button" class="filter-pill" data-task-filter="completed" role="tab" aria-selected="false">
-            <span data-i18n="tasksCompleted">Completed</span>
-            <span class="filter-count" id="taskFilterCountCompleted">0</span>
-          </button>
+        <div class="tasks-toolbar">
+          <div class="filter-pills tasks-filter-row" id="taskFilterBar" role="tablist" aria-label="Filter tasks">
+            <button type="button" class="filter-pill active" data-task-filter="all" role="tab" aria-selected="true">
+              <span data-i18n="all">All</span>
+              <span class="filter-count" id="taskFilterCountAll">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-task-filter="today" role="tab" aria-selected="false">
+              <span data-i18n="today">Today</span>
+              <span class="filter-count" id="taskFilterCountToday">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-task-filter="upcoming" role="tab" aria-selected="false">
+              <span data-i18n="tasksUpcoming">Upcoming</span>
+              <span class="filter-count" id="taskFilterCountUpcoming">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-task-filter="completed" role="tab" aria-selected="false">
+              <span data-i18n="tasksCompleted">Completed</span>
+              <span class="filter-count" id="taskFilterCountCompleted">0</span>
+            </button>
+          </div>
+          <button type="button" id="clearCompletedTasksBtn" class="btn btn-ghost btn-sm hidden tasks-clear-btn" data-i18n="clearCompleted">Clear completed</button>
         </div>
 
         <div id="taskTagFilterBar" class="task-tag-filter-row hidden" role="group" aria-label="Filter by tag">

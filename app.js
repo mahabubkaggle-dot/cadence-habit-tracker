@@ -5085,6 +5085,7 @@
     if (taskClearDateBtn) {
       taskClearDateBtn.classList.toggle('hidden', !val);
     }
+    if (typeof syncQuickAddExpandedState === 'function') syncQuickAddExpandedState();
   }
 
   function setTaskFilter(nextFilter) {
@@ -5125,6 +5126,7 @@
       quickDraftTags = quickDraftTags.filter((t) => t.toLowerCase() !== tag.toLowerCase());
       renderQuickDraftTags();
     });
+    if (typeof syncQuickAddExpandedState === 'function') syncQuickAddExpandedState();
   }
 
   function renderEditModalTags() {
@@ -5316,9 +5318,11 @@
       todayStatCard?.classList.toggle('has-due-today', dueTodayTasks.length > 0 && overdueTasks.length === 0);
       if (overdueTasks.length > 0) {
         tasksDueTodayFoot.textContent = tr('includesOverdue', { count: overdueTasks.length });
+        tasksDueTodayFoot.classList.remove('hidden');
         todayStatCard?.classList.add('has-overdue');
       } else {
-        tasksDueTodayFoot.textContent = tr('tasksDueTodayFoot');
+        tasksDueTodayFoot.textContent = '';
+        tasksDueTodayFoot.classList.add('hidden');
         todayStatCard?.classList.remove('has-overdue');
       }
     }
@@ -5537,6 +5541,7 @@
     if (!taskDatePopover) return;
     taskDatePopover.classList.add('hidden');
     taskDateChipLabel?.setAttribute('aria-expanded', 'false');
+    syncQuickAddExpandedState();
   }
 
   function renderTaskDatePopover() {
@@ -5589,6 +5594,22 @@
     renderTaskDatePopover();
     taskDatePopover.classList.remove('hidden');
     taskDateChipLabel?.setAttribute('aria-expanded', 'true');
+    syncQuickAddExpandedState();
+  }
+
+  function syncQuickAddExpandedState() {
+    if (!taskQuickAddForm) return;
+    const hasDraft = Boolean(
+      (taskTitleInput?.value || '').trim() ||
+      (taskDueDateInput?.value || '') ||
+      quickDraftTags.length > 0 ||
+      (taskDatePopover && !taskDatePopover.classList.contains('hidden'))
+    );
+    taskQuickAddForm.classList.toggle('is-expanded', hasDraft);
+  }
+
+  if (taskTitleInput) {
+    taskTitleInput.addEventListener('input', syncQuickAddExpandedState);
   }
 
   if (taskDateChipLabel && taskDatePopover) {

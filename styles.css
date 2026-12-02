@@ -5330,32 +5330,67 @@ button, input, select, textarea {
 .tasks-workspace {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
-.tasks-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+.tasks-summary-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+}
+
+.summary-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  flex-shrink: 0;
 }
 
 .task-stat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  width: 100%;
-  transition: border-color 0.16s ease, box-shadow 0.18s ease, transform 0.15s ease, background 0.16s ease;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .task-stat-btn:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-subtle);
 }
 
 .task-stat-btn[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  background: var(--accent-soft);
+}
+
+.task-stat-btn .stat-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.task-stat-btn .stat-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.task-stat-btn .stat-unit {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .task-stat-btn.has-due-today .stat-value {
@@ -5366,22 +5401,31 @@ button, input, select, textarea {
   color: var(--danger);
 }
 
-.task-stat-btn.has-overdue .stat-foot {
+.stat-overdue-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--danger-soft);
   color: var(--danger);
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .task-stat-btn.has-completed .stat-value {
   color: var(--accent);
 }
 
+.task-stat-done {
+  margin-left: auto;
+}
+
 .task-stat-bar {
-  margin-top: 8px;
+  width: 68px;
   height: 5px;
-  width: 100%;
   border-radius: 999px;
   background: var(--surface-subtle);
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .task-stat-bar-fill {
@@ -5393,25 +5437,33 @@ button, input, select, textarea {
 }
 
 .tasks-panel {
-  padding: 22px;
+  padding: 14px 18px 18px;
 }
 
 .task-quick-add {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 18px;
-  padding: 10px 12px 11px;
-  border-radius: 14px;
+  gap: 0;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 12px;
   background: var(--bg);
   border: 1px solid var(--border);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, padding 0.15s ease;
 }
 
-.task-quick-add:focus-within {
+.task-quick-add:focus-within,
+.task-quick-add.is-expanded {
+  gap: 8px;
+  padding: 8px 10px 10px;
   border-color: var(--accent);
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.task-quick-add:not(:focus-within).is-expanded {
+  border-color: var(--border-strong);
+  box-shadow: none;
 }
 
 .task-quick-top {
@@ -5424,9 +5476,9 @@ button, input, select, textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   color: var(--accent);
   background: var(--accent-soft);
   flex-shrink: 0;
@@ -5437,8 +5489,8 @@ button, input, select, textarea {
   min-width: 0;
   border: none !important;
   background: transparent !important;
-  padding: 6px 4px !important;
-  font-size: 0.96rem;
+  padding: 5px 4px !important;
+  font-size: 0.94rem;
   font-weight: 500;
   color: var(--text);
   outline: none;
@@ -5447,18 +5499,23 @@ button, input, select, textarea {
 
 .task-submit-btn {
   flex-shrink: 0;
-  min-height: 34px;
-  padding: 0 14px;
+  min-height: 32px;
+  padding: 0 13px;
 }
 
 .task-quick-meta {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 8px;
   border-top: 1px dashed var(--border);
+}
+
+.task-quick-add:focus-within .task-quick-meta,
+.task-quick-add.is-expanded .task-quick-meta {
+  display: flex;
 }
 
 .task-chip-group {
@@ -5584,8 +5641,28 @@ button, input, select, textarea {
   color: var(--danger);
 }
 
+.tasks-toolbar {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 -18px 10px;
+  padding: 6px 18px 8px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
 .tasks-filter-row {
-  margin-bottom: 16px;
+  margin-bottom: 0;
+}
+
+.tasks-clear-btn {
+  margin-left: auto;
 }
 
 .tasks-filter-row .filter-pill {
@@ -5714,14 +5791,14 @@ button, input, select, textarea {
 .task-group-items {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 7px;
 }
 
 .task-item {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 13px 15px;
+  gap: 11px;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -5825,12 +5902,12 @@ button, input, select, textarea {
 }
 
 .task-notes-preview {
-  margin: 4px 0 0;
-  font-size: 0.8rem;
+  margin: 3px 0 0;
+  font-size: 0.78rem;
   color: var(--text-muted);
-  line-height: 1.45;
+  line-height: 1.4;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -5840,7 +5917,7 @@ button, input, select, textarea {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 7px;
+  margin-top: 5px;
   font-size: 0.74rem;
   color: var(--text-muted);
 }
@@ -6163,33 +6240,45 @@ html[lang="bn"] .task-quick-tag-input:focus {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     width: 100%;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
   .workspace-tab {
     padding: 0 10px;
     font-size: 0.84rem;
   }
-  .tasks-stats-grid {
-    gap: 8px;
+  .tasks-summary-strip {
+    padding: 6px 8px;
+    gap: 4px;
   }
-  .tasks-stats-grid .stat-card {
-    padding: 12px 11px;
+  .summary-sep {
+    display: none;
   }
-  .tasks-stats-grid .stat-label {
-    font-size: 0.72rem;
+  .task-stat-btn {
+    padding: 5px 8px;
+    gap: 5px;
   }
-  .tasks-stats-grid .stat-value {
-    font-size: 1.45rem;
+  .task-stat-btn .stat-value {
+    font-size: 0.96rem;
   }
-  .tasks-stats-grid .stat-foot {
-    font-size: 0.68rem;
+  .task-stat-btn .stat-label {
+    font-size: 0.74rem;
+  }
+  .task-stat-done {
+    margin-left: 0;
+  }
+  .task-stat-bar {
+    width: 48px;
   }
   .tasks-panel {
-    padding: 16px 14px;
+    padding: 12px 12px 14px;
+  }
+  .tasks-toolbar {
+    top: 56px;
+    margin: 0 -12px 10px;
+    padding: 6px 12px 8px;
   }
   .task-quick-add {
-    padding: 9px 10px;
-    gap: 8px;
+    padding: 6px 8px;
   }
   .task-quick-meta {
     gap: 6px;
@@ -6201,8 +6290,8 @@ html[lang="bn"] .task-quick-tag-input:focus {
     font-size: 0.74rem;
   }
   .task-item {
-    padding: 12px 12px;
-    gap: 10px;
+    padding: 10px 11px;
+    gap: 9px;
   }
   .task-actions .icon-btn {
     width: 34px;
