@@ -1493,23 +1493,110 @@ button, input, select, textarea {
   font-weight: 600;
 }
 
-.journal-textarea {
-  width: 100%;
-  border: 1px solid var(--border);
-  background: var(--bg);
+.journal-editor-box {
+  display: flex;
+  flex-direction: column;
   border-radius: 12px;
-  padding: 13px 15px;
-  font-size: 0.9rem;
-  line-height: 1.62;
-  resize: vertical;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 78%, var(--surface));
+  transition: border-color 0.15s ease, background 0.15s ease;
+  overflow: hidden;
 }
 
-.journal-textarea:focus {
-  background: var(--surface);
+.journal-editor-box:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  background: var(--bg);
+}
+
+.journal-textarea {
+  width: 100%;
+  min-height: 112px;
+  max-height: 280px;
+  border: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 13px 15px 8px;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: var(--text);
+  resize: none;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.journal-textarea::placeholder {
+  color: var(--text-faint);
+}
+
+.journal-editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px 8px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.journal-prompt-chips {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.journal-prompt-chip {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.journal-prompt-chip:hover {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.journal-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.journal-word-count {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.journal-clear-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.journal-clear-btn:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 /* 14-Day History Matrix */
