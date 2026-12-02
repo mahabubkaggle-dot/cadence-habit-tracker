@@ -7276,12 +7276,120 @@ html[lang="bn"] .task-quick-tag-input:focus {
   background: var(--border);
 }
 
-.edit-task-date-input {
-  width: auto !important;
-  height: 32px;
-  padding: 0 10px !important;
-  font-size: 0.8rem !important;
-  border-radius: 9px !important;
+.edit-task-date-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.edit-task-date-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.edit-task-date-trigger:hover {
+  border-color: var(--accent);
+}
+
+.edit-task-date-trigger.is-empty {
+  border-style: dashed;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.edit-task-date-trigger.is-overdue {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--border));
+  color: var(--danger);
+}
+
+.edit-task-date-trigger.is-today {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  color: var(--accent);
+}
+
+.edit-task-date-trigger.is-upcoming {
+  background: var(--info-soft);
+  border-color: color-mix(in srgb, var(--info) 38%, var(--border));
+  color: var(--info);
+}
+
+.edit-task-date-trigger.is-open {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+.edit-date-chevron {
+  opacity: 0.7;
+  transition: transform 0.16s ease;
+}
+
+.edit-task-date-trigger.is-open .edit-date-chevron {
+  transform: rotate(180deg);
+}
+
+.edit-task-date-clear {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.edit-task-date-clear:hover {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 36%, var(--border));
+  color: var(--danger);
+}
+
+.edit-task-cal-wrap {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.edit-task-cal-wrap .cal-pop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.edit-task-cal-wrap .cal-month-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.edit-task-cal-wrap .cal-weekdays {
+  margin-bottom: 4px;
+  font-size: 0.7rem;
+}
+
+.edit-task-cal-wrap .cal-day-btn {
+  height: 28px;
+  font-size: 0.78rem;
 }
 
 .task-edit-footer {

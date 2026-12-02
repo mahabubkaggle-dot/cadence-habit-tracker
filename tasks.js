@@ -71,7 +71,18 @@
   const editTaskPriorityInput = document.getElementById('editTaskPriorityInput');
   const editTaskPriorityGroup = document.getElementById('editTaskPriorityGroup');
   const editTaskDueDateInput = document.getElementById('editTaskDueDateInput');
+  const editTaskDateTrigger = document.getElementById('editTaskDateTrigger');
+  const editTaskDateText = document.getElementById('editTaskDateText');
+  const editTaskDateClearBtn = document.getElementById('editTaskDateClearBtn');
   const editTaskQuickDueRow = document.getElementById('editTaskQuickDueRow');
+  const editTaskCalendarWrap = document.getElementById('editTaskCalendarWrap');
+  const editCalPrevMonthBtn = document.getElementById('editCalPrevMonthBtn');
+  const editCalNextMonthBtn = document.getElementById('editCalNextMonthBtn');
+  const editCalMonthLabel = document.getElementById('editCalMonthLabel');
+  const editCalWeekdays = document.getElementById('editCalWeekdays');
+  const editCalDaysGrid = document.getElementById('editCalDaysGrid');
+  let editCalYear = new Date().getFullYear();
+  let editCalMonth = new Date().getMonth();
   const editTaskTagsChips = document.getElementById('editTaskTagsChips');
   const editTaskTagsInput = document.getElementById('editTaskTagsInput');
   const editTaskTagSuggestions = document.getElementById('editTaskTagSuggestions');
@@ -345,6 +356,66 @@
     }
   }
 
+  function closeEditTaskCalendar() {
+    if (!editTaskCalendarWrap) return;
+    editTaskCalendarWrap.classList.add('hidden');
+    editTaskDateTrigger?.classList.remove('is-open');
+    editTaskDateTrigger?.setAttribute('aria-expanded', 'false');
+  }
+
+  function renderEditTaskCalendar() {
+    if (!editCalDaysGrid || !editCalMonthLabel || !editCalWeekdays) return;
+    const isBn = getLangCode() === 'bn';
+    const locale = isBn ? 'bn-BD' : 'en-US';
+    const todayKey = toDateKey(new Date());
+    const selectedVal = editTaskDueDateInput?.value || '';
+
+    const monthDate = new Date(editCalYear, editCalMonth, 1);
+    const monthStr = monthDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+    editCalMonthLabel.textContent = isBn ? trNum(monthStr) : monthStr;
+
+    const wdLabels = isBn ? ['র', 'সো', 'ম', 'বু', 'বৃ', 'শু', 'শ'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    editCalWeekdays.innerHTML = wdLabels.map((w) => `<span>${w}</span>`).join('');
+
+    const firstWeekday = monthDate.getDay();
+    const daysInMonth = new Date(editCalYear, editCalMonth + 1, 0).getDate();
+    editCalDaysGrid.innerHTML = '';
+
+    for (let i = 0; i < firstWeekday; i++) {
+      const pad = document.createElement('span');
+      pad.className = 'cal-day-pad';
+      editCalDaysGrid.appendChild(pad);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = toDateKey(new Date(editCalYear, editCalMonth, day));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cal-day-btn';
+      if (key === todayKey) btn.classList.add('today');
+      if (key === selectedVal) btn.classList.add('selected');
+      btn.setAttribute('aria-label', formatDateLabel(key));
+      btn.textContent = trNum(day);
+      btn.addEventListener('click', () => {
+        if (editTaskDueDateInput) editTaskDueDateInput.value = key;
+        syncEditModalChips();
+        closeEditTaskCalendar();
+      });
+      editCalDaysGrid.appendChild(btn);
+    }
+  }
+
+  function openEditTaskCalendar() {
+    if (!editTaskCalendarWrap) return;
+    const base = editTaskDueDateInput?.value ? fromDateKey(editTaskDueDateInput.value) : new Date();
+    editCalYear = base.getFullYear();
+    editCalMonth = base.getMonth();
+    renderEditTaskCalendar();
+    editTaskCalendarWrap.classList.remove('hidden');
+    editTaskDateTrigger?.classList.add('is-open');
+    editTaskDateTrigger?.setAttribute('aria-expanded', 'true');
+  }
+
   function syncEditModalChips() {
     const prio = editTaskPriorityInput?.value || 'medium';
     editTaskPriorityGroup?.querySelectorAll('[data-edit-priority]').forEach((btn) => {
@@ -363,8 +434,38 @@
         (mode === 'tomorrow' && dueVal === tomorrowKey) ||
         (mode === 'nextweek' && dueVal === nextWeekKey);
       btn.classList.toggle('active', active);
-      if (mode !== 'clear') btn.setAttribute('aria-pressed', String(active));
+      btn.setAttribute('aria-pressed', String(active));
     });
+    if (editTaskDateTrigger && editTaskDateText) {
+      const isOverdue = Boolean(dueVal && dueVal < todayKey);
+      const isToday = dueVal === todayKey;
+      const isTomorrow = dueVal === tomorrowKey;
+      const isUpcoming = Boolean(dueVal && dueVal > todayKey);
+      editTaskDateTrigger.classList.toggle('is-empty', !dueVal);
+      editTaskDateTrigger.classList.toggle('is-overdue', isOverdue);
+      editTaskDateTrigger.classList.toggle('is-today', isToday);
+      editTaskDateTrigger.classList.toggle('is-upcoming', isUpcoming);
+      if (!dueVal) {
+        editTaskDateText.textContent = tr('pickDate');
+      } else {
+        const dt = fromDateKey(dueVal);
+        const locale = getLangCode() === 'bn' ? 'bn-BD' : 'en-US';
+        const shortDate = dt.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+        if (isOverdue) editTaskDateText.textContent = `${tr('overdue')} · ${shortDate}`;
+        else if (isToday) editTaskDateText.textContent = `${tr('today')} · ${shortDate}`;
+        else if (isTomorrow) editTaskDateText.textContent = `${tr('tomorrow')} · ${shortDate}`;
+        else editTaskDateText.textContent = formatDateLabel(dueVal);
+      }
+    }
+    if (editTaskDateClearBtn) {
+      editTaskDateClearBtn.classList.toggle('hidden', !dueVal);
+    }
+    if (editTaskCalendarWrap && !editTaskCalendarWrap.classList.contains('hidden')) {
+      const base = dueVal ? fromDateKey(dueVal) : new Date();
+      editCalYear = base.getFullYear();
+      editCalMonth = base.getMonth();
+      renderEditTaskCalendar();
+    }
   }
 
   function openTaskEditModal(task, triggerEl = null) {
@@ -376,6 +477,7 @@
     editTaskDueDateInput.value = task.dueDate || '';
     editModalTags = normalizeTaskTags(task.tags);
     if (editTaskTagsInput) editTaskTagsInput.value = '';
+    closeEditTaskCalendar();
     syncEditModalChips();
     renderEditModalTags();
     taskEditModalBackdrop.classList.remove('hidden');
@@ -1482,9 +1584,38 @@
     });
   }
 
-  if (editTaskDueDateInput) {
-    editTaskDueDateInput.addEventListener('change', syncEditModalChips);
+  if (editTaskDateTrigger) {
+    editTaskDateTrigger.addEventListener('click', () => {
+      if (editTaskCalendarWrap?.classList.contains('hidden')) openEditTaskCalendar();
+      else closeEditTaskCalendar();
+    });
   }
+
+  if (editTaskDateClearBtn) {
+    editTaskDateClearBtn.addEventListener('click', () => {
+      if (editTaskDueDateInput) editTaskDueDateInput.value = '';
+      syncEditModalChips();
+      closeEditTaskCalendar();
+    });
+  }
+
+  editCalPrevMonthBtn?.addEventListener('click', () => {
+    editCalMonth -= 1;
+    if (editCalMonth < 0) {
+      editCalMonth = 11;
+      editCalYear -= 1;
+    }
+    renderEditTaskCalendar();
+  });
+
+  editCalNextMonthBtn?.addEventListener('click', () => {
+    editCalMonth += 1;
+    if (editCalMonth > 11) {
+      editCalMonth = 0;
+      editCalYear += 1;
+    }
+    renderEditTaskCalendar();
+  });
 
   if (editTaskQuickDueRow) {
     editTaskQuickDueRow.addEventListener('click', (e) => {
@@ -1492,10 +1623,11 @@
       if (!btn || !editTaskDueDateInput) return;
       const todayKey = toDateKey(new Date());
       const mode = btn.dataset.editDue;
-      if (mode === 'today') editTaskDueDateInput.value = todayKey;
-      else if (mode === 'tomorrow') editTaskDueDateInput.value = addDays(todayKey, 1);
-      else if (mode === 'nextweek') editTaskDueDateInput.value = addDays(todayKey, 7);
-      else if (mode === 'clear') editTaskDueDateInput.value = '';
+      let target = '';
+      if (mode === 'today') target = todayKey;
+      else if (mode === 'tomorrow') target = addDays(todayKey, 1);
+      else if (mode === 'nextweek') target = addDays(todayKey, 7);
+      editTaskDueDateInput.value = editTaskDueDateInput.value === target ? '' : target;
       syncEditModalChips();
     });
   }
@@ -1684,6 +1816,11 @@
   document.addEventListener('keydown', (e) => {
     const modalOpen = Boolean(taskEditModalBackdrop && !taskEditModalBackdrop.classList.contains('hidden'));
     if (e.key === 'Escape' && modalOpen) {
+      if (editTaskCalendarWrap && !editTaskCalendarWrap.classList.contains('hidden')) {
+        closeEditTaskCalendar();
+        editTaskDateTrigger?.focus();
+        return;
+      }
       closeTaskEditModal();
       return;
     }
