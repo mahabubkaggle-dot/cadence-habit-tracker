@@ -173,6 +173,7 @@
   let editModalTags = [];
   let editModalSubtasks = [];
   const expandedSubtaskCards = new Set();
+  let activeTaskCardId = null;
   let completedGroupCollapsed = false;
   let lastTaskEditTrigger = null;
   let pendingTaskDelete = null;
@@ -435,7 +436,17 @@
     const isUpcoming = !task.completed && Boolean(task.dueDate && task.dueDate > todayKey);
     const isHigh = !task.completed && task.priority === 'high';
     const row = document.createElement('article');
-    row.className = `task-item${task.completed ? ' completed' : ''}${isOverdue ? ' is-overdue' : ''}${isToday ? ' is-today' : ''}${isHigh ? ' is-high' : ''}`;
+    row.dataset.taskId = task.id;
+    row.className = `task-item${task.completed ? ' completed' : ''}${isOverdue ? ' is-overdue' : ''}${isToday ? ' is-today' : ''}${isHigh ? ' is-high' : ''}${activeTaskCardId === task.id ? ' is-active' : ''}`;
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('button, input, label, a')) return;
+      const nextActive = activeTaskCardId === task.id ? null : task.id;
+      activeTaskCardId = nextActive;
+      tasksListEl?.querySelectorAll('.task-item.is-active').forEach((el) => {
+        if (el !== row) el.classList.remove('is-active');
+      });
+      row.classList.toggle('is-active', activeTaskCardId === task.id);
+    });
 
     const checkBtn = document.createElement('button');
     checkBtn.type = 'button';
@@ -470,8 +481,18 @@
     titleEl.type = 'button';
     titleEl.className = 'task-title';
     titleEl.textContent = task.title;
-    titleEl.addEventListener('click', () => {
+    titleEl.addEventListener('click', (e) => {
       if (window.getSelection && String(window.getSelection()).trim()) return;
+      const isTouchOnly = window.matchMedia && window.matchMedia('(hover: none)').matches;
+      if (isTouchOnly && activeTaskCardId !== task.id) {
+        e.stopPropagation();
+        activeTaskCardId = task.id;
+        tasksListEl?.querySelectorAll('.task-item.is-active').forEach((el) => {
+          if (el !== row) el.classList.remove('is-active');
+        });
+        row.classList.add('is-active');
+        return;
+      }
       openTaskEditModal(task, titleEl);
     });
     main.appendChild(titleEl);
@@ -1031,6 +1052,10 @@
       taskQuickAddForm.classList.add('is-expanded');
     });
     document.addEventListener('pointerdown', (e) => {
+      if (activeTaskCardId && tasksListEl && !tasksListEl.contains(e.target)) {
+        activeTaskCardId = null;
+        tasksListEl.querySelectorAll('.task-item.is-active').forEach((el) => el.classList.remove('is-active'));
+      }
       if (!taskQuickAddForm.contains(e.target)) {
         taskQuickAddForm.classList.remove('is-expanded');
         if (document.activeElement && taskQuickAddForm.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
