@@ -350,16 +350,40 @@
 
       <div class="topbar-actions">
         <div id="dateNavGroup" class="date-nav" role="group" aria-label="Date navigation">
-          <button id="prevDayBtn" class="icon-btn" title="Previous day" aria-label="Previous day">
+          <button id="prevDayBtn" type="button" class="icon-btn" title="Previous day" aria-label="Previous day">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
           </button>
-          <button id="dateDisplayBtn" class="date-pill" title="Jump to today">
+          <button id="dateDisplayBtn" type="button" class="date-pill" title="Open calendar" aria-haspopup="dialog" aria-expanded="false" aria-controls="calendarPopover">
+            <svg class="date-pill-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
             <span id="dateDisplayText">Today</span>
           </button>
-          <input id="datePickerInput" type="date" class="sr-only-input" aria-label="Pick a date" />
-          <button id="nextDayBtn" class="icon-btn" title="Next day" aria-label="Next day">
+          <input id="datePickerInput" type="date" class="sr-only-input" aria-label="Pick a date" tabindex="-1" />
+          <button id="nextDayBtn" type="button" class="icon-btn" title="Next day" aria-label="Next day">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </button>
+          <button id="jumpTodayBtn" type="button" class="date-today-chip hidden" data-i18n="today" title="Jump to today">Today</button>
+
+          <!-- Custom Editorial Calendar Popover -->
+          <div id="calendarPopover" class="calendar-popover hidden" role="dialog" aria-label="Select date">
+            <div class="cal-header">
+              <button type="button" id="calPrevMonthBtn" class="icon-btn cal-nav-btn" aria-label="Previous month" title="Previous month">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <strong id="calMonthLabel" class="cal-month-label">December 2026</strong>
+              <button type="button" id="calNextMonthBtn" class="icon-btn cal-nav-btn" aria-label="Next month" title="Next month">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div id="calWeekdaysRow" class="cal-weekdays" aria-hidden="true"></div>
+            <div id="calDaysGrid" class="cal-days-grid" role="grid"></div>
+            <div class="cal-footer">
+              <div class="cal-legend">
+                <span class="cal-legend-item"><i class="cal-dot full"></i><span data-i18n="calComplete">All done</span></span>
+                <span class="cal-legend-item"><i class="cal-dot partial"></i><span data-i18n="calPartial">Partial</span></span>
+              </div>
+              <button type="button" id="calTodayBtn" class="btn btn-ghost btn-sm cal-today-btn" data-i18n="today">Today</button>
+            </div>
+          </div>
         </div>
 
         <button id="adminViewToggleBtn" type="button" class="btn btn-ghost hidden">

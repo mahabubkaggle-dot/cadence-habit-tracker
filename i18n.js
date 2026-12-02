@@ -151,6 +151,8 @@
       langToggleTitle: 'বাংলায় পরিবর্তন করুন',
       bootLoading: 'Loading your journal...',
       bootWakingServer: 'Waking up server — just a few seconds...',
+      calComplete: 'All done',
+      calPartial: 'Partial',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -299,6 +301,8 @@
       langToggleTitle: 'Switch to English',
       bootLoading: 'আপনার জার্নাল লোড হচ্ছে...',
       bootWakingServer: 'সার্ভার চালু হচ্ছে — কয়েক সেকেন্ড সময় লাগতে পারে...',
+      calComplete: 'সম্পন্ন',
+      calPartial: 'আংশিক',
     },
   };
 

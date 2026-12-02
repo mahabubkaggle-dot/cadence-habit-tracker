@@ -2036,7 +2036,16 @@
       const dt = fromDateKey(d);
       const cell = document.createElement('div');
       cell.className = `matrix-day-header${d === selectedDate ? ' selected-day-header' : ''}`;
-      cell.textContent = trNum(dt.getDate());
+      const wkLetters = getLangCode() === 'bn'
+        ? ['র', 'সো', 'ম', 'বু', 'বৃ', 'শু', 'শ']
+        : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      const wkSpan = document.createElement('span');
+      wkSpan.className = 'matrix-day-wk';
+      wkSpan.textContent = wkLetters[dt.getDay()];
+      const numSpan = document.createElement('span');
+      numSpan.className = 'matrix-day-num';
+      numSpan.textContent = trNum(dt.getDate());
+      cell.append(wkSpan, numSpan);
       cell.title = formatDateLabel(d);
       headerRow.appendChild(cell);
     }
@@ -2125,6 +2134,11 @@
     datePickerInput.value = selectedDate;
     datePickerInput.max = todayKey;
     nextDayBtn.disabled = selectedDate >= todayKey;
+    const jumpTodayBtnEl = document.getElementById('jumpTodayBtn');
+    if (jumpTodayBtnEl) jumpTodayBtnEl.classList.toggle('hidden', selectedDate === todayKey);
+    if (typeof renderCalendarPopover === 'function' && !document.getElementById('calendarPopover')?.classList.contains('hidden')) {
+      renderCalendarPopover();
+    }
     applyTheme();
     renderSummary();
     renderCategories();
@@ -2305,17 +2319,173 @@
     renderAll();
   });
 
-  dateDisplayBtn.addEventListener('click', () => {
-    const today = toDateKey(new Date());
-    if (selectedDate !== today) {
-      selectedDate = today;
-      openNoteHabitId = null;
-      renderAll();
-      showToast('Jumped to today');
-    } else if (typeof datePickerInput.showPicker === 'function') {
-      datePickerInput.showPicker();
-    } else {
-      datePickerInput.click();
+  // Custom Editorial Calendar Popover
+  const calendarPopover = document.getElementById('calendarPopover');
+  const calPrevMonthBtn = document.getElementById('calPrevMonthBtn');
+  const calNextMonthBtn = document.getElementById('calNextMonthBtn');
+  const calMonthLabel = document.getElementById('calMonthLabel');
+  const calWeekdaysRow = document.getElementById('calWeekdaysRow');
+  const calDaysGrid = document.getElementById('calDaysGrid');
+  const calTodayBtn = document.getElementById('calTodayBtn');
+  const jumpTodayBtn = document.getElementById('jumpTodayBtn');
+
+  let calViewYear = fromDateKey(selectedDate).getFullYear();
+  let calViewMonth = fromDateKey(selectedDate).getMonth();
+
+  function getDayActivityState(dateKey) {
+    const scheduled = state.habits.filter((h) => isHabitActiveOnDate(h, dateKey));
+    const doneCount = scheduled.filter((h) => isHabitDone(h, dateKey)).length;
+    if (scheduled.length > 0 && doneCount === scheduled.length) return 'full';
+    if (doneCount > 0) return 'partial';
+    const dayLog = state.logs[dateKey];
+    if (dayLog && ((dayLog.journal && dayLog.journal.trim()) || Object.values(dayLog.counts || {}).some((c) => c > 0))) {
+      return 'partial';
+    }
+    return '';
+  }
+
+  function renderCalendarPopover() {
+    if (!calendarPopover || !calDaysGrid || !calMonthLabel || !calWeekdaysRow) return;
+    const todayKey = toDateKey(new Date());
+    const todayDt = fromDateKey(todayKey);
+    const isBn = getLangCode() === 'bn';
+
+    const monthTitle = new Date(calViewYear, calViewMonth, 1).toLocaleDateString(
+      isBn ? 'bn-BD' : 'en-US',
+      { month: 'long', year: 'numeric' }
+    );
+    calMonthLabel.textContent = isBn ? trNum(monthTitle) : monthTitle;
+
+    const isCurrentOrFutureMonth =
+      calViewYear > todayDt.getFullYear() ||
+      (calViewYear === todayDt.getFullYear() && calViewMonth >= todayDt.getMonth());
+    if (calNextMonthBtn) calNextMonthBtn.disabled = isCurrentOrFutureMonth;
+
+    const weekdays = isBn
+      ? ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি']
+      : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    calWeekdaysRow.innerHTML = '';
+    for (const wk of weekdays) {
+      const span = document.createElement('span');
+      span.className = 'cal-weekday';
+      span.textContent = wk;
+      calWeekdaysRow.appendChild(span);
+    }
+
+    calDaysGrid.innerHTML = '';
+    const firstWeekday = new Date(calViewYear, calViewMonth, 1).getDay();
+    const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+
+    for (let i = 0; i < firstWeekday; i++) {
+      const spacer = document.createElement('span');
+      spacer.className = 'cal-day-spacer';
+      calDaysGrid.appendChild(spacer);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateKey = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const isFuture = dateKey > todayKey;
+      const isSelected = dateKey === selectedDate;
+      const isToday = dateKey === todayKey;
+      const activity = isFuture ? '' : getDayActivityState(dateKey);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `cal-day-btn${isSelected ? ' selected' : ''}${isToday ? ' is-today' : ''}`;
+      btn.disabled = isFuture;
+      btn.setAttribute('aria-label', formatDateLabel(dateKey));
+      btn.setAttribute('aria-pressed', String(isSelected));
+
+      const numSpan = document.createElement('span');
+      numSpan.textContent = trNum(day);
+      const dot = document.createElement('i');
+      dot.className = `cal-dot${activity ? ` ${activity}` : ''}`;
+      dot.setAttribute('aria-hidden', 'true');
+      btn.append(numSpan, dot);
+
+      if (!isFuture) {
+        btn.addEventListener('click', () => {
+          selectedDate = dateKey;
+          openNoteHabitId = null;
+          closeCalendarPopover();
+          renderAll();
+        });
+      }
+      calDaysGrid.appendChild(btn);
+    }
+  }
+
+  function openCalendarPopover() {
+    if (!calendarPopover) return;
+    const dt = fromDateKey(selectedDate);
+    calViewYear = dt.getFullYear();
+    calViewMonth = dt.getMonth();
+    renderCalendarPopover();
+    calendarPopover.classList.remove('hidden');
+    dateDisplayBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeCalendarPopover() {
+    if (!calendarPopover) return;
+    calendarPopover.classList.add('hidden');
+    dateDisplayBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  dateDisplayBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!calendarPopover) return;
+    if (calendarPopover.classList.contains('hidden')) openCalendarPopover();
+    else closeCalendarPopover();
+  });
+
+  if (calPrevMonthBtn) {
+    calPrevMonthBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      calViewMonth -= 1;
+      if (calViewMonth < 0) {
+        calViewMonth = 11;
+        calViewYear -= 1;
+      }
+      renderCalendarPopover();
+    });
+  }
+
+  if (calNextMonthBtn) {
+    calNextMonthBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const todayDt = new Date();
+      if (calViewYear > todayDt.getFullYear() || (calViewYear === todayDt.getFullYear() && calViewMonth >= todayDt.getMonth())) {
+        return;
+      }
+      calViewMonth += 1;
+      if (calViewMonth > 11) {
+        calViewMonth = 0;
+        calViewYear += 1;
+      }
+      renderCalendarPopover();
+    });
+  }
+
+  const jumpToTodayHandler = () => {
+    selectedDate = toDateKey(new Date());
+    openNoteHabitId = null;
+    closeCalendarPopover();
+    renderAll();
+  };
+  if (calTodayBtn) calTodayBtn.addEventListener('click', jumpToTodayHandler);
+  if (jumpTodayBtn) jumpTodayBtn.addEventListener('click', jumpToTodayHandler);
+
+  document.addEventListener('click', (e) => {
+    if (!calendarPopover || calendarPopover.classList.contains('hidden')) return;
+    if (!calendarPopover.contains(e.target) && !dateDisplayBtn.contains(e.target)) {
+      closeCalendarPopover();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && calendarPopover && !calendarPopover.classList.contains('hidden')) {
+      closeCalendarPopover();
+      dateDisplayBtn.focus();
     }
   });
 
