@@ -516,15 +516,25 @@
     if (task.dueDate) {
       const dueEl = document.createElement('span');
       dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : isUpcoming ? ' upcoming' : ''}`;
+      const calSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>`;
       if (isOverdue) {
         const dt = fromDateKey(task.dueDate);
         const locale = getLangCode() === 'bn' ? 'bn-BD' : undefined;
         const shortDate = dt.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
-        dueEl.textContent = `${tr('overdue')} · ${shortDate}`;
+        dueEl.innerHTML = `${calSvg}<span>${tr('overdue')} · ${shortDate}</span>`;
       } else {
-        dueEl.textContent = formatDateLabel(task.dueDate);
+        dueEl.innerHTML = `${calSvg}<span>${formatDateLabel(task.dueDate)}</span>`;
       }
       meta.appendChild(dueEl);
+    }
+
+    if (task.notes && task.notes.trim()) {
+      const noteInd = document.createElement('span');
+      noteInd.className = 'task-note-indicator';
+      noteInd.title = tr('taskNotesLabel');
+      noteInd.setAttribute('aria-hidden', 'true');
+      noteInd.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>`;
+      meta.appendChild(noteInd);
     }
 
     const taskTags = normalizeTaskTags(task.tags);
