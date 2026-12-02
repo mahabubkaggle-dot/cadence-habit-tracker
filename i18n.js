@@ -228,6 +228,11 @@
       sortPriority: 'Priority',
       sortDueDate: 'Due date',
       sortNewest: 'Newest',
+      taskSubtasksLabel: 'Subtasks (checklist)',
+      phAddSubtask: 'Add a checklist item...',
+      toggleSubtasks: 'Show or hide subtasks',
+      snoozeTomorrow: 'Move to tomorrow',
+      snoozedTomorrowToast: 'Moved to tomorrow',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -453,6 +458,11 @@
       sortPriority: 'অগ্রাধিকার',
       sortDueDate: 'শেষ তারিখ',
       sortNewest: 'নতুন',
+      taskSubtasksLabel: 'সাব-টাস্ক (চেকলিস্ট)',
+      phAddSubtask: 'চেকলিস্ট আইটেম লিখুন...',
+      toggleSubtasks: 'সাব-টাস্ক দেখান বা লুকান',
+      snoozeTomorrow: 'আগামীকাল সরান',
+      snoozedTomorrowToast: 'আগামীকাল সরানো হয়েছে',
     },
   };
 

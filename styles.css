@@ -6584,6 +6584,142 @@ html[lang="bn"] .task-quick-tag-input:focus {
   flex-shrink: 0;
 }
 
+.task-snooze-btn:hover {
+  color: var(--info) !important;
+  background: var(--info-soft) !important;
+}
+
+.task-subtasks-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.task-subtasks-pill:hover,
+.task-subtasks-pill.expanded {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.task-subtasks-pill.all-done {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+  color: var(--accent);
+}
+
+.task-subtasks-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.task-subtask-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.task-subtask-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.task-subtask-row.done .task-subtask-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.modal-subtasks-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-subtasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-subtasks-list:empty {
+  display: none;
+}
+
+.modal-subtask-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.modal-subtask-item input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal-subtask-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.modal-subtask-item.done .modal-subtask-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.modal-subtask-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-subtask-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+#taskEditModalBackdrop .modal-card {
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+}
+
+[data-theme="dark"] #taskEditModalBackdrop textarea,
+[data-theme="dark"] #taskEditModalBackdrop input,
+[data-theme="dark"] #taskEditModalBackdrop select {
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: dark;
+}
+
 .task-delete-btn:hover {
   color: var(--danger) !important;
   background: var(--danger-soft) !important;

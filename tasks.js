@@ -74,6 +74,24 @@
   const editTaskTagsChips = document.getElementById('editTaskTagsChips');
   const editTaskTagsInput = document.getElementById('editTaskTagsInput');
   const editTaskTagSuggestions = document.getElementById('editTaskTagSuggestions');
+  const editTaskSubtasksList = document.getElementById('editTaskSubtasksList');
+  const editTaskSubtaskInput = document.getElementById('editTaskSubtaskInput');
+  const editTaskSubtaskAddBtn = document.getElementById('editTaskSubtaskAddBtn');
+
+  function normalizeTaskSubtasks(raw) {
+    const arr = Array.isArray(raw) ? raw : [];
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const item = arr[i];
+      if (!item || typeof item !== 'object') continue;
+      const title = String(item.title || '').trim().slice(0, 140);
+      if (!title) continue;
+      const id = String(item.id || `st_${Date.now()}_${i}`).slice(0, 48);
+      out.push({ id, title, completed: Boolean(item.completed) });
+      if (out.length >= 12) break;
+    }
+    return out;
+  }
 
   function normalizeTaskTags(raw) {
     const arr = Array.isArray(raw) ? raw : typeof raw === 'string' && raw.trim() ? raw.split(',') : [];
@@ -121,7 +139,13 @@
   let tasksData = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) || '[]');
-      return Array.isArray(saved) ? saved.map((t) => ({ ...t, tags: normalizeTaskTags(t.tags) })) : [];
+      return Array.isArray(saved)
+        ? saved.map((t) => ({
+            ...t,
+            tags: normalizeTaskTags(t.tags),
+            subtasks: normalizeTaskSubtasks(t.subtasks),
+          }))
+        : [];
     } catch {
       return [];
     }
@@ -147,6 +171,8 @@
   let taskSearchQuery = '';
   let quickDraftTags = [];
   let editModalTags = [];
+  let editModalSubtasks = [];
+  const expandedSubtaskCards = new Set();
   let completedGroupCollapsed = false;
   let lastTaskEditTrigger = null;
   let pendingTaskDelete = null;
@@ -201,11 +227,13 @@
     }
     try {
       const prevTagsById = new Map(tasksData.map((t) => [t.id, normalizeTaskTags(t.tags)]));
+      const prevSubtasksById = new Map(tasksData.map((t) => [t.id, normalizeTaskSubtasks(t.subtasks)]));
       const data = await apiRequest('/api/tasks');
       tasksData = Array.isArray(data.tasks)
         ? data.tasks.map((t) => ({
             ...t,
             tags: t.tags !== undefined ? normalizeTaskTags(t.tags) : (prevTagsById.get(t.id) || []),
+            subtasks: t.subtasks !== undefined ? normalizeTaskSubtasks(t.subtasks) : (prevSubtasksById.get(t.id) || []),
           }))
         : [];
       saveTasksLocal();
@@ -317,6 +345,37 @@
     }
   }
 
+  function renderEditModalSubtasks() {
+    if (!editTaskSubtasksList) return;
+    editTaskSubtasksList.innerHTML = '';
+    for (const st of editModalSubtasks) {
+      const item = document.createElement('div');
+      item.className = `modal-subtask-item${st.completed ? ' done' : ''}`;
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = Boolean(st.completed);
+      cb.setAttribute('aria-label', st.title);
+      cb.addEventListener('change', () => {
+        st.completed = cb.checked;
+        item.classList.toggle('done', st.completed);
+      });
+      const lbl = document.createElement('span');
+      lbl.className = 'modal-subtask-title';
+      lbl.textContent = st.title;
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'task-draft-tag-remove';
+      rmBtn.setAttribute('aria-label', `Remove ${st.title}`);
+      rmBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+      rmBtn.addEventListener('click', () => {
+        editModalSubtasks = editModalSubtasks.filter((x) => x.id !== st.id);
+        renderEditModalSubtasks();
+      });
+      item.append(cb, lbl, rmBtn);
+      editTaskSubtasksList.appendChild(item);
+    }
+  }
+
   function openTaskEditModal(task, triggerEl = null) {
     if (!taskEditModalBackdrop || !task) return;
     lastTaskEditTrigger = triggerEl || document.activeElement;
@@ -326,8 +385,11 @@
     editTaskPriorityInput.value = task.priority || 'medium';
     editTaskDueDateInput.value = task.dueDate || '';
     editModalTags = normalizeTaskTags(task.tags);
+    editModalSubtasks = normalizeTaskSubtasks(task.subtasks).map((s) => ({ ...s }));
     if (editTaskTagsInput) editTaskTagsInput.value = '';
+    if (editTaskSubtaskInput) editTaskSubtaskInput.value = '';
     renderEditModalTags();
+    renderEditModalSubtasks();
     taskEditModalBackdrop.classList.remove('hidden');
     editTaskTitleInput.focus();
   }
@@ -460,10 +522,84 @@
       meta.appendChild(tagBtn);
     }
 
+    const taskSubtasks = normalizeTaskSubtasks(task.subtasks);
+    if (taskSubtasks.length > 0) {
+      const doneSubCount = taskSubtasks.filter((s) => s.completed).length;
+      const allSubsDone = doneSubCount === taskSubtasks.length;
+      const isExpanded = expandedSubtaskCards.has(task.id);
+      const subPill = document.createElement('button');
+      subPill.type = 'button';
+      subPill.className = `task-subtasks-pill${allSubsDone ? ' all-done' : ''}${isExpanded ? ' expanded' : ''}`;
+      subPill.setAttribute('aria-expanded', String(isExpanded));
+      subPill.title = tr('toggleSubtasks');
+      subPill.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg><span>${trNum(doneSubCount)}/${trNum(taskSubtasks.length)}</span>`;
+      subPill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (expandedSubtaskCards.has(task.id)) expandedSubtaskCards.delete(task.id);
+        else expandedSubtaskCards.add(task.id);
+        renderTasksView();
+      });
+      meta.appendChild(subPill);
+    }
+
     main.appendChild(meta);
+
+    if (taskSubtasks.length > 0 && expandedSubtaskCards.has(task.id)) {
+      const subWrap = document.createElement('div');
+      subWrap.className = 'task-subtasks-inline';
+      for (const st of taskSubtasks) {
+        const subRow = document.createElement('label');
+        subRow.className = `task-subtask-row${st.completed ? ' done' : ''}`;
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = Boolean(st.completed);
+        cb.addEventListener('change', () => {
+          st.completed = cb.checked;
+          task.subtasks = taskSubtasks;
+          saveTasksLocal();
+          renderTasksView();
+          syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { subtasks: task.subtasks }));
+        });
+        const span = document.createElement('span');
+        span.className = 'task-subtask-text';
+        span.textContent = st.title;
+        subRow.append(cb, span);
+        subWrap.appendChild(subRow);
+      }
+      main.appendChild(subWrap);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'task-actions';
+
+    if (isOverdue || isToday) {
+      const snoozeBtn = document.createElement('button');
+      snoozeBtn.type = 'button';
+      snoozeBtn.className = 'icon-btn task-snooze-btn';
+      snoozeBtn.title = tr('snoozeTomorrow');
+      snoozeBtn.setAttribute('aria-label', `${tr('snoozeTomorrow')}: ${task.title}`);
+      snoozeBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`;
+      snoozeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const prevDue = task.dueDate || '';
+        const tomorrowKey = addDays(todayKey, 1);
+        task.dueDate = tomorrowKey;
+        saveTasksLocal();
+        renderTasksView();
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { dueDate: tomorrowKey }));
+        showToast(tr('snoozedTomorrowToast'), {
+          actionLabel: tr('undo'),
+          duration: 4500,
+          onAction: () => {
+            task.dueDate = prevDue;
+            saveTasksLocal();
+            renderTasksView();
+            syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { dueDate: prevDue }));
+          },
+        });
+      });
+      actions.appendChild(snoozeBtn);
+    }
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
@@ -1130,6 +1266,31 @@
     editTaskTagsInput.addEventListener('blur', commitModalTag);
   }
 
+  if (editTaskSubtaskInput) {
+    const commitModalSubtask = () => {
+      const title = (editTaskSubtaskInput.value || '').trim().slice(0, 140);
+      if (!title || editModalSubtasks.length >= 12) return;
+      editModalSubtasks.push({
+        id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        title,
+        completed: false,
+      });
+      editTaskSubtaskInput.value = '';
+      renderEditModalSubtasks();
+    };
+    editTaskSubtaskAddBtn?.addEventListener('click', commitModalSubtask);
+    editTaskSubtaskInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        commitModalSubtask();
+      }
+    });
+    editTaskSubtaskInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') e.preventDefault();
+    });
+  }
+
   if (clearTaskTagFilterBtn) {
     clearTaskTagFilterBtn.addEventListener('click', () => {
       activeTaskTag = '';
@@ -1240,12 +1401,16 @@
       ...editModalTags,
       ...((editTaskTagsInput?.value || '').trim() ? editTaskTagsInput.value.split(',') : []),
     ]).join('|');
+    const origSubtasks = JSON.stringify(normalizeTaskSubtasks(task.subtasks));
+    const curSubtasks = JSON.stringify(normalizeTaskSubtasks(editModalSubtasks));
     return (
       curTitle !== (task.title || '') ||
       curNotes !== (task.notes || '') ||
       curPrio !== (task.priority || 'medium') ||
       curDue !== (task.dueDate || '') ||
-      curTags !== origTags
+      curTags !== origTags ||
+      curSubtasks !== origSubtasks ||
+      Boolean((editTaskSubtaskInput?.value || '').trim())
     );
   }
 
@@ -1318,11 +1483,17 @@
         ...editModalTags,
         ...(pendingModalTag ? pendingModalTag.split(',') : []),
       ]);
+      const pendingSubtask = (editTaskSubtaskInput?.value || '').trim().slice(0, 140);
+      const nextSubtasks = normalizeTaskSubtasks([
+        ...editModalSubtasks,
+        ...(pendingSubtask ? [{ id: `st_${Date.now()}`, title: pendingSubtask, completed: false }] : []),
+      ]);
       task.title = title;
       task.notes = (editTaskNotesInput.value || '').trim();
       task.priority = editTaskPriorityInput.value || 'medium';
       task.dueDate = editTaskDueDateInput.value || '';
       task.tags = tags;
+      task.subtasks = nextSubtasks;
       saveTasksLocal();
       closeTaskEditModal();
       renderTasksView();
@@ -1334,6 +1505,7 @@
           priority: task.priority,
           dueDate: task.dueDate,
           tags: task.tags,
+          subtasks: task.subtasks,
         })
       );
     });
