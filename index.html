@@ -1389,66 +1389,99 @@
 
   <!-- Edit Task Modal -->
   <div id="taskEditModalBackdrop" class="modal-backdrop hidden">
-    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="taskEditModalTitle">
-      <div class="modal-header">
-        <h2 id="taskEditModalTitle" data-i18n="editTask">Edit Task</h2>
+    <div class="modal-card task-edit-modal" role="dialog" aria-modal="true" aria-labelledby="taskEditModalTitle">
+      <div class="modal-header task-edit-header">
+        <div class="task-edit-header-left">
+          <span class="task-edit-badge" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <h2 id="taskEditModalTitle" data-i18n="editTask">Edit Task</h2>
+        </div>
         <button id="closeTaskEditModalBtn" type="button" class="icon-btn" aria-label="Close modal">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <form id="taskEditForm" class="modal-form">
+
+      <form id="taskEditForm" class="task-edit-form">
         <input type="hidden" id="editTaskIdInput" />
-        <div class="form-group">
-          <label for="editTaskTitleInput" data-i18n="taskTitleLabel">Task Title</label>
-          <input id="editTaskTitleInput" type="text" required maxlength="180" />
-        </div>
-        <div class="form-group">
-          <label for="editTaskNotesInput" data-i18n="taskNotesLabel">Notes (optional)</label>
-          <textarea id="editTaskNotesInput" rows="3" maxlength="2000" placeholder="Add details, links, or next steps..." data-i18n-placeholder="phTaskNotes"></textarea>
-        </div>
-        <div class="form-row-2">
+
+        <div class="task-edit-body">
           <div class="form-group">
-            <label for="editTaskPriorityInput" data-i18n="priorityLabel">Priority</label>
-            <select id="editTaskPriorityInput">
-              <option value="low" data-i18n="priorityLow">Low</option>
-              <option value="medium" data-i18n="priorityMedium">Medium</option>
-              <option value="high" data-i18n="priorityHigh">High</option>
-            </select>
+            <label for="editTaskTitleInput" data-i18n="taskTitleLabel">Task Title</label>
+            <input id="editTaskTitleInput" type="text" class="edit-task-title-input" required maxlength="180" />
           </div>
+
           <div class="form-group">
-            <label for="editTaskDueDateInput" data-i18n="dueDateLabel">Due Date</label>
-            <input id="editTaskDueDateInput" type="date" />
-            <div class="modal-quick-due-row" id="editTaskQuickDueRow" role="group" aria-label="Quick reschedule">
-              <button type="button" class="task-meta-chip" data-edit-due="today" data-i18n="today">Today</button>
-              <button type="button" class="task-meta-chip" data-edit-due="tomorrow" data-i18n="tomorrow">Tomorrow</button>
-              <button type="button" class="task-meta-chip" data-edit-due="nextweek" data-i18n="nextWeek">Next week</button>
-              <button type="button" class="task-meta-chip" data-edit-due="clear" data-i18n="clear">Clear</button>
+            <label for="editTaskNotesInput" data-i18n="taskNotesLabel">Notes (optional)</label>
+            <textarea id="editTaskNotesInput" rows="3" maxlength="2000" placeholder="Add details, links, or next steps..." data-i18n-placeholder="phTaskNotes"></textarea>
+          </div>
+
+          <div class="task-edit-section-card">
+            <div class="task-edit-field-row">
+              <span class="task-edit-field-label" data-i18n="priorityLabel">Priority</span>
+              <div class="task-chip-group" id="editTaskPriorityGroup" role="group" aria-label="Priority">
+                <button type="button" class="task-prio-chip low" data-edit-priority="low" aria-pressed="false">
+                  <i class="prio-dot" aria-hidden="true"></i>
+                  <span data-i18n="priorityLow">Low</span>
+                </button>
+                <button type="button" class="task-prio-chip medium" data-edit-priority="medium" aria-pressed="false">
+                  <i class="prio-dot" aria-hidden="true"></i>
+                  <span data-i18n="priorityMedium">Medium</span>
+                </button>
+                <button type="button" class="task-prio-chip high" data-edit-priority="high" aria-pressed="false">
+                  <i class="prio-dot" aria-hidden="true"></i>
+                  <span data-i18n="priorityHigh">High</span>
+                </button>
+              </div>
+              <select id="editTaskPriorityInput" class="hidden" aria-hidden="true" tabindex="-1">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <div class="task-edit-field-divider"></div>
+
+            <div class="task-edit-field-col">
+              <div class="task-edit-due-head">
+                <label for="editTaskDueDateInput" class="task-edit-field-label" data-i18n="dueDateLabel">Due Date</label>
+                <input id="editTaskDueDateInput" type="date" class="edit-task-date-input" />
+              </div>
+              <div class="modal-quick-due-row" id="editTaskQuickDueRow" role="group" aria-label="Quick reschedule">
+                <button type="button" class="task-meta-chip" data-edit-due="today" aria-pressed="false" data-i18n="today">Today</button>
+                <button type="button" class="task-meta-chip" data-edit-due="tomorrow" aria-pressed="false" data-i18n="tomorrow">Tomorrow</button>
+                <button type="button" class="task-meta-chip" data-edit-due="nextweek" aria-pressed="false" data-i18n="nextWeek">Next week</button>
+                <button type="button" class="task-meta-chip" data-edit-due="clear" data-i18n="clear">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editTaskTagsInput" data-i18n="taskTagsLabel">Tags (up to 5)</label>
+            <div class="modal-tags-editor">
+              <div id="editTaskTagsChips" class="task-draft-tags"></div>
+              <input id="editTaskTagsInput" type="text" maxlength="24" placeholder="Type a tag and press Enter..." data-i18n-placeholder="phModalAddTag" />
+            </div>
+            <div id="editTaskTagSuggestions" class="task-tag-suggestions hidden" aria-label="Existing tags"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="editTaskSubtaskInput" data-i18n="taskSubtasksLabel">Subtasks (checklist)</label>
+            <div class="modal-subtasks-editor">
+              <div id="editTaskSubtasksList" class="modal-subtasks-list"></div>
+              <div class="modal-subtask-add-row">
+                <input id="editTaskSubtaskInput" type="text" maxlength="140" placeholder="Add a checklist item..." data-i18n-placeholder="phAddSubtask" />
+                <button type="button" id="editTaskSubtaskAddBtn" class="btn btn-ghost btn-sm" data-i18n="addTask">Add</button>
+              </div>
             </div>
           </div>
         </div>
-        <div class="form-group">
-          <label for="editTaskTagsInput" data-i18n="taskTagsLabel">Tags (up to 5)</label>
-          <div class="modal-tags-editor">
-            <div id="editTaskTagsChips" class="task-draft-tags"></div>
-            <input id="editTaskTagsInput" type="text" maxlength="24" placeholder="Type a tag and press Enter..." data-i18n-placeholder="phModalAddTag" />
-          </div>
-          <div id="editTaskTagSuggestions" class="task-tag-suggestions hidden" aria-label="Existing tags"></div>
-        </div>
-        <div class="form-group">
-          <label for="editTaskSubtaskInput" data-i18n="taskSubtasksLabel">Subtasks (checklist)</label>
-          <div class="modal-subtasks-editor">
-            <div id="editTaskSubtasksList" class="modal-subtasks-list"></div>
-            <div class="modal-subtask-add-row">
-              <input id="editTaskSubtaskInput" type="text" maxlength="140" placeholder="Add a checklist item..." data-i18n-placeholder="phAddSubtask" />
-              <button type="button" id="editTaskSubtaskAddBtn" class="btn btn-ghost btn-sm" data-i18n="addTask">Add</button>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" id="deleteTaskModalBtn" class="btn btn-danger" data-i18n="deleteTask">Delete</button>
+
+        <div class="modal-footer task-edit-footer">
+          <button type="button" id="deleteTaskModalBtn" class="btn btn-danger btn-sm" data-i18n="deleteTask">Delete</button>
           <div class="modal-footer-right">
-            <button type="button" id="cancelTaskEditBtn" class="btn btn-ghost" data-i18n="cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary" data-i18n="saveChanges">Save Changes</button>
+            <button type="button" id="cancelTaskEditBtn" class="btn btn-ghost btn-sm" data-i18n="cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm" data-i18n="saveChanges">Save Changes</button>
           </div>
         </div>
       </form>

@@ -70,6 +70,7 @@
   const editTaskTitleInput = document.getElementById('editTaskTitleInput');
   const editTaskNotesInput = document.getElementById('editTaskNotesInput');
   const editTaskPriorityInput = document.getElementById('editTaskPriorityInput');
+  const editTaskPriorityGroup = document.getElementById('editTaskPriorityGroup');
   const editTaskDueDateInput = document.getElementById('editTaskDueDateInput');
   const editTaskQuickDueRow = document.getElementById('editTaskQuickDueRow');
   const editTaskTagsChips = document.getElementById('editTaskTagsChips');
@@ -378,6 +379,28 @@
     }
   }
 
+  function syncEditModalChips() {
+    const prio = editTaskPriorityInput?.value || 'medium';
+    editTaskPriorityGroup?.querySelectorAll('[data-edit-priority]').forEach((btn) => {
+      const active = btn.dataset.editPriority === prio;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    const dueVal = editTaskDueDateInput?.value || '';
+    const todayKey = toDateKey(new Date());
+    const tomorrowKey = addDays(todayKey, 1);
+    const nextWeekKey = addDays(todayKey, 7);
+    editTaskQuickDueRow?.querySelectorAll('[data-edit-due]').forEach((btn) => {
+      const mode = btn.dataset.editDue;
+      const active =
+        (mode === 'today' && dueVal === todayKey) ||
+        (mode === 'tomorrow' && dueVal === tomorrowKey) ||
+        (mode === 'nextweek' && dueVal === nextWeekKey);
+      btn.classList.toggle('active', active);
+      if (mode !== 'clear') btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   function openTaskEditModal(task, triggerEl = null) {
     if (!taskEditModalBackdrop || !task) return;
     lastTaskEditTrigger = triggerEl || document.activeElement;
@@ -390,6 +413,7 @@
     editModalSubtasks = normalizeTaskSubtasks(task.subtasks).map((s) => ({ ...s }));
     if (editTaskTagsInput) editTaskTagsInput.value = '';
     if (editTaskSubtaskInput) editTaskSubtaskInput.value = '';
+    syncEditModalChips();
     renderEditModalTags();
     renderEditModalSubtasks();
     taskEditModalBackdrop.classList.remove('hidden');
@@ -1252,6 +1276,19 @@
     });
   }
 
+  if (editTaskPriorityGroup) {
+    editTaskPriorityGroup.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-edit-priority]');
+      if (!btn || !editTaskPriorityInput) return;
+      editTaskPriorityInput.value = btn.dataset.editPriority || 'medium';
+      syncEditModalChips();
+    });
+  }
+
+  if (editTaskDueDateInput) {
+    editTaskDueDateInput.addEventListener('change', syncEditModalChips);
+  }
+
   if (editTaskQuickDueRow) {
     editTaskQuickDueRow.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-edit-due]');
@@ -1262,6 +1299,7 @@
       else if (mode === 'tomorrow') editTaskDueDateInput.value = addDays(todayKey, 1);
       else if (mode === 'nextweek') editTaskDueDateInput.value = addDays(todayKey, 7);
       else if (mode === 'clear') editTaskDueDateInput.value = '';
+      syncEditModalChips();
     });
   }
 
