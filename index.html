@@ -494,41 +494,33 @@
       </div>
     </div>
 
-    <!-- Main Workspace (Action-First Priority Vision) -->
+    <!-- Main Workspace -->
     <main id="mainContent" class="workspace-grid" tabindex="-1">
-      <!-- Left Column: Daily Habits Checklist & Per-Habit Notes -->
-      <section class="card habits-panel" aria-label="Daily habits">
-        <div class="panel-header habits-panel-header">
-          <div>
-            <h2 class="panel-title" data-i18n="dailyHabits">Daily Habits</h2>
-            <p class="panel-subtitle" data-i18n="dailyHabitsSub">Check off habits and jot down quick progress notes.</p>
-          </div>
-          <button id="addHabitBtn" type="button" class="btn btn-primary btn-sm panel-add-habit-btn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            <span data-i18n="newHabit">New Habit</span>
-          </button>
-        </div>
-
-        <div class="filter-pills habits-filter-row" id="categoryFilterBar" role="tablist" aria-label="Filter by category">
-          <!-- Populated dynamically -->
-        </div>
-
-        <div id="habitList" class="habit-list">
-          <!-- Populated dynamically -->
-        </div>
-
-        <div id="emptyHabitsState" class="empty-state hidden">
-          <div class="empty-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="m9 12 2 2 4-4"/><path d="M19 3v4"/><path d="M17 5h4"/></svg>
-          </div>
-          <h3 data-i18n="noHabitsYet">No habits yet</h3>
-          <p data-i18n="noHabitsSub">Create your first daily habit to start logging your progress and streaks.</p>
-          <button id="emptyAddHabitBtn" class="btn btn-primary" data-i18n="addFirstHabit">Add Your First Habit</button>
-        </div>
-      </section>
-
-      <!-- Right Column: Tasks Bridge + Daily Reflection -->
+      <!-- Left Column: Today's Progress + Tasks Bridge + Daily Reflection -->
       <aside class="side-column">
+        <div class="card progress-card">
+          <div class="ring-wrap">
+            <svg class="progress-ring" viewBox="0 0 84 84" aria-hidden="true">
+              <circle class="ring-bg" cx="42" cy="42" r="35" />
+              <circle id="progressRingFill" class="ring-fill" cx="42" cy="42" r="35" stroke-dasharray="219.91" stroke-dashoffset="219.91" />
+            </svg>
+            <div class="ring-label">
+              <span id="progressPercent">0%</span>
+            </div>
+          </div>
+          <div class="progress-meta">
+            <div class="progress-meta-head">
+              <span class="meta-eyebrow" id="selectedDayLabel">Today's Progress</span>
+              <button id="shareProgressBtn" type="button" class="progress-share-btn" title="Share progress card" aria-label="Share progress card">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+                <span data-i18n="share">Share</span>
+              </button>
+            </div>
+            <h2 class="meta-headline" id="completedCountText">0 of 0 completed</h2>
+            <p class="meta-sub" id="progressMotivation">Start with one small win today.</p>
+          </div>
+        </div>
+
         <!-- Lightweight Today's Tasks Bridge -->
         <button id="habitsTasksBridgeCard" type="button" class="card cross-bridge-card hidden" aria-label="View today's tasks">
           <span class="cross-bridge-icon" aria-hidden="true">
@@ -585,33 +577,43 @@
         </section>
       </aside>
 
-      <!-- Summary Strip (Progress, 7-Day Strip & Streaks) -->
-      <section class="summary-grid full-span" aria-label="Daily progress summary">
-        <div class="card progress-card">
-          <div class="ring-wrap">
-            <svg class="progress-ring" viewBox="0 0 84 84" aria-hidden="true">
-              <circle class="ring-bg" cx="42" cy="42" r="35" />
-              <circle id="progressRingFill" class="ring-fill" cx="42" cy="42" r="35" stroke-dasharray="219.91" stroke-dashoffset="219.91" />
-            </svg>
-            <div class="ring-label">
-              <span id="progressPercent">0%</span>
-            </div>
-          </div>
-          <div class="progress-meta">
-            <div class="progress-meta-head">
-              <span class="meta-eyebrow" id="selectedDayLabel">Today's Progress</span>
-              <button id="shareProgressBtn" type="button" class="progress-share-btn" title="Share progress card" aria-label="Share progress card">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
-                <span data-i18n="share">Share</span>
-              </button>
-            </div>
-            <h2 class="meta-headline" id="completedCountText">0 of 0 completed</h2>
-            <p class="meta-sub" id="progressMotivation">Start with one small win today.</p>
-          </div>
-        </div>
-
+      <!-- Right Column: 7-Day Week Strip + Daily Habits -->
+      <div class="habits-main-column">
         <div id="habitsWeekStrip" class="habits-week-strip" role="group" aria-label="Last 7 days"></div>
 
+        <section class="card habits-panel" aria-label="Daily habits">
+          <div class="panel-header habits-panel-header">
+            <div>
+              <h2 class="panel-title" data-i18n="dailyHabits">Daily Habits</h2>
+              <p class="panel-subtitle" data-i18n="dailyHabitsSub">Check off habits and jot down quick progress notes.</p>
+            </div>
+            <button id="addHabitBtn" type="button" class="btn btn-primary btn-sm panel-add-habit-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span data-i18n="newHabit">New Habit</span>
+            </button>
+          </div>
+
+          <div class="filter-pills habits-filter-row" id="categoryFilterBar" role="tablist" aria-label="Filter by category">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div id="habitList" class="habit-list">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div id="emptyHabitsState" class="empty-state hidden">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="m9 12 2 2 4-4"/><path d="M19 3v4"/><path d="M17 5h4"/></svg>
+            </div>
+            <h3 data-i18n="noHabitsYet">No habits yet</h3>
+            <p data-i18n="noHabitsSub">Create your first daily habit to start logging your progress and streaks.</p>
+            <button id="emptyAddHabitBtn" class="btn btn-primary" data-i18n="addFirstHabit">Add Your First Habit</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Summary Stats Strip -->
+      <section class="summary-grid full-span" aria-label="Daily progress summary">
         <div class="card stat-card">
           <span class="stat-label" data-i18n="bestActiveStreak">Best Active Streak</span>
           <div class="stat-value-row">
