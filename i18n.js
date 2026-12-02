@@ -222,6 +222,8 @@
       unsavedChangesToast: 'Unsaved changes — click Save or Cancel',
       listView: 'List view',
       tileView: 'Tile view',
+      tasksRemaining: 'remaining',
+      overdueCountPill: '{count} overdue',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -441,6 +443,8 @@
       unsavedChangesToast: 'অসংরক্ষিত পরিবর্তন আছে — সেভ বা বাতিল করুন',
       listView: 'তালিকা ভিউ',
       tileView: 'টাইল ভিউ',
+      tasksRemaining: 'বাকি আছে',
+      overdueCountPill: '{count}টি সময় পার',
     },
   };
 

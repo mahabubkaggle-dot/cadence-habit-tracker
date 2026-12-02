@@ -605,26 +605,24 @@
 
     <!-- Tasks Workspace View (/tasks) -->
     <section id="tasksWorkspace" class="tasks-workspace hidden" aria-label="Tasks manager">
-      <div class="card tasks-summary-strip" role="group" aria-label="Task summary">
-        <button type="button" class="task-stat-btn" data-stat-filter="all" aria-pressed="true">
-          <span class="stat-value" id="tasksOpenCount">0</span>
-          <span class="stat-label" data-i18n="tasksOpen">Open</span>
-        </button>
-        <span class="summary-sep" aria-hidden="true"></span>
-        <button type="button" class="task-stat-btn" data-stat-filter="today" aria-pressed="false">
-          <span class="stat-value" id="tasksDueTodayCount">0</span>
-          <span class="stat-label" data-i18n="tasksDueToday">Due Today</span>
-          <span class="stat-overdue-chip hidden" id="tasksDueTodayFoot"></span>
-        </button>
-        <span class="summary-sep" aria-hidden="true"></span>
-        <button type="button" class="task-stat-btn task-stat-done" data-stat-filter="completed" aria-pressed="false">
-          <span class="stat-value" id="tasksCompletedCount">0</span>
-          <span class="stat-label" data-i18n="tasksCompleted">Completed</span>
+      <div class="card tasks-summary-strip" role="region" aria-label="Task summary">
+        <div class="summary-left">
+          <span class="summary-metric">
+            <strong class="stat-value" id="tasksOpenCount">0</strong>
+            <span class="stat-label" data-i18n="tasksRemaining">remaining</span>
+          </span>
+          <button type="button" class="stat-overdue-chip hidden" id="tasksDueTodayFoot" data-stat-filter="today"></button>
+        </div>
+        <div class="summary-right">
+          <span class="summary-done-text">
+            <strong class="stat-value" id="tasksCompletedCount">0</strong>
+            <span class="stat-label" id="tasksDoneRatioLabel" data-i18n="tasksCompleted">completed</span>
+          </span>
           <span class="stat-unit" id="tasksCompletionPct">0%</span>
           <span class="task-stat-bar" aria-hidden="true">
             <span id="tasksCompletionBarFill" class="task-stat-bar-fill" style="width: 0%;"></span>
           </span>
-        </button>
+        </div>
       </div>
 
       <section class="card tasks-panel">

@@ -5275,7 +5275,14 @@
     if (task.dueDate) {
       const dueEl = document.createElement('span');
       dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : isUpcoming ? ' upcoming' : ''}`;
-      dueEl.textContent = isOverdue ? `${tr('overdue')} · ${formatDateLabel(task.dueDate)}` : formatDateLabel(task.dueDate);
+      if (isOverdue) {
+        const dt = fromDateKey(task.dueDate);
+        const locale = getLangCode() === 'bn' ? 'bn-BD' : undefined;
+        const shortDate = dt.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+        dueEl.textContent = `${tr('overdue')} · ${shortDate}`;
+      } else {
+        dueEl.textContent = formatDateLabel(task.dueDate);
+      }
       meta.appendChild(dueEl);
     }
 
@@ -5368,21 +5375,16 @@
     if (tasksOpenCount) tasksOpenCount.textContent = trNum(openTasks.length);
     if (tasksDueTodayCount) tasksDueTodayCount.textContent = trNum(dueTodayTasks.length);
     if (tasksDueTodayFoot) {
-      const todayStatCard = tasksDueTodayFoot.closest('.task-stat-btn');
-      todayStatCard?.classList.toggle('has-due-today', dueTodayTasks.length > 0 && overdueTasks.length === 0);
       if (overdueTasks.length > 0) {
-        tasksDueTodayFoot.textContent = tr('includesOverdue', { count: overdueTasks.length });
+        tasksDueTodayFoot.textContent = tr('overdueCountPill', { count: overdueTasks.length });
         tasksDueTodayFoot.classList.remove('hidden');
-        todayStatCard?.classList.add('has-overdue');
       } else {
         tasksDueTodayFoot.textContent = '';
         tasksDueTodayFoot.classList.add('hidden');
-        todayStatCard?.classList.remove('has-overdue');
       }
     }
     if (tasksCompletedCount) {
-      tasksCompletedCount.textContent = trNum(completedTasks.length);
-      tasksCompletedCount.closest('.task-stat-btn')?.classList.toggle('has-completed', completedTasks.length > 0);
+      tasksCompletedCount.textContent = `${trNum(completedTasks.length)}/${trNum(totalCount)}`;
     }
     if (tasksCompletionPct) tasksCompletionPct.textContent = `${trNum(completionPct)}%`;
     if (tasksCompletionBarFill) tasksCompletionBarFill.style.width = `${completionPct}%`;
@@ -5583,8 +5585,8 @@
     }
   }
 
-  // Interactive Stat Cards -> Filter sync
-  document.querySelectorAll('.task-stat-btn[data-stat-filter]').forEach((btn) => {
+  // Interactive Summary Overdue pill -> Jump to Today filter
+  document.querySelectorAll('[data-stat-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       setTaskFilter(btn.dataset.statFilter || 'all');
     });
