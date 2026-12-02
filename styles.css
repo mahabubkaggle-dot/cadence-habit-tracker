@@ -7644,12 +7644,19 @@ html[lang="bn"] .task-quick-tag-input:focus {
   gap: 2px;
   flex-shrink: 0;
   opacity: 0.65;
-  transition: opacity 0.14s ease;
+  transition: opacity 0.16s ease;
 }
 
-.habits-quote-inline:hover .daily-quote-actions,
-.habits-quote-inline:focus-within .daily-quote-actions {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .daily-quote-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .habits-quote-inline:hover .daily-quote-actions,
+  .habits-quote-inline:focus-within .daily-quote-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .daily-quote-btn {
