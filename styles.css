@@ -1575,7 +1575,33 @@ button, input, select, textarea {
   overflow: hidden;
   outline: none !important;
   box-shadow: none !important;
-  transition: padding 0.16s ease;
+  transition: padding 0.16s ease, color 0.18s ease;
+}
+
+.journal-textarea[data-mood="low"] {
+  color: #475569;
+}
+.journal-textarea[data-mood="steady"] {
+  color: #0369a1;
+}
+.journal-textarea[data-mood="good"] {
+  color: #b45309;
+}
+.journal-textarea[data-mood="great"] {
+  color: #0f766e;
+}
+
+[data-theme="dark"] .journal-textarea[data-mood="low"] {
+  color: #94a3b8;
+}
+[data-theme="dark"] .journal-textarea[data-mood="steady"] {
+  color: #7dd3fc;
+}
+[data-theme="dark"] .journal-textarea[data-mood="good"] {
+  color: #fcd34d;
+}
+[data-theme="dark"] .journal-textarea[data-mood="great"] {
+  color: #5eead4;
 }
 
 .journal-textarea::placeholder {

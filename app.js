@@ -2396,6 +2396,7 @@
     const dayLog = state.logs[selectedDate] || { journal: '', mood: '' };
     journalDateSubtitle.textContent = formatDateLabel(selectedDate);
     dailyJournalInput.value = dayLog.journal || '';
+    dailyJournalInput.dataset.mood = dayLog.mood || '';
     if (typeof syncJournalEditorUi === 'function') syncJournalEditorUi();
 
     const moodBtns = moodButtons.querySelectorAll('.mood-btn');
