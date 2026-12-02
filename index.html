@@ -628,22 +628,66 @@
       </div>
 
       <section class="card tasks-panel">
-        <form id="taskQuickAddForm" class="task-quick-add" novalidate>
-          <div class="task-quick-top">
-            <button type="button" id="taskQuickPlusBtn" class="task-quick-plus" aria-label="Focus new task input" tabindex="-1">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        <div class="tasks-toolbar">
+          <div class="filter-pills tasks-filter-row" id="taskFilterBar" role="tablist" aria-label="Filter tasks">
+            <button type="button" class="filter-pill active" data-task-filter="all" role="tab" aria-selected="true">
+              <span data-i18n="all">All</span>
+              <span class="filter-count" id="taskFilterCountAll">0</span>
             </button>
-            <input id="taskTitleInput" type="text" class="task-title-input" maxlength="180" autocomplete="off" placeholder="Add a new task..." data-i18n-placeholder="phAddTask" aria-label="New task title" />
-            <span id="taskTitleCharCount" class="task-char-count hidden" aria-live="polite"></span>
-            <button type="button" id="taskTitleClearBtn" class="task-title-clear hidden" aria-label="Clear task input" title="Clear">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            <button type="button" class="filter-pill" data-task-filter="today" role="tab" aria-selected="false">
+              <span data-i18n="today">Today</span>
+              <span class="filter-count" id="taskFilterCountToday">0</span>
             </button>
-            <button type="submit" id="taskAddBtn" class="btn btn-primary btn-sm task-submit-btn" disabled>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-              <span data-i18n="addTask">Add</span>
+            <button type="button" class="filter-pill" data-task-filter="upcoming" role="tab" aria-selected="false">
+              <span data-i18n="tasksUpcoming">Upcoming</span>
+              <span class="filter-count" id="taskFilterCountUpcoming">0</span>
+            </button>
+            <button type="button" class="filter-pill" data-task-filter="completed" role="tab" aria-selected="false">
+              <span data-i18n="tasksCompleted">Completed</span>
+              <span class="filter-count" id="taskFilterCountCompleted">0</span>
             </button>
           </div>
+          <div class="tasks-toolbar-right">
+            <div class="task-search-wrap">
+              <svg class="task-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="taskSearchInput" type="search" class="task-search-input" maxlength="80" placeholder="Search tasks..." data-i18n-placeholder="phSearchTasks" aria-label="Search tasks" />
+              <button type="button" id="taskSearchClearBtn" class="task-search-clear hidden" aria-label="Clear search" title="Clear search">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div id="taskViewToggle" class="task-view-toggle" role="group" aria-label="Task layout view">
+              <button type="button" class="task-view-btn active" data-task-view="list" aria-pressed="true" title="List view" aria-label="List view">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+              </button>
+              <button type="button" class="task-view-btn" data-task-view="tile" aria-pressed="false" title="Tile view" aria-label="Tile view">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>
+              </button>
+            </div>
+            <button type="button" id="clearCompletedTasksBtn" class="btn btn-ghost btn-sm hidden tasks-clear-btn" data-i18n="clearCompleted">Clear completed</button>
+          </div>
+        </div>
 
+        <div id="taskTagFilterBar" class="task-tag-filter-row hidden" role="group" aria-label="Filter by tag">
+          <!-- Populated dynamically when tags exist -->
+        </div>
+
+        <div id="tasksList" class="tasks-list" aria-live="polite">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div id="emptyTasksState" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3 id="emptyTasksTitle" data-i18n="noTasksYet">No tasks here</h3>
+          <p id="emptyTasksSub" data-i18n="noTasksSub">Add a task below to plan your day alongside your habits.</p>
+          <button type="button" id="clearTaskTagFilterBtn" class="btn btn-ghost btn-sm hidden" data-i18n="clearTagFilter">Clear tag filter</button>
+        </div>
+      </section>
+
+      <!-- Persistent Bottom Floating Quick-Add Capture Dock -->
+      <div class="task-dock-wrap">
+        <form id="taskQuickAddForm" class="task-quick-add" novalidate>
           <div class="task-quick-meta">
             <div class="task-chip-group" id="taskQuickDueGroup" role="group" aria-label="Quick due date">
               <button type="button" class="task-meta-chip" data-quick-due="today" aria-pressed="false" data-i18n="today">Today</button>
@@ -705,64 +749,23 @@
               </select>
             </div>
           </div>
+
+          <div class="task-quick-top">
+            <button type="button" id="taskQuickPlusBtn" class="task-quick-plus" aria-label="Focus new task input" tabindex="-1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            </button>
+            <input id="taskTitleInput" type="text" class="task-title-input" maxlength="180" autocomplete="off" placeholder="Add a new task..." data-i18n-placeholder="phAddTask" aria-label="New task title" />
+            <span id="taskTitleCharCount" class="task-char-count hidden" aria-live="polite"></span>
+            <button type="button" id="taskTitleClearBtn" class="task-title-clear hidden" aria-label="Clear task input" title="Clear">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+            <button type="submit" id="taskAddBtn" class="btn btn-primary btn-sm task-submit-btn" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span data-i18n="addTask">Add</span>
+            </button>
+          </div>
         </form>
-
-        <div class="tasks-toolbar">
-          <div class="filter-pills tasks-filter-row" id="taskFilterBar" role="tablist" aria-label="Filter tasks">
-            <button type="button" class="filter-pill active" data-task-filter="all" role="tab" aria-selected="true">
-              <span data-i18n="all">All</span>
-              <span class="filter-count" id="taskFilterCountAll">0</span>
-            </button>
-            <button type="button" class="filter-pill" data-task-filter="today" role="tab" aria-selected="false">
-              <span data-i18n="today">Today</span>
-              <span class="filter-count" id="taskFilterCountToday">0</span>
-            </button>
-            <button type="button" class="filter-pill" data-task-filter="upcoming" role="tab" aria-selected="false">
-              <span data-i18n="tasksUpcoming">Upcoming</span>
-              <span class="filter-count" id="taskFilterCountUpcoming">0</span>
-            </button>
-            <button type="button" class="filter-pill" data-task-filter="completed" role="tab" aria-selected="false">
-              <span data-i18n="tasksCompleted">Completed</span>
-              <span class="filter-count" id="taskFilterCountCompleted">0</span>
-            </button>
-          </div>
-          <div class="tasks-toolbar-right">
-            <div class="task-search-wrap">
-              <svg class="task-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="taskSearchInput" type="search" class="task-search-input" maxlength="80" placeholder="Search tasks..." data-i18n-placeholder="phSearchTasks" aria-label="Search tasks" />
-              <button type="button" id="taskSearchClearBtn" class="task-search-clear hidden" aria-label="Clear search" title="Clear search">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-              </button>
-            </div>
-            <div id="taskViewToggle" class="task-view-toggle" role="group" aria-label="Task layout view">
-              <button type="button" class="task-view-btn active" data-task-view="list" aria-pressed="true" title="List view" aria-label="List view">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
-              </button>
-              <button type="button" class="task-view-btn" data-task-view="tile" aria-pressed="false" title="Tile view" aria-label="Tile view">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>
-              </button>
-            </div>
-            <button type="button" id="clearCompletedTasksBtn" class="btn btn-ghost btn-sm hidden tasks-clear-btn" data-i18n="clearCompleted">Clear completed</button>
-          </div>
-        </div>
-
-        <div id="taskTagFilterBar" class="task-tag-filter-row hidden" role="group" aria-label="Filter by tag">
-          <!-- Populated dynamically when tags exist -->
-        </div>
-
-        <div id="tasksList" class="tasks-list" aria-live="polite">
-          <!-- Populated dynamically -->
-        </div>
-
-        <div id="emptyTasksState" class="empty-state hidden">
-          <div class="empty-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
-          </div>
-          <h3 id="emptyTasksTitle" data-i18n="noTasksYet">No tasks here</h3>
-          <p id="emptyTasksSub" data-i18n="noTasksSub">Add a task above to plan your day alongside your habits.</p>
-          <button type="button" id="clearTaskTagFilterBtn" class="btn btn-ghost btn-sm hidden" data-i18n="clearTagFilter">Clear tag filter</button>
-        </div>
-      </section>
+      </div>
     </section>
 
     <!-- Admin Dashboard View (Admin Role Only) -->

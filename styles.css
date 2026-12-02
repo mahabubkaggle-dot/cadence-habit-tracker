@@ -5330,6 +5330,7 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-bottom: 96px;
 }
 
 .tasks-summary-strip {
@@ -5436,27 +5437,39 @@ button, input, select, textarea {
 }
 
 .tasks-panel {
-  padding: 14px 18px 18px;
+  padding: 6px 18px 18px;
+}
+
+/* Bottom Floating Quick-Add Capture Dock */
+.task-dock-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 32px));
+  z-index: 45;
+  pointer-events: none;
 }
 
 .task-quick-add {
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin-bottom: 12px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, padding 0.15s ease;
+  margin-bottom: 0;
+  padding: 7px 10px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transition: border-color 0.15s ease, padding 0.15s ease;
 }
 
 .task-quick-add:focus-within,
 .task-quick-add.is-expanded {
   gap: 8px;
-  padding: 8px 10px 10px;
+  padding: 10px 12px 8px;
   border-color: var(--accent);
-  background: var(--surface);
 }
 
 .task-quick-add:not(:focus-within).is-expanded {
@@ -5562,8 +5575,8 @@ button, input, select, textarea {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
 }
 
 .task-quick-add:focus-within .task-quick-meta,
@@ -5617,7 +5630,8 @@ button, input, select, textarea {
 }
 
 .task-date-popover {
-  top: calc(100% + 8px);
+  top: auto;
+  bottom: calc(100% + 10px);
   left: 0;
   right: auto;
   transform: none;
@@ -6481,6 +6495,10 @@ html[lang="bn"] .task-quick-tag-input:focus {
   gap: 10px;
 }
 
+body.view-tasks-active .toast {
+  bottom: 84px;
+}
+
 .toast-undo-btn {
   padding: 3px 9px;
   border-radius: 7px;
@@ -6542,7 +6560,21 @@ html[lang="bn"] .task-quick-tag-input:focus {
     width: 48px;
   }
   .tasks-panel {
-    padding: 12px 12px 14px;
+    padding: 4px 12px 14px;
+  }
+  .task-dock-wrap {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: calc(100% - 20px);
+  }
+  .task-date-popover {
+    left: 0;
+    right: auto;
+    transform: none;
+    bottom: calc(100% + 10px);
+    width: min(296px, calc(100vw - 32px));
+  }
+  body.view-tasks-active .toast {
+    bottom: calc(78px + env(safe-area-inset-bottom));
   }
   .tasks-toolbar {
     top: 0;

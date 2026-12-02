@@ -1030,6 +1030,7 @@
 
     habitWorkspace.classList.toggle('hidden', !isHabitsView);
     if (tasksWorkspace) tasksWorkspace.classList.toggle('hidden', !isTasksView);
+    document.body.classList.toggle('view-tasks-active', isTasksView);
     adminDashboard.classList.toggle('hidden', !isAdminView);
     settingsPage.classList.toggle('hidden', !isSettingsView);
     dateNavGroup.classList.toggle('hidden', !isHabitsView);
