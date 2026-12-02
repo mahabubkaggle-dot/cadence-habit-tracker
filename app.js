@@ -5147,11 +5147,14 @@
     if (clearJournalBtn) {
       clearJournalBtn.classList.toggle('hidden', !hasContent);
     }
-    // Compact auto-grow without OS resize handle
+    // Auto-grow height smoothly to fit all lines without any scrollbar
     dailyJournalInput.style.height = 'auto';
-    const minH = hasContent ? 34 : 56;
-    dailyJournalInput.style.height = `${Math.min(Math.max(dailyJournalInput.scrollHeight, minH), 240)}px`;
+    const minH = hasContent ? 30 : 54;
+    dailyJournalInput.style.height = `${Math.max(dailyJournalInput.scrollHeight, minH)}px`;
   }
+
+  dailyJournalInput.addEventListener('focus', () => requestAnimationFrame(syncJournalEditorUi));
+  dailyJournalInput.addEventListener('blur', () => requestAnimationFrame(syncJournalEditorUi));
 
   if (journalPromptChips) {
     const PROMPTS = {

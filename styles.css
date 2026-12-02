@@ -1547,10 +1547,23 @@ button, input, select, textarea {
   background: var(--bg);
 }
 
+.journal-title-row {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.journal-date-inline {
+  margin: 0 !important;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
 .journal-textarea {
   width: 100%;
-  min-height: 56px;
-  max-height: 240px;
+  min-height: 54px;
   border: none !important;
   background: transparent !important;
   border-radius: 0 !important;
@@ -1559,6 +1572,7 @@ button, input, select, textarea {
   line-height: 1.58;
   color: var(--text);
   resize: none;
+  overflow: hidden;
   outline: none !important;
   box-shadow: none !important;
   transition: padding 0.16s ease;
