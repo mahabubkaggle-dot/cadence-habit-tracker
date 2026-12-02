@@ -444,6 +444,19 @@
       </div>
     </header>
 
+    <!-- Primary Workspace Switcher (Habits · Tasks) -->
+    <nav id="workspaceTabs" class="workspace-tabs" role="tablist" aria-label="Workspace sections">
+      <button type="button" id="navHabitsTab" class="workspace-tab active" data-workspace="habits" role="tab" aria-selected="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10"/><path d="m9 12 2 2 4-4"/></svg>
+        <span data-i18n="navHabits">Habits</span>
+      </button>
+      <button type="button" id="navTasksTab" class="workspace-tab" data-workspace="tasks" role="tab" aria-selected="false">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+        <span data-i18n="navTasks">Tasks</span>
+        <span id="tasksOpenBadge" class="workspace-tab-badge hidden">0</span>
+      </button>
+    </nav>
+
     <!-- Personal Habit Tracker View -->
     <div id="habitWorkspace">
 
@@ -589,6 +602,78 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
     </button>
     </div>
+
+    <!-- Tasks Workspace View (/tasks) -->
+    <section id="tasksWorkspace" class="tasks-workspace hidden" aria-label="Tasks manager">
+      <div class="tasks-stats-grid">
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="tasksOpen">Open Tasks</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="tasksOpenCount">0</span>
+          </div>
+          <span class="stat-foot" data-i18n="tasksOpenFoot">Remaining to finish</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="tasksDueToday">Due Today</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="tasksDueTodayCount">0</span>
+          </div>
+          <span class="stat-foot" data-i18n="tasksDueTodayFoot">Scheduled for today</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="tasksCompleted">Completed</span>
+          <div class="stat-value-row">
+            <span class="stat-value" id="tasksCompletedCount">0</span>
+          </div>
+          <span class="stat-foot" data-i18n="tasksCompletedFoot">Checked off</span>
+        </div>
+      </div>
+
+      <section class="card tasks-panel">
+        <div class="panel-header compact">
+          <div>
+            <h2 class="panel-title" data-i18n="tasksTitle">Tasks</h2>
+            <p class="panel-subtitle" data-i18n="tasksSub">Capture one-off to-dos, set priorities, and plan your day alongside your habits.</p>
+          </div>
+          <button type="button" id="clearCompletedTasksBtn" class="btn btn-ghost btn-sm hidden" data-i18n="clearCompleted">Clear completed</button>
+        </div>
+
+        <form id="taskQuickAddForm" class="task-quick-add">
+          <input id="taskTitleInput" type="text" class="task-title-input" maxlength="180" required placeholder="Add a new task..." data-i18n-placeholder="phAddTask" aria-label="New task title" />
+          <div class="task-quick-controls">
+            <select id="taskPriorityInput" class="task-select" aria-label="Task priority">
+              <option value="low" data-i18n="priorityLow">Low</option>
+              <option value="medium" selected data-i18n="priorityMedium">Medium</option>
+              <option value="high" data-i18n="priorityHigh">High</option>
+            </select>
+            <input id="taskDueDateInput" type="date" class="task-date-input" aria-label="Due date" />
+            <button type="submit" id="taskAddBtn" class="btn btn-primary btn-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span data-i18n="addTask">Add</span>
+            </button>
+          </div>
+        </form>
+
+        <div class="filter-pills tasks-filter-row" id="taskFilterBar" role="tablist" aria-label="Filter tasks">
+          <button type="button" class="filter-pill active" data-task-filter="all" role="tab" aria-selected="true" data-i18n="all">All</button>
+          <button type="button" class="filter-pill" data-task-filter="today" role="tab" aria-selected="false" data-i18n="today">Today</button>
+          <button type="button" class="filter-pill" data-task-filter="upcoming" role="tab" aria-selected="false" data-i18n="tasksUpcoming">Upcoming</button>
+          <button type="button" class="filter-pill" data-task-filter="completed" role="tab" aria-selected="false" data-i18n="tasksCompleted">Completed</button>
+        </div>
+
+        <div id="tasksList" class="tasks-list">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div id="emptyTasksState" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3 data-i18n="noTasksYet">No tasks here</h3>
+          <p data-i18n="noTasksSub">Add a task above to plan your day alongside your habits.</p>
+        </div>
+      </section>
+    </section>
 
     <!-- Admin Dashboard View (Admin Role Only) -->
     <section id="adminDashboard" class="admin-dashboard hidden" aria-label="Admin dashboard">
@@ -1182,6 +1267,50 @@
           <button type="button" id="applyAvatarCropBtn" class="btn btn-primary">Save Photo</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Edit Task Modal -->
+  <div id="taskEditModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="taskEditModalTitle">
+      <div class="modal-header">
+        <h2 id="taskEditModalTitle" data-i18n="editTask">Edit Task</h2>
+        <button id="closeTaskEditModalBtn" type="button" class="icon-btn" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="taskEditForm" class="modal-form">
+        <input type="hidden" id="editTaskIdInput" />
+        <div class="form-group">
+          <label for="editTaskTitleInput" data-i18n="taskTitleLabel">Task Title</label>
+          <input id="editTaskTitleInput" type="text" required maxlength="180" />
+        </div>
+        <div class="form-group">
+          <label for="editTaskNotesInput" data-i18n="taskNotesLabel">Notes (optional)</label>
+          <textarea id="editTaskNotesInput" rows="3" maxlength="2000" placeholder="Add details, links, or next steps..." data-i18n-placeholder="phTaskNotes"></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="editTaskPriorityInput" data-i18n="priorityLabel">Priority</label>
+            <select id="editTaskPriorityInput">
+              <option value="low" data-i18n="priorityLow">Low</option>
+              <option value="medium" data-i18n="priorityMedium">Medium</option>
+              <option value="high" data-i18n="priorityHigh">High</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editTaskDueDateInput" data-i18n="dueDateLabel">Due Date</label>
+            <input id="editTaskDueDateInput" type="date" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="deleteTaskModalBtn" class="btn btn-danger" data-i18n="deleteTask">Delete</button>
+          <div class="modal-footer-right">
+            <button type="button" id="cancelTaskEditBtn" class="btn btn-ghost" data-i18n="cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" data-i18n="saveChanges">Save Changes</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 

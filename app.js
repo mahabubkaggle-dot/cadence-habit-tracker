@@ -981,13 +981,16 @@
     } else {
       appBrandSub.textContent = tr('brandSub');
       settingsBackLabel.textContent = tr('backToMyHabits');
+      const p = window.location.pathname;
       if (wantsSettings) {
-        if (window.location.protocol !== 'file:' && window.location.pathname !== '/settings') {
+        if (window.location.protocol !== 'file:' && p !== '/settings') {
           window.history.replaceState({}, '', '/settings');
         }
         setActiveView('settings', false);
+      } else if (p === '/tasks') {
+        setActiveView('tasks', false);
       } else {
-        if (window.location.protocol !== 'file:' && window.location.pathname !== '/') {
+        if (window.location.protocol !== 'file:' && p !== '/') {
           window.history.replaceState({}, '', '/');
         }
         setActiveView('habits', false);
@@ -995,21 +998,38 @@
     }
   }
 
+  const workspaceTabs = document.getElementById('workspaceTabs');
+  const tasksWorkspace = document.getElementById('tasksWorkspace');
+
   function setActiveView(view, updateUrl = true) {
     const isAdmin = isAdminRole(currentUser?.role);
     if (view === 'settings') {
       activeView = 'settings';
     } else if (view === 'admin' && isAdmin) {
       activeView = 'admin';
+    } else if (view === 'tasks' && !isAdmin) {
+      activeView = 'tasks';
     } else {
       activeView = 'habits';
     }
 
     const isHabitsView = activeView === 'habits';
+    const isTasksView = activeView === 'tasks';
     const isAdminView = activeView === 'admin';
     const isSettingsView = activeView === 'settings';
+    const isUserWorkspace = isHabitsView || isTasksView;
+
+    if (workspaceTabs) {
+      workspaceTabs.classList.toggle('hidden', !isUserWorkspace);
+      workspaceTabs.querySelectorAll('.workspace-tab').forEach((btn) => {
+        const active = btn.dataset.workspace === activeView;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+    }
 
     habitWorkspace.classList.toggle('hidden', !isHabitsView);
+    if (tasksWorkspace) tasksWorkspace.classList.toggle('hidden', !isTasksView);
     adminDashboard.classList.toggle('hidden', !isAdminView);
     settingsPage.classList.toggle('hidden', !isSettingsView);
     dateNavGroup.classList.toggle('hidden', !isHabitsView);
@@ -1020,7 +1040,11 @@
     if (updateUrl && window.location.protocol !== 'file:') {
       const targetPath = isSettingsView
         ? isAdmin ? '/admin/settings' : '/settings'
-        : isAdminView ? '/admin' : '/';
+        : isAdminView
+          ? '/admin'
+          : isTasksView
+            ? '/tasks'
+            : '/';
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
@@ -1032,6 +1056,8 @@
     } else if (isSettingsView) {
       updateProfileUi();
       setSettingsTab(settingsTab);
+    } else if (isTasksView && typeof renderTasksView === 'function') {
+      renderTasksView();
     }
   }
 
@@ -1150,6 +1176,11 @@
         return;
       }
 
+      if (eventType === 'tasks') {
+        await loadTasksFromApi();
+        return;
+      }
+
       const activeEl = document.activeElement;
       const editingJournal = activeEl === dailyJournalInput;
       const journalDraft = editingJournal ? dailyJournalInput.value : null;
@@ -1240,6 +1271,7 @@
     saveState();
     storageStatusText.textContent = 'Synced in real time with PostgreSQL.';
     renderAll();
+    loadTasksFromApi().catch(() => {});
     connectRealtimeSync();
   }
 
@@ -4818,6 +4850,340 @@
     });
   }
 
+  // ============================================================
+  // Workspace Navigation (Habits · Tasks) & Tasks Manager
+  // ============================================================
+  if (workspaceTabs) {
+    workspaceTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.workspace-tab');
+      if (!btn || !btn.dataset.workspace) return;
+      setActiveView(btn.dataset.workspace, true);
+    });
+  }
+
+  window.addEventListener('popstate', () => {
+    if (!currentUser || isAdminRole(currentUser.role)) return;
+    const p = window.location.pathname;
+    if (p === '/tasks') setActiveView('tasks', false);
+    else if (p === '/settings') setActiveView('settings', false);
+    else setActiveView('habits', false);
+  });
+
+  const TASKS_STORAGE_KEY = 'cadence_tasks_v1';
+  const tasksOpenBadge = document.getElementById('tasksOpenBadge');
+  const tasksOpenCount = document.getElementById('tasksOpenCount');
+  const tasksDueTodayCount = document.getElementById('tasksDueTodayCount');
+  const tasksCompletedCount = document.getElementById('tasksCompletedCount');
+  const clearCompletedTasksBtn = document.getElementById('clearCompletedTasksBtn');
+  const taskQuickAddForm = document.getElementById('taskQuickAddForm');
+  const taskTitleInput = document.getElementById('taskTitleInput');
+  const taskPriorityInput = document.getElementById('taskPriorityInput');
+  const taskDueDateInput = document.getElementById('taskDueDateInput');
+  const taskFilterBar = document.getElementById('taskFilterBar');
+  const tasksListEl = document.getElementById('tasksList');
+  const emptyTasksState = document.getElementById('emptyTasksState');
+
+  // Edit Task Modal refs
+  const taskEditModalBackdrop = document.getElementById('taskEditModalBackdrop');
+  const closeTaskEditModalBtn = document.getElementById('closeTaskEditModalBtn');
+  const cancelTaskEditBtn = document.getElementById('cancelTaskEditBtn');
+  const deleteTaskModalBtn = document.getElementById('deleteTaskModalBtn');
+  const taskEditForm = document.getElementById('taskEditForm');
+  const editTaskIdInput = document.getElementById('editTaskIdInput');
+  const editTaskTitleInput = document.getElementById('editTaskTitleInput');
+  const editTaskNotesInput = document.getElementById('editTaskNotesInput');
+  const editTaskPriorityInput = document.getElementById('editTaskPriorityInput');
+  const editTaskDueDateInput = document.getElementById('editTaskDueDateInput');
+
+  let tasksData = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  })();
+  let taskFilter = 'all';
+
+  function saveTasksLocal() {
+    try {
+      localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasksData));
+    } catch { /* ignore */ }
+  }
+
+  async function loadTasksFromApi() {
+    if (!useApi) {
+      renderTasksView();
+      return;
+    }
+    try {
+      const data = await apiRequest('/api/tasks');
+      tasksData = Array.isArray(data.tasks) ? data.tasks : [];
+      saveTasksLocal();
+      renderTasksView();
+    } catch { /* ignore */ }
+  }
+
+  function formatTaskPriority(priority) {
+    if (priority === 'high') return tr('priorityHigh');
+    if (priority === 'low') return tr('priorityLow');
+    return tr('priorityMedium');
+  }
+
+  function openTaskEditModal(task) {
+    if (!taskEditModalBackdrop || !task) return;
+    editTaskIdInput.value = task.id;
+    editTaskTitleInput.value = task.title || '';
+    editTaskNotesInput.value = task.notes || '';
+    editTaskPriorityInput.value = task.priority || 'medium';
+    editTaskDueDateInput.value = task.dueDate || '';
+    taskEditModalBackdrop.classList.remove('hidden');
+    editTaskTitleInput.focus();
+  }
+
+  function closeTaskEditModal() {
+    if (!taskEditModalBackdrop) return;
+    taskEditModalBackdrop.classList.add('hidden');
+  }
+
+  function sortTasksForDisplay(list) {
+    const prioWeight = { high: 0, medium: 1, low: 2 };
+    return [...list].sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      if (a.dueDate && b.dueDate && a.dueDate !== b.dueDate) return a.dueDate < b.dueDate ? -1 : 1;
+      if (a.dueDate && !b.dueDate) return -1;
+      if (!a.dueDate && b.dueDate) return 1;
+      return (prioWeight[a.priority] ?? 1) - (prioWeight[b.priority] ?? 1);
+    });
+  }
+
+  function renderTasksView() {
+    if (!tasksListEl) return;
+    const todayKey = toDateKey(new Date());
+    const openTasks = tasksData.filter((t) => !t.completed);
+    const completedTasks = tasksData.filter((t) => t.completed);
+    const dueTodayTasks = openTasks.filter((t) => t.dueDate && t.dueDate <= todayKey);
+
+    if (tasksOpenBadge) {
+      tasksOpenBadge.textContent = trNum(openTasks.length);
+      tasksOpenBadge.classList.toggle('hidden', openTasks.length === 0);
+    }
+    if (tasksOpenCount) tasksOpenCount.textContent = trNum(openTasks.length);
+    if (tasksDueTodayCount) tasksDueTodayCount.textContent = trNum(dueTodayTasks.length);
+    if (tasksCompletedCount) tasksCompletedCount.textContent = trNum(completedTasks.length);
+    if (clearCompletedTasksBtn) {
+      clearCompletedTasksBtn.classList.toggle('hidden', completedTasks.length === 0);
+    }
+
+    let visible = tasksData;
+    if (taskFilter === 'today') {
+      visible = dueTodayTasks;
+    } else if (taskFilter === 'upcoming') {
+      visible = openTasks.filter((t) => !t.dueDate || t.dueDate > todayKey);
+    } else if (taskFilter === 'completed') {
+      visible = completedTasks;
+    }
+    visible = sortTasksForDisplay(visible);
+
+    tasksListEl.innerHTML = '';
+    if (visible.length === 0) {
+      emptyTasksState?.classList.remove('hidden');
+      return;
+    }
+    emptyTasksState?.classList.add('hidden');
+
+    for (const task of visible) {
+      const row = document.createElement('article');
+      row.className = `task-item${task.completed ? ' completed' : ''}`;
+
+      const checkBtn = document.createElement('button');
+      checkBtn.type = 'button';
+      checkBtn.className = 'task-check-btn';
+      checkBtn.setAttribute('aria-pressed', String(task.completed));
+      checkBtn.setAttribute('aria-label', `Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`);
+      checkBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+      checkBtn.addEventListener('click', () => {
+        task.completed = !task.completed;
+        saveTasksLocal();
+        renderTasksView();
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { completed: task.completed }));
+      });
+
+      const main = document.createElement('div');
+      main.className = 'task-main';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'task-title';
+      titleEl.textContent = task.title;
+      main.appendChild(titleEl);
+
+      if (task.notes && task.notes.trim()) {
+        const notesEl = document.createElement('p');
+        notesEl.className = 'task-notes-preview';
+        notesEl.textContent = task.notes.trim();
+        main.appendChild(notesEl);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+
+      const prioEl = document.createElement('span');
+      prioEl.className = `priority-pill ${task.priority || 'medium'}`;
+      prioEl.textContent = formatTaskPriority(task.priority);
+      meta.appendChild(prioEl);
+
+      if (task.dueDate) {
+        const dueEl = document.createElement('span');
+        const isOverdue = !task.completed && task.dueDate < todayKey;
+        const isToday = task.dueDate === todayKey;
+        dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : ''}`;
+        dueEl.textContent = isOverdue ? `${tr('overdue')} · ${formatDateLabel(task.dueDate)}` : formatDateLabel(task.dueDate);
+        meta.appendChild(dueEl);
+      }
+
+      main.appendChild(meta);
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'icon-btn';
+      editBtn.title = tr('editTask');
+      editBtn.setAttribute('aria-label', `Edit ${task.title}`);
+      editBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      editBtn.addEventListener('click', () => openTaskEditModal(task));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon-btn';
+      delBtn.title = tr('deleteTask');
+      delBtn.setAttribute('aria-label', `Delete ${task.title}`);
+      delBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+      delBtn.addEventListener('click', () => {
+        tasksData = tasksData.filter((t) => t.id !== task.id);
+        saveTasksLocal();
+        renderTasksView();
+        showToast(tr('taskDeletedToast'));
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'DELETE'));
+      });
+
+      actions.append(editBtn, delBtn);
+      row.append(checkBtn, main, actions);
+      tasksListEl.appendChild(row);
+    }
+  }
+
+  if (taskFilterBar) {
+    taskFilterBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-task-filter]');
+      if (!btn) return;
+      taskFilter = btn.dataset.taskFilter;
+      taskFilterBar.querySelectorAll('[data-task-filter]').forEach((b) => {
+        const active = b.dataset.taskFilter === taskFilter;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      renderTasksView();
+    });
+  }
+
+  if (taskQuickAddForm) {
+    taskQuickAddForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = (taskTitleInput.value || '').trim();
+      if (!title) return;
+      const priority = taskPriorityInput?.value || 'medium';
+      const dueDate = taskDueDateInput?.value || '';
+      const newTask = {
+        id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        notes: '',
+        priority,
+        dueDate,
+        completed: false,
+        completedAt: null,
+      };
+      tasksData.unshift(newTask);
+      saveTasksLocal();
+      taskTitleInput.value = '';
+      if (taskFilter === 'completed') {
+        taskFilter = 'all';
+        taskFilterBar?.querySelectorAll('[data-task-filter]').forEach((b) => {
+          const active = b.dataset.taskFilter === 'all';
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+      }
+      renderTasksView();
+      showToast(tr('taskAddedToast'));
+      syncToApi(() => apiRequest('/api/tasks', 'POST', newTask));
+    });
+  }
+
+  if (clearCompletedTasksBtn) {
+    clearCompletedTasksBtn.addEventListener('click', () => {
+      tasksData = tasksData.filter((t) => !t.completed);
+      saveTasksLocal();
+      renderTasksView();
+      showToast(tr('tasksClearedToast'));
+      syncToApi(() => apiRequest('/api/tasks/completed', 'DELETE'));
+    });
+  }
+
+  if (closeTaskEditModalBtn) closeTaskEditModalBtn.addEventListener('click', closeTaskEditModal);
+  if (cancelTaskEditBtn) cancelTaskEditBtn.addEventListener('click', closeTaskEditModal);
+  if (taskEditModalBackdrop) {
+    taskEditModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === taskEditModalBackdrop) closeTaskEditModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && taskEditModalBackdrop && !taskEditModalBackdrop.classList.contains('hidden')) {
+      closeTaskEditModal();
+    }
+  });
+
+  if (taskEditForm) {
+    taskEditForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = editTaskIdInput.value;
+      const task = tasksData.find((t) => t.id === id);
+      if (!task) return;
+      const title = (editTaskTitleInput.value || '').trim();
+      if (!title) return;
+      task.title = title;
+      task.notes = (editTaskNotesInput.value || '').trim();
+      task.priority = editTaskPriorityInput.value || 'medium';
+      task.dueDate = editTaskDueDateInput.value || '';
+      saveTasksLocal();
+      closeTaskEditModal();
+      renderTasksView();
+      showToast(tr('taskUpdatedToast'));
+      syncToApi(() =>
+        apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'PUT', {
+          title: task.title,
+          notes: task.notes,
+          priority: task.priority,
+          dueDate: task.dueDate,
+        })
+      );
+    });
+  }
+
+  if (deleteTaskModalBtn) {
+    deleteTaskModalBtn.addEventListener('click', () => {
+      const id = editTaskIdInput.value;
+      if (!id) return;
+      tasksData = tasksData.filter((t) => t.id !== id);
+      saveTasksLocal();
+      closeTaskEditModal();
+      renderTasksView();
+      showToast(tr('taskDeletedToast'));
+      syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'DELETE'));
+    });
+  }
+
   // Bangla-English language toggle wiring (modern segmented switch)
   document.querySelectorAll('.lang-switch').forEach((wrap) => {
     wrap.addEventListener('click', (e) => {
@@ -4842,8 +5208,10 @@
         settingsBackLabel.textContent = tr('backToMyHabits');
       }
       renderAll();
+      renderTasksView();
     } else if (window.location.protocol === 'file:') {
       renderAll();
+      renderTasksView();
     }
   });
 
