@@ -21,8 +21,10 @@
   --accent-hover: #0d625c;
   --accent-soft: rgba(15, 118, 110, 0.09);
   --focus-ring: rgba(15, 118, 110, 0.3);
-  --danger: #dc2626;
-  --danger-soft: rgba(220, 38, 38, 0.1);
+  --warning: #92400e;
+  --warning-soft: rgba(180, 83, 9, 0.11);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.1);
   --shadow-sm: 0 1px 2px rgba(24, 23, 20, 0.04), 0 1px 1px rgba(24, 23, 20, 0.02);
   --shadow-md: 0 10px 28px rgba(24, 23, 20, 0.08), 0 2px 6px rgba(24, 23, 20, 0.04);
   --radius-sm: 8px;
@@ -144,6 +146,8 @@ html[lang="bn"] textarea::placeholder {
   --accent-hover: #14b8a6;
   --accent-soft: rgba(45, 212, 191, 0.13);
   --focus-ring: rgba(45, 212, 191, 0.35);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -5522,8 +5526,8 @@ button, input, select, textarea {
 }
 
 .task-prio-chip.low .prio-dot { background: var(--text-muted); }
-.task-prio-chip.medium .prio-dot { background: #d97706; }
-.task-prio-chip.high .prio-dot { background: #e11d48; }
+.task-prio-chip.medium .prio-dot { background: var(--warning); }
+.task-prio-chip.high .prio-dot { background: var(--danger); }
 
 .task-prio-chip.low.active {
   background: var(--surface-subtle);
@@ -5532,19 +5536,16 @@ button, input, select, textarea {
 }
 
 .task-prio-chip.medium.active {
-  background: rgba(217, 119, 6, 0.12);
-  border-color: rgba(217, 119, 6, 0.35);
-  color: #b45309;
+  background: var(--warning-soft);
+  border-color: color-mix(in srgb, var(--warning) 38%, var(--border));
+  color: var(--warning);
 }
 
 .task-prio-chip.high.active {
-  background: rgba(225, 29, 72, 0.12);
-  border-color: rgba(225, 29, 72, 0.35);
-  color: #be123c;
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--border));
+  color: var(--danger);
 }
-
-[data-theme="dark"] .task-prio-chip.medium.active { color: #fbbf24; }
-[data-theme="dark"] .task-prio-chip.high.active { color: #fb7185; }
 
 .tasks-filter-row {
   margin-bottom: 16px;
@@ -5809,22 +5810,19 @@ button, input, select, textarea {
 }
 
 .priority-pill.high {
-  background: rgba(225, 29, 72, 0.12);
-  color: #be123c;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .priority-pill.medium {
-  background: rgba(217, 119, 6, 0.12);
-  color: #b45309;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .priority-pill.low {
   background: var(--surface-subtle);
   color: var(--text-muted);
 }
-
-[data-theme="dark"] .priority-pill.high { color: #fb7185; }
-[data-theme="dark"] .priority-pill.medium { color: #fbbf24; }
 
 .task-due-pill {
   display: inline-flex;
