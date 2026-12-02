@@ -848,7 +848,7 @@
         });
       });
 
-      menu.append(editBtn, subtasksBtn, snoozeBtn, menuSep, delBtn);
+      menu.append(delBtn, menuSep, snoozeBtn, subtasksBtn, editBtn);
       actions.appendChild(menu);
     }
 
