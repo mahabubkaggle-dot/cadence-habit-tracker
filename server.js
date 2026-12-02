@@ -121,6 +121,7 @@ const PUBLIC_FILES = new Set([
   '/favicon.svg',
   '/manifest.webmanifest',
   '/sw.js',
+  '/googlebdb69b7aa4d0e083.html',
 ]);
 
 app.use('/assets', express.static(path.join(__dirname, 'assets'), { dotfiles: 'ignore' }));
