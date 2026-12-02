@@ -113,6 +113,7 @@ app.use('/api', (req, res, next) => {
 const PUBLIC_FILES = new Set([
   '/styles.css',
   '/app.js',
+  '/tasks.js',
   '/i18n.js',
   '/promo.html',
   '/promo-engine.js',
