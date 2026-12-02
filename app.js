@@ -1540,7 +1540,7 @@
     const stopBefore = minDate < hardLimit ? hardLimit : minDate;
 
     for (let step = 0; step < 735; step++) {
-      if (cursor < stopBefore && !isHabitDone(habit, cursor)) break;
+      if (cursor < stopBefore) break;
       const scheduled = isHabitScheduledOnDate(habit, cursor);
       const done = isHabitDone(habit, cursor);
 
