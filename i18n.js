@@ -220,6 +220,8 @@
       confirmDeleteShort: 'Delete?',
       confirmClearCount: 'Clear {count}?',
       unsavedChangesToast: 'Unsaved changes — click Save or Cancel',
+      listView: 'List view',
+      tileView: 'Tile view',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -437,6 +439,8 @@
       confirmDeleteShort: 'মুছবেন?',
       confirmClearCount: '{count}টি মুছবেন?',
       unsavedChangesToast: 'অসংরক্ষিত পরিবর্তন আছে — সেভ বা বাতিল করুন',
+      listView: 'তালিকা ভিউ',
+      tileView: 'টাইল ভিউ',
     },
   };
 

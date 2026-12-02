@@ -4886,6 +4886,7 @@
   });
 
   const TASKS_STORAGE_KEY = 'cadence_tasks_v1';
+  const TASKS_VIEW_STORAGE_KEY = 'cadence_tasks_view_v1';
   const tasksOpenBadge = document.getElementById('tasksOpenBadge');
   const tasksOpenCount = document.getElementById('tasksOpenCount');
   const tasksDueTodayCount = document.getElementById('tasksDueTodayCount');
@@ -4908,6 +4909,7 @@
   const taskFilterBar = document.getElementById('taskFilterBar');
   const taskSearchInput = document.getElementById('taskSearchInput');
   const taskSearchClearBtn = document.getElementById('taskSearchClearBtn');
+  const taskViewToggle = document.getElementById('taskViewToggle');
   const taskTagFilterBar = document.getElementById('taskTagFilterBar');
   const taskFilterCountAll = document.getElementById('taskFilterCountAll');
   const taskFilterCountToday = document.getElementById('taskFilterCountToday');
@@ -4987,6 +4989,13 @@
     }
   })();
   let taskFilter = 'all';
+  let taskViewMode = (() => {
+    try {
+      return localStorage.getItem(TASKS_VIEW_STORAGE_KEY) === 'tile' ? 'tile' : 'list';
+    } catch {
+      return 'list';
+    }
+  })();
   let activeTaskTag = '';
   let taskSearchQuery = '';
   let quickDraftTags = [];
@@ -5458,6 +5467,19 @@
     visible = sortTasksForDisplay(visible);
 
     tasksListEl.innerHTML = '';
+    const isTileView = taskViewMode === 'tile';
+    tasksListEl.classList.toggle('view-tile', isTileView);
+    tasksListEl.classList.toggle('is-flat-grid', isTileView && taskFilter !== 'all');
+    if (taskViewToggle) {
+      taskViewToggle.querySelectorAll('[data-task-view]').forEach((b) => {
+        const active = b.dataset.taskView === taskViewMode;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+        const label = b.dataset.taskView === 'tile' ? tr('tileView') : tr('listView');
+        b.title = label;
+        b.setAttribute('aria-label', label);
+      });
+    }
     if (visible.length === 0) {
       const hasActiveRefinement = Boolean(activeTaskTag || q);
       if (emptyTasksTitle && emptyTasksSub) {
@@ -5502,6 +5524,9 @@
       ].filter((g) => g.items.length > 0);
 
       const showHeaders = groups.length > 1 || (groups.length === 1 && groups[0].key === 'overdue');
+      if (!showHeaders && groups.length === 1 && !groups[0].collapsible) {
+        tasksListEl.classList.toggle('is-flat-grid', isTileView);
+      }
 
       for (const group of groups) {
         if (!showHeaders && !group.collapsible) {
@@ -5794,6 +5819,20 @@
       taskSearchClearBtn.classList.add('hidden');
       renderTasksView();
       taskSearchInput?.focus();
+    });
+  }
+
+  if (taskViewToggle) {
+    taskViewToggle.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-task-view]');
+      if (!btn) return;
+      const next = btn.dataset.taskView === 'tile' ? 'tile' : 'list';
+      if (next === taskViewMode) return;
+      taskViewMode = next;
+      try {
+        localStorage.setItem(TASKS_VIEW_STORAGE_KEY, taskViewMode);
+      } catch { /* ignore */ }
+      renderTasksView();
     });
   }
 
