@@ -1573,13 +1573,29 @@
     return isHabitScheduledOnDate(habit, dateKey);
   }
 
-  function showToast(message) {
-    toastEl.textContent = message;
-    toastEl.classList.remove('hidden');
+  function showToast(message, options = null) {
     clearTimeout(toastTimer);
+    toastEl.innerHTML = '';
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = message;
+    toastEl.appendChild(msgSpan);
+    if (options && options.actionLabel && typeof options.onAction === 'function') {
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.className = 'toast-undo-btn';
+      actionBtn.textContent = options.actionLabel;
+      actionBtn.addEventListener('click', () => {
+        clearTimeout(toastTimer);
+        toastEl.classList.add('hidden');
+        options.onAction();
+      });
+      toastEl.appendChild(actionBtn);
+    }
+    toastEl.classList.remove('hidden');
+    const duration = options?.duration || (options?.actionLabel ? 5000 : 2400);
     toastTimer = setTimeout(() => {
       toastEl.classList.add('hidden');
-    }, 2400);
+    }, duration);
   }
 
   function applyTheme() {
@@ -4873,15 +4889,29 @@
   const tasksOpenBadge = document.getElementById('tasksOpenBadge');
   const tasksOpenCount = document.getElementById('tasksOpenCount');
   const tasksDueTodayCount = document.getElementById('tasksDueTodayCount');
+  const tasksDueTodayFoot = document.getElementById('tasksDueTodayFoot');
   const tasksCompletedCount = document.getElementById('tasksCompletedCount');
+  const tasksCompletionPct = document.getElementById('tasksCompletionPct');
+  const tasksCompletionBarFill = document.getElementById('tasksCompletionBarFill');
   const clearCompletedTasksBtn = document.getElementById('clearCompletedTasksBtn');
   const taskQuickAddForm = document.getElementById('taskQuickAddForm');
   const taskTitleInput = document.getElementById('taskTitleInput');
   const taskPriorityInput = document.getElementById('taskPriorityInput');
   const taskDueDateInput = document.getElementById('taskDueDateInput');
+  const taskQuickDueGroup = document.getElementById('taskQuickDueGroup');
+  const taskDateChipLabel = document.getElementById('taskDateChipLabel');
+  const taskDateChipText = document.getElementById('taskDateChipText');
+  const taskClearDateBtn = document.getElementById('taskClearDateBtn');
+  const taskQuickPriorityGroup = document.getElementById('taskQuickPriorityGroup');
   const taskFilterBar = document.getElementById('taskFilterBar');
+  const taskFilterCountAll = document.getElementById('taskFilterCountAll');
+  const taskFilterCountToday = document.getElementById('taskFilterCountToday');
+  const taskFilterCountUpcoming = document.getElementById('taskFilterCountUpcoming');
+  const taskFilterCountCompleted = document.getElementById('taskFilterCountCompleted');
   const tasksListEl = document.getElementById('tasksList');
   const emptyTasksState = document.getElementById('emptyTasksState');
+  const emptyTasksTitle = document.getElementById('emptyTasksTitle');
+  const emptyTasksSub = document.getElementById('emptyTasksSub');
 
   // Edit Task Modal refs
   const taskEditModalBackdrop = document.getElementById('taskEditModalBackdrop');
@@ -4904,6 +4934,46 @@
     }
   })();
   let taskFilter = 'all';
+  let completedGroupCollapsed = false;
+  let lastTaskEditTrigger = null;
+  let pendingTaskDelete = null;
+
+  function flushPendingTaskDelete() {
+    if (!pendingTaskDelete) return;
+    const job = pendingTaskDelete;
+    pendingTaskDelete = null;
+    clearTimeout(job.timer);
+    job.commit();
+  }
+
+  function scheduleTaskDeleteWithUndo(toastMsg, snapshotTasks, commitFn) {
+    flushPendingTaskDelete();
+    const timer = setTimeout(() => {
+      if (pendingTaskDelete && pendingTaskDelete.timer === timer) {
+        pendingTaskDelete = null;
+        commitFn();
+      }
+    }, 5000);
+    pendingTaskDelete = { timer, commit: commitFn };
+    showToast(toastMsg, {
+      actionLabel: tr('undo'),
+      duration: 5000,
+      onAction: () => {
+        if (pendingTaskDelete && pendingTaskDelete.timer === timer) {
+          clearTimeout(timer);
+          pendingTaskDelete = null;
+        }
+        tasksData = snapshotTasks;
+        saveTasksLocal();
+        renderTasksView();
+        showToast(tr('taskRestoredToast'));
+      },
+    });
+  }
+
+  window.addEventListener('beforeunload', () => {
+    flushPendingTaskDelete();
+  });
 
   function saveTasksLocal() {
     try {
@@ -4930,8 +5000,51 @@
     return tr('priorityMedium');
   }
 
-  function openTaskEditModal(task) {
+  function syncQuickDateChips() {
+    const val = taskDueDateInput?.value || '';
+    const todayKey = toDateKey(new Date());
+    const tomorrowKey = addDays(todayKey, 1);
+    const nextWeekKey = addDays(todayKey, 7);
+
+    taskQuickDueGroup?.querySelectorAll('[data-quick-due]').forEach((btn) => {
+      const mode = btn.dataset.quickDue;
+      const matched =
+        (mode === 'today' && val === todayKey) ||
+        (mode === 'tomorrow' && val === tomorrowKey) ||
+        (mode === 'nextweek' && val === nextWeekKey);
+      btn.classList.toggle('active', matched);
+      btn.setAttribute('aria-pressed', String(matched));
+    });
+
+    const isCustomDate = Boolean(val && val !== todayKey && val !== tomorrowKey && val !== nextWeekKey);
+    if (taskDateChipLabel) {
+      taskDateChipLabel.classList.toggle('active', isCustomDate);
+    }
+    if (taskDateChipText) {
+      taskDateChipText.textContent = isCustomDate ? formatDateLabel(val) : tr('pickDate');
+    }
+    if (taskClearDateBtn) {
+      taskClearDateBtn.classList.toggle('hidden', !val);
+    }
+  }
+
+  function setTaskFilter(nextFilter) {
+    taskFilter = nextFilter;
+    taskFilterBar?.querySelectorAll('[data-task-filter]').forEach((b) => {
+      const active = b.dataset.taskFilter === taskFilter;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('.task-stat-btn[data-stat-filter]').forEach((b) => {
+      const active = b.dataset.statFilter === taskFilter;
+      b.setAttribute('aria-pressed', String(active));
+    });
+    renderTasksView();
+  }
+
+  function openTaskEditModal(task, triggerEl = null) {
     if (!taskEditModalBackdrop || !task) return;
+    lastTaskEditTrigger = triggerEl || document.activeElement;
     editTaskIdInput.value = task.id;
     editTaskTitleInput.value = task.title || '';
     editTaskNotesInput.value = task.notes || '';
@@ -4944,6 +5057,10 @@
   function closeTaskEditModal() {
     if (!taskEditModalBackdrop) return;
     taskEditModalBackdrop.classList.add('hidden');
+    if (lastTaskEditTrigger && typeof lastTaskEditTrigger.focus === 'function' && document.contains(lastTaskEditTrigger)) {
+      lastTaskEditTrigger.focus();
+    }
+    lastTaskEditTrigger = null;
   }
 
   function sortTasksForDisplay(list) {
@@ -4957,12 +5074,101 @@
     });
   }
 
+  function buildTaskRowElement(task, todayKey) {
+    const row = document.createElement('article');
+    row.className = `task-item${task.completed ? ' completed' : ''}`;
+
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'task-check-btn';
+    checkBtn.setAttribute('aria-pressed', String(task.completed));
+    checkBtn.setAttribute('aria-label', `Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`);
+    checkBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+    checkBtn.addEventListener('click', () => {
+      task.completed = !task.completed;
+      saveTasksLocal();
+      renderTasksView();
+      syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { completed: task.completed }));
+    });
+
+    const main = document.createElement('div');
+    main.className = 'task-main';
+    main.addEventListener('click', () => openTaskEditModal(task, editBtn));
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'task-title';
+    titleEl.textContent = task.title;
+    main.appendChild(titleEl);
+
+    if (task.notes && task.notes.trim()) {
+      const notesEl = document.createElement('p');
+      notesEl.className = 'task-notes-preview';
+      notesEl.textContent = task.notes.trim();
+      main.appendChild(notesEl);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'task-meta';
+
+    const prioEl = document.createElement('span');
+    prioEl.className = `priority-pill ${task.priority || 'medium'}`;
+    prioEl.textContent = formatTaskPriority(task.priority);
+    meta.appendChild(prioEl);
+
+    if (task.dueDate) {
+      const dueEl = document.createElement('span');
+      const isOverdue = !task.completed && task.dueDate < todayKey;
+      const isToday = task.dueDate === todayKey;
+      dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : ''}`;
+      dueEl.textContent = isOverdue ? `${tr('overdue')} · ${formatDateLabel(task.dueDate)}` : formatDateLabel(task.dueDate);
+      meta.appendChild(dueEl);
+    }
+
+    main.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'task-actions';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'icon-btn';
+    editBtn.title = tr('editTask');
+    editBtn.setAttribute('aria-label', `Edit ${task.title}`);
+    editBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+    editBtn.addEventListener('click', () => openTaskEditModal(task, editBtn));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'icon-btn task-delete-btn';
+    delBtn.title = tr('deleteTask');
+    delBtn.setAttribute('aria-label', `Delete ${task.title}`);
+    delBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+    delBtn.addEventListener('click', () => {
+      const snapshot = tasksData.map((t) => ({ ...t }));
+      const deletedId = task.id;
+      tasksData = tasksData.filter((t) => t.id !== deletedId);
+      saveTasksLocal();
+      renderTasksView();
+      scheduleTaskDeleteWithUndo(tr('taskDeletedToast'), snapshot, () => {
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(deletedId)}`, 'DELETE'));
+      });
+    });
+
+    actions.append(editBtn, delBtn);
+    row.append(checkBtn, main, actions);
+    return row;
+  }
+
   function renderTasksView() {
     if (!tasksListEl) return;
     const todayKey = toDateKey(new Date());
     const openTasks = tasksData.filter((t) => !t.completed);
     const completedTasks = tasksData.filter((t) => t.completed);
+    const overdueTasks = openTasks.filter((t) => t.dueDate && t.dueDate < todayKey);
     const dueTodayTasks = openTasks.filter((t) => t.dueDate && t.dueDate <= todayKey);
+    const upcomingTasks = openTasks.filter((t) => !t.dueDate || t.dueDate > todayKey);
+    const totalCount = tasksData.length;
+    const completionPct = totalCount > 0 ? Math.round((completedTasks.length / totalCount) * 100) : 0;
 
     if (tasksOpenBadge) {
       tasksOpenBadge.textContent = trNum(openTasks.length);
@@ -4970,16 +5176,41 @@
     }
     if (tasksOpenCount) tasksOpenCount.textContent = trNum(openTasks.length);
     if (tasksDueTodayCount) tasksDueTodayCount.textContent = trNum(dueTodayTasks.length);
+    if (tasksDueTodayFoot) {
+      const todayStatCard = tasksDueTodayFoot.closest('.task-stat-btn');
+      if (overdueTasks.length > 0) {
+        tasksDueTodayFoot.textContent = tr('includesOverdue', { count: overdueTasks.length });
+        todayStatCard?.classList.add('has-overdue');
+      } else {
+        tasksDueTodayFoot.textContent = tr('tasksDueTodayFoot');
+        todayStatCard?.classList.remove('has-overdue');
+      }
+    }
     if (tasksCompletedCount) tasksCompletedCount.textContent = trNum(completedTasks.length);
+    if (tasksCompletionPct) tasksCompletionPct.textContent = `${trNum(completionPct)}%`;
+    if (tasksCompletionBarFill) tasksCompletionBarFill.style.width = `${completionPct}%`;
     if (clearCompletedTasksBtn) {
       clearCompletedTasksBtn.classList.toggle('hidden', completedTasks.length === 0);
     }
+
+    // Update filter counts
+    if (taskFilterCountAll) taskFilterCountAll.textContent = trNum(totalCount);
+    if (taskFilterCountToday) taskFilterCountToday.textContent = trNum(dueTodayTasks.length);
+    if (taskFilterCountUpcoming) taskFilterCountUpcoming.textContent = trNum(upcomingTasks.length);
+    if (taskFilterCountCompleted) taskFilterCountCompleted.textContent = trNum(completedTasks.length);
+
+    // Sync stat-card active state
+    document.querySelectorAll('.task-stat-btn[data-stat-filter]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.statFilter === taskFilter));
+    });
+
+    syncQuickDateChips();
 
     let visible = tasksData;
     if (taskFilter === 'today') {
       visible = dueTodayTasks;
     } else if (taskFilter === 'upcoming') {
-      visible = openTasks.filter((t) => !t.dueDate || t.dueDate > todayKey);
+      visible = upcomingTasks;
     } else if (taskFilter === 'completed') {
       visible = completedTasks;
     }
@@ -4987,104 +5218,142 @@
 
     tasksListEl.innerHTML = '';
     if (visible.length === 0) {
+      if (emptyTasksTitle && emptyTasksSub) {
+        if (taskFilter === 'today') {
+          emptyTasksTitle.textContent = tr('emptyTodayTitle');
+          emptyTasksSub.textContent = tr('emptyTodaySub');
+        } else if (taskFilter === 'upcoming') {
+          emptyTasksTitle.textContent = tr('emptyUpcomingTitle');
+          emptyTasksSub.textContent = tr('emptyUpcomingSub');
+        } else if (taskFilter === 'completed') {
+          emptyTasksTitle.textContent = tr('emptyCompletedTitle');
+          emptyTasksSub.textContent = tr('emptyCompletedSub');
+        } else {
+          emptyTasksTitle.textContent = tr('noTasksYet');
+          emptyTasksSub.textContent = tr('noTasksSub');
+        }
+      }
       emptyTasksState?.classList.remove('hidden');
       return;
     }
     emptyTasksState?.classList.add('hidden');
 
-    for (const task of visible) {
-      const row = document.createElement('article');
-      row.className = `task-item${task.completed ? ' completed' : ''}`;
+    if (taskFilter === 'all') {
+      const groups = [
+        { key: 'overdue', label: tr('groupOverdue'), items: visible.filter((t) => !t.completed && t.dueDate && t.dueDate < todayKey) },
+        { key: 'today', label: tr('groupToday'), items: visible.filter((t) => !t.completed && t.dueDate === todayKey) },
+        { key: 'upcoming', label: tr('groupUpcoming'), items: visible.filter((t) => !t.completed && t.dueDate && t.dueDate > todayKey) },
+        { key: 'anytime', label: tr('groupAnytime'), items: visible.filter((t) => !t.completed && !t.dueDate) },
+        { key: 'completed', label: tr('groupCompleted'), items: visible.filter((t) => t.completed), collapsible: true },
+      ].filter((g) => g.items.length > 0);
 
-      const checkBtn = document.createElement('button');
-      checkBtn.type = 'button';
-      checkBtn.className = 'task-check-btn';
-      checkBtn.setAttribute('aria-pressed', String(task.completed));
-      checkBtn.setAttribute('aria-label', `Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`);
-      checkBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
-      checkBtn.addEventListener('click', () => {
-        task.completed = !task.completed;
-        saveTasksLocal();
-        renderTasksView();
-        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { completed: task.completed }));
-      });
+      const showHeaders = groups.length > 1 || (groups.length === 1 && groups[0].key === 'overdue');
 
-      const main = document.createElement('div');
-      main.className = 'task-main';
+      for (const group of groups) {
+        if (!showHeaders && !group.collapsible) {
+          for (const task of group.items) {
+            tasksListEl.appendChild(buildTaskRowElement(task, todayKey));
+          }
+          continue;
+        }
 
-      const titleEl = document.createElement('span');
-      titleEl.className = 'task-title';
-      titleEl.textContent = task.title;
-      main.appendChild(titleEl);
+        const section = document.createElement('div');
+        section.className = `task-group ${group.key}${group.collapsible && completedGroupCollapsed ? ' collapsed' : ''}`;
 
-      if (task.notes && task.notes.trim()) {
-        const notesEl = document.createElement('p');
-        notesEl.className = 'task-notes-preview';
-        notesEl.textContent = task.notes.trim();
-        main.appendChild(notesEl);
+        const header = document.createElement('div');
+        header.className = 'task-group-header';
+
+        if (group.collapsible) {
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'task-group-toggle';
+          toggleBtn.setAttribute('aria-expanded', String(!completedGroupCollapsed));
+          toggleBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>${group.label}</span><span class="task-group-count">${trNum(group.items.length)}</span>`;
+          toggleBtn.addEventListener('click', () => {
+            completedGroupCollapsed = !completedGroupCollapsed;
+            section.classList.toggle('collapsed', completedGroupCollapsed);
+            toggleBtn.setAttribute('aria-expanded', String(!completedGroupCollapsed));
+          });
+          header.appendChild(toggleBtn);
+        } else {
+          const label = document.createElement('span');
+          label.className = 'task-group-label';
+          label.innerHTML = `<i class="task-group-dot" aria-hidden="true"></i><span>${group.label}</span><span class="task-group-count">${trNum(group.items.length)}</span>`;
+          header.appendChild(label);
+        }
+
+        const itemsWrap = document.createElement('div');
+        itemsWrap.className = 'task-group-items';
+        for (const task of group.items) {
+          itemsWrap.appendChild(buildTaskRowElement(task, todayKey));
+        }
+
+        section.append(header, itemsWrap);
+        tasksListEl.appendChild(section);
       }
-
-      const meta = document.createElement('div');
-      meta.className = 'task-meta';
-
-      const prioEl = document.createElement('span');
-      prioEl.className = `priority-pill ${task.priority || 'medium'}`;
-      prioEl.textContent = formatTaskPriority(task.priority);
-      meta.appendChild(prioEl);
-
-      if (task.dueDate) {
-        const dueEl = document.createElement('span');
-        const isOverdue = !task.completed && task.dueDate < todayKey;
-        const isToday = task.dueDate === todayKey;
-        dueEl.className = `task-due-pill${isOverdue ? ' overdue' : isToday ? ' today' : ''}`;
-        dueEl.textContent = isOverdue ? `${tr('overdue')} · ${formatDateLabel(task.dueDate)}` : formatDateLabel(task.dueDate);
-        meta.appendChild(dueEl);
-      }
-
-      main.appendChild(meta);
-
-      const actions = document.createElement('div');
-      actions.className = 'task-actions';
-
-      const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.className = 'icon-btn';
-      editBtn.title = tr('editTask');
-      editBtn.setAttribute('aria-label', `Edit ${task.title}`);
-      editBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
-      editBtn.addEventListener('click', () => openTaskEditModal(task));
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'icon-btn';
-      delBtn.title = tr('deleteTask');
-      delBtn.setAttribute('aria-label', `Delete ${task.title}`);
-      delBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-      delBtn.addEventListener('click', () => {
-        tasksData = tasksData.filter((t) => t.id !== task.id);
-        saveTasksLocal();
-        renderTasksView();
-        showToast(tr('taskDeletedToast'));
-        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'DELETE'));
-      });
-
-      actions.append(editBtn, delBtn);
-      row.append(checkBtn, main, actions);
-      tasksListEl.appendChild(row);
+      return;
     }
+
+    for (const task of visible) {
+      tasksListEl.appendChild(buildTaskRowElement(task, todayKey));
+    }
+  }
+
+  // Interactive Stat Cards -> Filter sync
+  document.querySelectorAll('.task-stat-btn[data-stat-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setTaskFilter(btn.dataset.statFilter || 'all');
+    });
+  });
+
+  // Quick Due Date chips
+  if (taskQuickDueGroup) {
+    taskQuickDueGroup.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-quick-due]');
+      if (!chip || !taskDueDateInput) return;
+      const todayKey = toDateKey(new Date());
+      const map = {
+        today: todayKey,
+        tomorrow: addDays(todayKey, 1),
+        nextweek: addDays(todayKey, 7),
+      };
+      const targetDate = map[chip.dataset.quickDue] || '';
+      taskDueDateInput.value = taskDueDateInput.value === targetDate ? '' : targetDate;
+      syncQuickDateChips();
+    });
+  }
+
+  if (taskDueDateInput) {
+    taskDueDateInput.addEventListener('change', syncQuickDateChips);
+  }
+
+  if (taskClearDateBtn) {
+    taskClearDateBtn.addEventListener('click', () => {
+      if (taskDueDateInput) taskDueDateInput.value = '';
+      syncQuickDateChips();
+    });
+  }
+
+  // Quick Priority chips
+  if (taskQuickPriorityGroup) {
+    taskQuickPriorityGroup.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-quick-priority]');
+      if (!chip) return;
+      const val = chip.dataset.quickPriority || 'medium';
+      if (taskPriorityInput) taskPriorityInput.value = val;
+      taskQuickPriorityGroup.querySelectorAll('[data-quick-priority]').forEach((b) => {
+        const active = b.dataset.quickPriority === val;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+    });
   }
 
   if (taskFilterBar) {
     taskFilterBar.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-task-filter]');
       if (!btn) return;
-      taskFilter = btn.dataset.taskFilter;
-      taskFilterBar.querySelectorAll('[data-task-filter]').forEach((b) => {
-        const active = b.dataset.taskFilter === taskFilter;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      renderTasksView();
+      setTaskFilter(btn.dataset.taskFilter);
     });
   }
 
@@ -5108,14 +5377,10 @@
       saveTasksLocal();
       taskTitleInput.value = '';
       if (taskFilter === 'completed') {
-        taskFilter = 'all';
-        taskFilterBar?.querySelectorAll('[data-task-filter]').forEach((b) => {
-          const active = b.dataset.taskFilter === 'all';
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
+        setTaskFilter('all');
+      } else {
+        renderTasksView();
       }
-      renderTasksView();
       showToast(tr('taskAddedToast'));
       syncToApi(() => apiRequest('/api/tasks', 'POST', newTask));
     });
@@ -5123,11 +5388,13 @@
 
   if (clearCompletedTasksBtn) {
     clearCompletedTasksBtn.addEventListener('click', () => {
+      const snapshot = tasksData.map((t) => ({ ...t }));
       tasksData = tasksData.filter((t) => !t.completed);
       saveTasksLocal();
       renderTasksView();
-      showToast(tr('tasksClearedToast'));
-      syncToApi(() => apiRequest('/api/tasks/completed', 'DELETE'));
+      scheduleTaskDeleteWithUndo(tr('tasksClearedToast'), snapshot, () => {
+        syncToApi(() => apiRequest('/api/tasks/completed', 'DELETE'));
+      });
     });
   }
 
@@ -5141,6 +5408,20 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && taskEditModalBackdrop && !taskEditModalBackdrop.classList.contains('hidden')) {
       closeTaskEditModal();
+      return;
+    }
+    // Quick keyboard shortcut: press "/" or "n" on /tasks to focus quick-add
+    if (
+      activeView === 'tasks' &&
+      (e.key === '/' || e.key === 'n') &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) &&
+      (!taskEditModalBackdrop || taskEditModalBackdrop.classList.contains('hidden'))
+    ) {
+      e.preventDefault();
+      taskTitleInput?.focus();
     }
   });
 
@@ -5175,12 +5456,14 @@
     deleteTaskModalBtn.addEventListener('click', () => {
       const id = editTaskIdInput.value;
       if (!id) return;
+      const snapshot = tasksData.map((t) => ({ ...t }));
       tasksData = tasksData.filter((t) => t.id !== id);
       saveTasksLocal();
       closeTaskEditModal();
       renderTasksView();
-      showToast(tr('taskDeletedToast'));
-      syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'DELETE'));
+      scheduleTaskDeleteWithUndo(tr('taskDeletedToast'), snapshot, () => {
+        syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'DELETE'));
+      });
     });
   }
 
