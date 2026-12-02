@@ -5620,6 +5620,45 @@
     }
   });
 
+  const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+  if (deleteAccountBtn) {
+    deleteAccountBtn.addEventListener('click', async () => {
+      if (!currentUser || isAdminRole(currentUser.role) || isStandaloneOfflineApp()) return;
+      const typed = window.prompt(
+        'This will permanently delete your Cadence account and all habits, tasks, checklists, and reflections.\n\nType DELETE to confirm:'
+      );
+      if (!typed) return;
+      if (typed.trim().toUpperCase() !== 'DELETE') {
+        showToast('Account deletion cancelled — confirmation did not match DELETE');
+        return;
+      }
+      deleteAccountBtn.disabled = true;
+      try {
+        await apiRequest('/api/auth/account', 'DELETE', { confirmation: 'DELETE' });
+        disconnectRealtimeSync();
+        currentUser = null;
+        isOfflineMode = false;
+        state = { theme: state.theme || 'light', habits: [], logs: {} };
+        try {
+          clearCachedUser();
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(OFFLINE_QUEUE_KEY);
+          localStorage.removeItem('cadence_tasks_v1');
+          localStorage.removeItem('cadence_checklists_v1');
+        } catch { /* ignore */ }
+        if (window.location.protocol !== 'file:') {
+          window.history.replaceState({}, '', '/');
+        }
+        setAuthMode('login');
+        showAuthScreen('Your account and all data have been permanently deleted.');
+      } catch (err) {
+        showToast(err.message || 'Could not delete account');
+      } finally {
+        deleteAccountBtn.disabled = false;
+      }
+    });
+  }
+
   // Initial setup: keep #appView hidden until hydrateFromApi verifies authentication
   if (window.CadenceI18n) window.CadenceI18n.applyStaticTranslations();
   buildIconPicker();

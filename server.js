@@ -135,6 +135,14 @@ app.get(Array.from(PUBLIC_FILES), (req, res) => {
   res.sendFile(path.join(__dirname, req.path.slice(1)));
 });
 
+app.get('/privacy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'privacy.html'));
+});
+
+app.get('/terms', (req, res) => {
+  res.sendFile(path.join(__dirname, 'terms.html'));
+});
+
 function formatDateKey(value) {
   if (!value) return '';
   if (typeof value === 'string') return value.slice(0, 10);
@@ -963,6 +971,49 @@ app.post('/api/auth/deactivate', requireAuth, async (req, res) => {
       details: 'User temporarily deactivated account until next login',
       ipAddress: getClientIp(req),
     });
+
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/auth/account', requireAuth, async (req, res) => {
+  try {
+    if (req.user.role !== 'user') {
+      return res.status(403).json({ error: 'Staff and admin accounts cannot be self-deleted.' });
+    }
+
+    const confirmation = String(req.body?.confirmation || '').trim().toUpperCase();
+    if (confirmation !== 'DELETE') {
+      return res.status(400).json({ error: 'Please type DELETE to permanently delete your account.' });
+    }
+
+    const userId = req.user.id;
+    const username = req.user.username;
+
+    await writeAuditLog({
+      actorId: userId,
+      actorUsername: username,
+      action: 'account.deleted',
+      targetId: userId,
+      targetLabel: username,
+      details: 'User permanently deleted account and all associated data',
+      ipAddress: getClientIp(req),
+    });
+
+    await query('DELETE FROM users WHERE id = $1', [userId]);
+
+    const clients = sseClientsByUser.get(userId);
+    if (clients) {
+      for (const client of clients) {
+        try {
+          client.res.end();
+        } catch { /* ignore */ }
+      }
+      sseClientsByUser.delete(userId);
+    }
 
     clearSessionCookie(req, res);
     res.json({ ok: true });

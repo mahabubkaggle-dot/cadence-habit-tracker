@@ -211,6 +211,12 @@
         Password must be at least 8 characters and include a letter and a number.
       </p>
 
+      <div class="auth-legal-footer">
+        <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+        <span aria-hidden="true">·</span>
+        <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>
+      </div>
+
       <div id="authPortalSwitch" class="auth-portal-switch hidden">
         <a id="portalSwitchLink" href="/" class="portal-link">Back to User Sign In</a>
       </div>
@@ -1223,13 +1229,26 @@
                 </div>
                 <button id="deactivateAccountBtn" type="button" class="btn btn-danger" data-i18n="deactivateBtn">Deactivate</button>
               </div>
-              <div class="settings-action-row">
+              <div class="settings-action-row" style="margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border);">
                 <div>
                   <h4 class="settings-item-title danger-title" data-i18n="clearAllTitle">Clear All Progress &amp; Data</h4>
                   <p class="settings-item-desc" data-i18n="clearAllDesc">Permanently delete all habits, streaks, check-ins, and reflections for your account.</p>
                 </div>
                 <button id="clearDataBtn" type="button" class="btn btn-danger" data-i18n="clearAllBtn">Clear All Data</button>
               </div>
+              <div id="deleteAccountRow" class="settings-action-row">
+                <div>
+                  <h4 class="settings-item-title danger-title">Delete Account Permanently</h4>
+                  <p class="settings-item-desc">Permanently delete your account, profile, habits, tasks, checklists, and reflections. This cannot be undone.</p>
+                </div>
+                <button id="deleteAccountBtn" type="button" class="btn btn-danger">Delete Account</button>
+              </div>
+            </div>
+
+            <div class="settings-legal-footer">
+              <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+              <span aria-hidden="true">·</span>
+              <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>
             </div>
           </section>
         </div>

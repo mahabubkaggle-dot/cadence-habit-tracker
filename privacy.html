@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Cadence</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #0c1010;
+      --surface: #141918;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef3f2;
+      --muted: #98a6a3;
+      --accent: #2dd4bf;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f8f7;
+        --surface: #ffffff;
+        --border: rgba(15, 23, 22, 0.1);
+        --text: #141f1d;
+        --muted: #52605d;
+        --accent: #0f766e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 32px 16px 64px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .back {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.65rem; letter-spacing: -0.02em; }
+    .updated { margin: 0 0 24px; color: var(--muted); font-size: 0.85rem; }
+    h2 { margin: 26px 0 8px; font-size: 1.08rem; }
+    p, li { color: var(--muted); font-size: 0.94rem; }
+    ul { padding-left: 20px; }
+    a { color: var(--accent); }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 16px;
+      font-size: 0.84rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <a class="brand" href="/">Cadence — Daily Habit &amp; Progress Journal</a>
+      <a class="back" href="/">← Back to Cadence</a>
+    </div>
+
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: December 2026</p>
+
+    <p>Cadence ("we", "our", or "the App") respects your privacy. This Privacy Policy explains what information is collected when you use the Cadence web application and offline mobile app, how it is used, and how you can export or permanently delete your data at any time.</p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account Information:</strong> When you create an account or sign in with Google, we store your display name, username, email address, and (if you sign in with Google or upload one) your profile picture URL.</li>
+      <li><strong>Your Journal Content:</strong> Habits, daily check-ins, streaks, notes, daily reflections, energy/mood selections, tasks, subtasks, tags, and checklists that you create inside Cadence.</li>
+      <li><strong>Offline Local Storage:</strong> Cadence caches your data locally in your browser or mobile app storage so the app works offline and syncs when you reconnect. In the standalone offline Android APK, all data stays strictly on your device.</li>
+    </ul>
+
+    <h2>2. How We Use Your Information</h2>
+    <ul>
+      <li>To authenticate your account and keep your habits, tasks, checklists, and reflections synced across your devices.</li>
+      <li>To send account-related emails (such as email verification or password reset links) when requested by you.</li>
+      <li>We <strong>never</strong> sell, rent, or share your personal data with advertisers or data brokers, and we do not run third-party advertising trackers.</li>
+    </ul>
+
+    <h2>3. Third-Party Services</h2>
+    <ul>
+      <li><strong>Google OAuth 2.0:</strong> If you choose "Continue with Google", we request only basic profile scopes (<code>openid</code>, <code>email</code>, <code>profile</code>) to verify your identity and display your name and avatar.</li>
+      <li><strong>Hosting &amp; Database:</strong> Cloud-synced accounts are hosted on Render with PostgreSQL database storage (Neon) encrypted in transit over HTTPS/TLS.</li>
+      <li><strong>Daily Quotes:</strong> The web app fetches public inspirational quotes via our server without sending any personal user data.</li>
+    </ul>
+
+    <h2>4. Your Data Controls &amp; Deletion</h2>
+    <ul>
+      <li><strong>Export Your Data:</strong> Download a complete JSON backup anytime from <strong>Settings → Data &amp; Backups → Export JSON</strong>.</li>
+      <li><strong>Clear Progress:</strong> Delete all habits, check-ins, and reflections while keeping your account from <strong>Settings → Data &amp; Backups</strong>.</li>
+      <li><strong>Permanent Account Deletion:</strong> Permanently delete your account and all associated data (habits, logs, tasks, checklists, reflections, and sessions) directly from <strong>Settings → Data &amp; Backups → Delete Account Permanently</strong>. Deletion is immediate and irreversible.</li>
+    </ul>
+
+    <h2>5. Contact</h2>
+    <p>If you have any questions about this Privacy Policy or your data, please contact the Cadence team via the project repository or support email listed in the app store listing.</p>
+
+    <footer>
+      <a href="/">Home</a>
+      <a href="/terms">Terms of Service</a>
+    </footer>
+  </main>
+</body>
+</html>

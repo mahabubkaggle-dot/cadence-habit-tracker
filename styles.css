@@ -8699,9 +8699,40 @@ html[lang="bn"] .task-quick-tag-input:focus {
   font-size: 0.74rem !important;
 }
 
+.auth-legal-footer,
+.settings-legal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.76rem;
+  color: var(--text-faint);
+}
+
+.settings-legal-footer {
+  justify-content: flex-start;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.auth-legal-footer a,
+.settings-legal-footer a {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+
+.auth-legal-footer a:hover,
+.settings-legal-footer a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 /* Standalone Offline Android APK Mode */
 body.standalone-offline-apk #logoutBtn,
 body.standalone-offline-apk #deactivateAccountRow,
+body.standalone-offline-apk #deleteAccountRow,
 body.standalone-offline-apk #installAppMenuBtn,
 body.standalone-offline-apk #installAppRow,
 body.standalone-offline-apk #offlineStatusBar,
