@@ -4896,7 +4896,11 @@
   const tasksCompletionBarFill = document.getElementById('tasksCompletionBarFill');
   const clearCompletedTasksBtn = document.getElementById('clearCompletedTasksBtn');
   const taskQuickAddForm = document.getElementById('taskQuickAddForm');
+  const taskQuickPlusBtn = document.getElementById('taskQuickPlusBtn');
   const taskTitleInput = document.getElementById('taskTitleInput');
+  const taskTitleClearBtn = document.getElementById('taskTitleClearBtn');
+  const taskTitleCharCount = document.getElementById('taskTitleCharCount');
+  const taskAddBtn = document.getElementById('taskAddBtn');
   const taskPriorityInput = document.getElementById('taskPriorityInput');
   const taskDueDateInput = document.getElementById('taskDueDateInput');
   const taskQuickDueGroup = document.getElementById('taskQuickDueGroup');
@@ -5680,8 +5684,20 @@
 
   function syncQuickAddExpandedState() {
     if (!taskQuickAddForm) return;
+    const rawVal = taskTitleInput?.value || '';
+    const trimmed = rawVal.trim();
+    if (taskAddBtn) taskAddBtn.disabled = !trimmed;
+    if (taskTitleClearBtn) taskTitleClearBtn.classList.toggle('hidden', !rawVal);
+    if (taskTitleCharCount) {
+      const showCount = rawVal.length >= 140;
+      taskTitleCharCount.classList.toggle('hidden', !showCount);
+      if (showCount) {
+        taskTitleCharCount.textContent = `${trNum(rawVal.length)}/${trNum(180)}`;
+        taskTitleCharCount.classList.toggle('near-limit', rawVal.length >= 165);
+      }
+    }
     const hasDraft = Boolean(
-      (taskTitleInput?.value || '').trim() ||
+      trimmed ||
       (taskDueDateInput?.value || '') ||
       quickDraftTags.length > 0 ||
       (taskDatePopover && !taskDatePopover.classList.contains('hidden'))
@@ -5689,8 +5705,41 @@
     taskQuickAddForm.classList.toggle('is-expanded', hasDraft);
   }
 
+  if (taskQuickPlusBtn) {
+    taskQuickPlusBtn.addEventListener('click', () => {
+      taskTitleInput?.focus();
+    });
+  }
+
+  if (taskTitleClearBtn) {
+    taskTitleClearBtn.addEventListener('click', () => {
+      if (taskTitleInput) taskTitleInput.value = '';
+      syncQuickAddExpandedState();
+      taskTitleInput?.focus();
+    });
+  }
+
   if (taskTitleInput) {
     taskTitleInput.addEventListener('input', syncQuickAddExpandedState);
+  }
+
+  // Keep quick-add expanded reliably when clicking chips inside it, and let Escape exit from anywhere in the form
+  if (taskQuickAddForm) {
+    taskQuickAddForm.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.task-quick-meta')) {
+        taskQuickAddForm.classList.add('is-expanded');
+      }
+    });
+    taskQuickAddForm.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (!taskDatePopover || taskDatePopover.classList.contains('hidden'))) {
+        e.preventDefault();
+        resetQuickAddFormState();
+        taskQuickAddForm.classList.remove('is-expanded');
+        if (document.activeElement && taskQuickAddForm.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      }
+    });
   }
 
   if (taskDateChipLabel && taskDatePopover) {
@@ -5925,7 +5974,10 @@
     taskQuickAddForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const rawTitle = (taskTitleInput.value || '').trim();
-      if (!rawTitle) return;
+      if (!rawTitle) {
+        taskTitleInput?.focus();
+        return;
+      }
       const pendingTagText = (taskQuickTagInput?.value || '').trim();
       const parsed = extractInlineHashtags(rawTitle);
       const title = parsed.title;
@@ -5935,7 +5987,8 @@
         ...(pendingTagText ? pendingTagText.split(',') : []),
       ]);
       const priority = taskPriorityInput?.value || 'medium';
-      const dueDate = taskDueDateInput?.value || '';
+      // Smart context default: if adding from "Today" filter with no date chosen, default to today so it doesn't vanish
+      const dueDate = taskDueDateInput?.value || (taskFilter === 'today' ? toDateKey(new Date()) : '');
       const newTask = {
         id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         title,

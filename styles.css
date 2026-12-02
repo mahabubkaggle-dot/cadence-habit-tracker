@@ -5475,10 +5475,57 @@ button, input, select, textarea {
   justify-content: center;
   width: 26px;
   height: 26px;
+  padding: 0;
+  border: none;
   border-radius: 7px;
   color: var(--accent);
   background: var(--accent-soft);
+  cursor: pointer;
   flex-shrink: 0;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.task-quick-plus:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.task-char-count {
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.task-char-count.near-limit {
+  color: var(--warning);
+}
+
+.task-title-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.task-title-clear:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.task-submit-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .task-title-input {

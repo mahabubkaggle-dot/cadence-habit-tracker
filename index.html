@@ -628,13 +628,17 @@
       </div>
 
       <section class="card tasks-panel">
-        <form id="taskQuickAddForm" class="task-quick-add">
+        <form id="taskQuickAddForm" class="task-quick-add" novalidate>
           <div class="task-quick-top">
-            <span class="task-quick-plus" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            </span>
-            <input id="taskTitleInput" type="text" class="task-title-input" maxlength="180" required placeholder="Add a new task..." data-i18n-placeholder="phAddTask" aria-label="New task title" />
-            <button type="submit" id="taskAddBtn" class="btn btn-primary btn-sm task-submit-btn">
+            <button type="button" id="taskQuickPlusBtn" class="task-quick-plus" aria-label="Focus new task input" tabindex="-1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            </button>
+            <input id="taskTitleInput" type="text" class="task-title-input" maxlength="180" autocomplete="off" placeholder="Add a new task..." data-i18n-placeholder="phAddTask" aria-label="New task title" />
+            <span id="taskTitleCharCount" class="task-char-count hidden" aria-live="polite"></span>
+            <button type="button" id="taskTitleClearBtn" class="task-title-clear hidden" aria-label="Clear task input" title="Clear">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+            <button type="submit" id="taskAddBtn" class="btn btn-primary btn-sm task-submit-btn" disabled>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               <span data-i18n="addTask">Add</span>
             </button>
