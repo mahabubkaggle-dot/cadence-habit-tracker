@@ -6761,6 +6761,17 @@ html[lang="bn"] .task-quick-tag-input:focus {
   transition: max-height 0.18s ease, opacity 0.16s ease, margin-top 0.16s ease;
 }
 
+.task-item .task-subtasks-inline {
+  max-height: 0;
+  opacity: 0;
+  margin-top: 0;
+  padding-top: 0;
+  border-top-color: transparent;
+  overflow: hidden;
+  pointer-events: none;
+  transition: max-height 0.2s ease, opacity 0.16s ease, margin-top 0.16s ease, padding-top 0.16s ease, border-color 0.16s ease;
+}
+
 .task-item.is-active .task-actions,
 .task-item:focus-within .task-actions,
 .task-item:has(.task-delete-btn.is-armed) .task-actions {
@@ -6775,6 +6786,17 @@ html[lang="bn"] .task-quick-tag-input:focus {
   margin-top: 5px;
 }
 
+.task-item.is-active .task-subtasks-inline,
+.task-item:focus-within .task-subtasks-inline,
+.task-item .task-subtasks-inline.is-pinned {
+  max-height: 360px;
+  opacity: 1;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top-color: var(--border);
+  pointer-events: auto;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .task-item:hover .task-actions {
     opacity: 1;
@@ -6784,6 +6806,14 @@ html[lang="bn"] .task-quick-tag-input:focus {
     max-height: 3.4em;
     opacity: 1;
     margin-top: 5px;
+  }
+  .task-item:hover .task-subtasks-inline {
+    max-height: 360px;
+    opacity: 1;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top-color: var(--border);
+    pointer-events: auto;
   }
 }
 

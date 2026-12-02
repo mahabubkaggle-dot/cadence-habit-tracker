@@ -615,9 +615,10 @@
       requestAnimationFrame(() => ta.focus());
     }
 
-    if (expandedSubtaskCards.has(task.id)) {
+    const isSubtasksPinned = expandedSubtaskCards.has(task.id);
+    if (taskSubtasks.length > 0 || isSubtasksPinned) {
       const subWrap = document.createElement('div');
-      subWrap.className = 'task-subtasks-inline';
+      subWrap.className = `task-subtasks-inline${isSubtasksPinned ? ' is-pinned' : ''}`;
       for (const st of taskSubtasks) {
         const subRow = document.createElement('div');
         subRow.className = `task-subtask-row${st.completed ? ' done' : ''}`;
@@ -654,7 +655,7 @@
         subWrap.appendChild(subRow);
       }
 
-      if (taskSubtasks.length < 12) {
+      if (isSubtasksPinned && taskSubtasks.length < 12) {
         const addSubRow = document.createElement('div');
         addSubRow.className = 'task-subtask-add-inline';
         const subInput = document.createElement('input');
@@ -1247,6 +1248,18 @@
       if (openCardMenuId && !e.target.closest('.task-actions')) {
         openCardMenuId = null;
         renderTasksView();
+      }
+      if (expandedSubtaskCards.size > 0) {
+        const clickedCard = e.target.closest('.task-item');
+        const clickedId = clickedCard?.dataset?.taskId || null;
+        let changed = false;
+        for (const id of [...expandedSubtaskCards]) {
+          if (id !== clickedId) {
+            expandedSubtaskCards.delete(id);
+            changed = true;
+          }
+        }
+        if (changed) renderTasksView();
       }
       if (activeTaskCardId && tasksListEl && !tasksListEl.contains(e.target)) {
         activeTaskCardId = null;
