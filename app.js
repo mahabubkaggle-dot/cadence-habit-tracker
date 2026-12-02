@@ -2600,9 +2600,77 @@
     }
   }
 
+  const DAILY_QUOTES = [
+    { en: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', bn: 'আমরা বারবার যা করি, তা-ই আমাদের পরিচয়। উৎকর্ষ কোনো একক কাজ নয়, এটি একটি অভ্যাস।', author: 'Aristotle', authorBn: 'অ্যারিস্টটল' },
+    { en: 'You do not rise to the level of your goals. You fall to the level of your systems.', bn: 'আপনি আপনার লক্ষ্যের স্তরে ওঠেন না; আপনি আপনার সিস্টেমের স্তরে নেমে আসেন।', author: 'James Clear', authorBn: 'জেমস ক্লিয়ার' },
+    { en: 'Small daily improvements over time lead to stunning results.', bn: 'প্রতিদিনের ছোট ছোট উন্নতি সময়ের সাথে অসাধারণ ফল এনে দেয়।', author: 'Robin Sharma', authorBn: 'রবিন শর্মা' },
+    { en: 'How we spend our days is, of course, how we spend our lives.', bn: 'আমরা আমাদের প্রতিটি দিন যেভাবে কাটাই, সেভাবেই আমাদের জীবন কাটে।', author: 'Annie Dillard', authorBn: 'অ্যানি ডিলার্ড' },
+    { en: 'A journey of a thousand miles begins with a single step.', bn: 'হাজার মাইলের যাত্রা শুরু হয় একটি মাত্র পদক্ষেপ দিয়ে।', author: 'Lao Tzu', authorBn: 'লাও জু' },
+    { en: 'Success is the sum of small efforts, repeated day in and day out.', bn: 'সাফল্য হলো প্রতিদিন বারবার করা ছোট ছোট প্রচেষ্টার সমষ্টি।', author: 'Robert Collier', authorBn: 'রবার্ট কলিয়ার' },
+    { en: 'You cannot cross the sea merely by standing and staring at the water.', bn: 'শুধু দাঁড়িয়ে জল দেখলেই সমুদ্র পাড়ি দেওয়া যায় না।', author: 'Rabindranath Tagore', authorBn: 'রবীন্দ্রনাথ ঠাকুর' },
+    { en: 'Discipline is choosing between what you want now and what you want most.', bn: 'শৃঙ্খলা হলো এখন যা চাইছেন আর সবচেয়ে বেশি যা চান—এই দুটির মধ্যে সঠিকটি বেছে নেওয়া।', author: 'Abraham Lincoln', authorBn: 'আব্রাহাম লিংকন' },
+    { en: 'The secret of your future is hidden in your daily routine.', bn: 'আপনার ভবিষ্যতের রহস্য লুকিয়ে আছে আপনার দৈনন্দিন রুটিনে।', author: 'Mike Murdock', authorBn: 'মাইক মার্ডক' },
+    { en: 'Waste no more time arguing about what a good person should be. Be one.', bn: 'ভালো মানুষ কেমন হওয়া উচিত তা নিয়ে তর্ক করে সময় নষ্ট করবেন না। নিজেই তেমন হোন।', author: 'Marcus Aurelius', authorBn: 'মার্কাস অরেলিয়াস' },
+    { en: 'Consistency is what transforms average into excellence.', bn: 'ধারাবাহিকতাই সাধারণকে অসাধারণে রূপান্তরিত করে।', author: 'Tony Robbins', authorBn: 'টনি রবিনস' },
+    { en: 'Do something today that your future self will thank you for.', bn: 'আজ এমন কিছু করুন যার জন্য আপনার ভবিষ্যতের আমিকে ধন্যবাদ দিতে ইচ্ছে করবে।', author: 'Sean Patrick Flanery', authorBn: 'শন প্যাট্রিক ফ্ল্যানারি' },
+    { en: 'It does not matter how slowly you go as long as you do not stop.', bn: 'আপনি কতটা ধীরে এগোচ্ছেন তা গুরুত্বপূর্ণ নয়, যতক্ষণ না আপনি থেমে যাচ্ছেন।', author: 'Confucius', authorBn: 'কনফুসিয়াস' },
+    { en: 'Motivation gets you going, but habit keeps you growing.', bn: 'অনুপ্রেরণা আপনাকে শুরু করতে সাহায্য করে, কিন্তু অভ্যাস আপনাকে এগিয়ে নিয়ে যায়।', author: 'John C. Maxwell', authorBn: 'জন সি. ম্যাক্সওয়েল' },
+    { en: 'First forget inspiration. Habit is more dependable.', bn: 'প্রথমে অনুপ্রেরণার অপেক্ষা ছাড়ুন। অভ্যাস অনেক বেশি নির্ভরযোগ্য।', author: 'Octavia E. Butler', authorBn: 'অক্টাভিয়া ই. বাটলার' },
+    { en: 'Well begun is half done.', bn: 'সুন্দর শুরু মানেই অর্ধেক কাজ সম্পন্ন।', author: 'Aristotle', authorBn: 'অ্যারিস্টটল' },
+    { en: 'Focus on being productive instead of busy.', bn: 'ব্যস্ত থাকার চেয়ে কার্যকর হওয়ার দিকে মনোযোগ দিন।', author: 'Tim Ferriss', authorBn: 'টিম ফেরিস' },
+    { en: 'Luck is what happens when preparation meets opportunity.', bn: 'প্রস্তুতি আর সুযোগের মিলনকেই আমরা ভাগ্য বলি।', author: 'Seneca', authorBn: 'সেনেকা' },
+    { en: 'Action is the foundational key to all success.', bn: 'কাজ শুরু করাই সকল সাফল্যের মূল চাবিকাঠি।', author: 'Pablo Picasso', authorBn: 'পাবলো পিকাসো' },
+    { en: 'What you do every day matters more than what you do once in a while.', bn: 'মাঝে মাঝে যা করেন তার চেয়ে প্রতিদিন যা করেন, তা অনেক বেশি গুরুত্বপূর্ণ।', author: 'Gretchen Rubin', authorBn: 'গ্রেচেন রুবিন' },
+  ];
+
+  let quoteOffset = 0;
+
+  function getQuoteForDate(dateKey, offset = 0) {
+    let hash = 0;
+    const str = String(dateKey || '2026-01-01');
+    for (let i = 0; i < str.length; i++) {
+      hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+    }
+    const idx = (hash + offset) % DAILY_QUOTES.length;
+    return DAILY_QUOTES[idx];
+  }
+
+  function renderDailyQuote() {
+    const textEl = document.getElementById('dailyQuoteText');
+    const authorEl = document.getElementById('dailyQuoteAuthor');
+    if (!textEl || !authorEl) return;
+    const isBn = getLangCode() === 'bn';
+    const q = getQuoteForDate(selectedDate, quoteOffset);
+    textEl.textContent = `“${isBn ? q.bn : q.en}”`;
+    authorEl.textContent = `— ${isBn ? q.authorBn : q.author}`;
+  }
+
+  const nextQuoteBtn = document.getElementById('nextQuoteBtn');
+  const copyQuoteBtn = document.getElementById('copyQuoteBtn');
+  if (nextQuoteBtn) {
+    nextQuoteBtn.addEventListener('click', () => {
+      quoteOffset = (quoteOffset + 1) % DAILY_QUOTES.length;
+      renderDailyQuote();
+    });
+  }
+  if (copyQuoteBtn) {
+    copyQuoteBtn.addEventListener('click', async () => {
+      const isBn = getLangCode() === 'bn';
+      const q = getQuoteForDate(selectedDate, quoteOffset);
+      const formatted = `"${isBn ? q.bn : q.en}" — ${isBn ? q.authorBn : q.author}`;
+      try {
+        await navigator.clipboard.writeText(formatted);
+        showToast(tr('quoteCopiedToast'));
+      } catch {
+        showToast(tr('quoteCopiedToast'));
+      }
+    });
+  }
+
   function renderAll() {
     updateHabitsGreeting();
     renderHabitsWeekStrip();
+    renderDailyQuote();
     const todayKey = toDateKey(new Date());
     if (selectedDate > todayKey) selectedDate = todayKey;
     dateDisplayText.textContent = formatDateLabel(selectedDate);

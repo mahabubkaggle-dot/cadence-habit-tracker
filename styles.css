@@ -7603,6 +7603,64 @@ html[lang="bn"] .task-quick-tag-input:focus {
   color: #ffffff !important;
 }
 
+/* Daily Motivational Quote Card */
+.daily-quote-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-left: 3px solid var(--accent);
+}
+
+.daily-quote-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.daily-quote-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.daily-quote-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.daily-quote-btn {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 7px !important;
+  color: var(--text-muted);
+}
+
+.daily-quote-btn:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.daily-quote-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.daily-quote-author {
+  font-style: normal;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 /* Dedicated Checklists Workspace */
 .checklists-workspace {
   display: flex;
