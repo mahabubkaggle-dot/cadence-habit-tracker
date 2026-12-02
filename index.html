@@ -40,6 +40,24 @@
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to main content</a>
+
+  <!-- Instant Branded Boot Loader (eliminates blank screen during Render cold start) -->
+  <div id="bootSplash" class="boot-splash" role="status" aria-live="polite" aria-label="Loading Cadence">
+    <div class="boot-splash-inner">
+      <div class="boot-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a10 10 0 1 0 10 10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      </div>
+      <span class="boot-title">Cadence</span>
+      <div class="boot-bar" aria-hidden="true">
+        <div class="boot-bar-fill"></div>
+      </div>
+      <p id="bootStatusText" class="boot-status" data-i18n="bootLoading">Loading your journal...</p>
+    </div>
+  </div>
+
   <!-- Auth Screen (Sign In / Register) -->
   <div id="authView" class="auth-shell hidden">
     <div class="auth-bg-scene" aria-hidden="true">

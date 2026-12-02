@@ -1243,44 +1243,71 @@
     connectRealtimeSync();
   }
 
+  const bootSplash = document.getElementById('bootSplash');
+  const bootStatusText = document.getElementById('bootStatusText');
+  let bootColdStartTimer = null;
+
+  function dismissBootSplash() {
+    clearTimeout(bootColdStartTimer);
+    bootColdStartTimer = null;
+    if (!bootSplash) return;
+    bootSplash.classList.add('is-done');
+    setTimeout(() => {
+      bootSplash.classList.add('hidden');
+    }, 240);
+  }
+
   async function hydrateFromApi() {
-    if (window.location.protocol === 'file:') {
-      storageStatusText.textContent = 'Stored locally in your browser.';
-      showAppScreen();
-      return;
-    }
-    if (isResetPasswordPath()) {
-      await showResetPasswordScreen();
-      return;
-    }
-    if (isVerifyEmailPath()) {
-      await showVerifyEmailScreen();
-      return;
-    }
-    try {
-      const res = await fetch('/api/auth/me');
-      if (res.status === 401) {
-        currentUser = null;
-        useApi = true;
-        if (window.location.pathname === '/admin') {
-          window.history.replaceState({}, '', '/admin/login');
+    if (bootSplash && bootStatusText) {
+      bootStatusText.textContent = tr('bootLoading');
+      bootColdStartTimer = setTimeout(() => {
+        if (bootStatusText && !bootSplash.classList.contains('is-done')) {
+          bootStatusText.textContent = tr('bootWakingServer');
         }
-        showAuthScreen();
+      }, 3000);
+    }
+
+    try {
+      if (window.location.protocol === 'file:') {
+        storageStatusText.textContent = 'Stored locally in your browser.';
+        showAppScreen();
         return;
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      currentUser = data.user;
-      useApi = true;
-      showAppScreen();
-      if (!currentUser.mustChangePassword && currentUser.role === 'user') {
-        await loadUserStateFromApi();
+      if (isResetPasswordPath()) {
+        await showResetPasswordScreen();
+        return;
       }
-    } catch {
-      // Fail closed: never expose the main dashboard when authentication cannot be verified
-      currentUser = null;
-      useApi = true;
-      showAuthScreen('Could not verify your session. Please sign in to continue.');
+      if (isVerifyEmailPath()) {
+        await showVerifyEmailScreen();
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.status === 401) {
+          currentUser = null;
+          useApi = true;
+          if (window.location.pathname === '/admin') {
+            window.history.replaceState({}, '', '/admin/login');
+          }
+          showAuthScreen();
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        currentUser = data.user;
+        useApi = true;
+        showAppScreen();
+        if (!currentUser.mustChangePassword && currentUser.role === 'user') {
+          await loadUserStateFromApi();
+        }
+      } catch {
+        // Fail closed: never expose the main dashboard when authentication cannot be verified
+        currentUser = null;
+        useApi = true;
+        showAuthScreen('Could not verify your session. Please sign in to continue.');
+      }
+    } finally {
+      dismissBootSplash();
     }
   }
 

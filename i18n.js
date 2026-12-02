@@ -149,6 +149,8 @@
       mobileStatDays: '{done}/{total}d',
       langToggleLabel: 'বাংলা',
       langToggleTitle: 'বাংলায় পরিবর্তন করুন',
+      bootLoading: 'Loading your journal...',
+      bootWakingServer: 'Waking up server — just a few seconds...',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -295,6 +297,8 @@
       mobileStatDays: '{done}/{total} দিন',
       langToggleLabel: 'EN',
       langToggleTitle: 'Switch to English',
+      bootLoading: 'আপনার জার্নাল লোড হচ্ছে...',
+      bootWakingServer: 'সার্ভার চালু হচ্ছে — কয়েক সেকেন্ড সময় লাগতে পারে...',
     },
   };
 
