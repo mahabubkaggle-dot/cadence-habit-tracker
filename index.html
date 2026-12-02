@@ -521,6 +521,35 @@
           </div>
         </div>
 
+        <!-- Compact 3-Card Summary Stats Directly Below Today's Progress -->
+        <section class="summary-grid side-stats-grid" aria-label="Daily progress summary">
+          <div class="card stat-card">
+            <span class="stat-label" data-i18n="bestActiveStreak">Best Active Streak</span>
+            <div class="stat-value-row">
+              <span class="stat-value" id="bestStreakValue">0</span>
+              <span class="stat-unit" id="bestStreakUnit">days</span>
+            </div>
+            <span class="stat-foot" id="bestStreakHabit" data-i18n="keepChainGoing">Keep your chain going</span>
+          </div>
+
+          <div class="card stat-card">
+            <span class="stat-label" data-i18n="sevenDayConsistency">7-Day Consistency</span>
+            <div class="stat-value-row">
+              <span class="stat-value" id="weeklyRateValue">0%</span>
+            </div>
+            <span class="stat-foot" id="weeklyLogsCount">0 check-ins this week</span>
+          </div>
+
+          <div class="card stat-card">
+            <span class="stat-label" data-i18n="notesLogged">Notes Logged</span>
+            <div class="stat-value-row">
+              <span class="stat-value" id="notesCountValue">0</span>
+              <span class="stat-unit" id="notesCountUnit">entries</span>
+            </div>
+            <span class="stat-foot" data-i18n="notesFoot">Reflections &amp; progress notes</span>
+          </div>
+        </section>
+
         <!-- Lightweight Today's Tasks Bridge -->
         <button id="habitsTasksBridgeCard" type="button" class="card cross-bridge-card hidden" aria-label="View today's tasks">
           <span class="cross-bridge-icon" aria-hidden="true">
@@ -611,35 +640,6 @@
           </div>
         </section>
       </div>
-
-      <!-- Summary Stats Strip -->
-      <section class="summary-grid full-span" aria-label="Daily progress summary">
-        <div class="card stat-card">
-          <span class="stat-label" data-i18n="bestActiveStreak">Best Active Streak</span>
-          <div class="stat-value-row">
-            <span class="stat-value" id="bestStreakValue">0</span>
-            <span class="stat-unit" id="bestStreakUnit">days</span>
-          </div>
-          <span class="stat-foot" id="bestStreakHabit" data-i18n="keepChainGoing">Keep your chain going</span>
-        </div>
-
-        <div class="card stat-card">
-          <span class="stat-label" data-i18n="sevenDayConsistency">7-Day Consistency</span>
-          <div class="stat-value-row">
-            <span class="stat-value" id="weeklyRateValue">0%</span>
-          </div>
-          <span class="stat-foot" id="weeklyLogsCount">0 check-ins this week</span>
-        </div>
-
-        <div class="card stat-card">
-          <span class="stat-label" data-i18n="notesLogged">Notes Logged</span>
-          <div class="stat-value-row">
-            <span class="stat-value" id="notesCountValue">0</span>
-            <span class="stat-unit" id="notesCountUnit">entries</span>
-          </div>
-          <span class="stat-foot" data-i18n="notesFoot">Reflections &amp; progress notes</span>
-        </div>
-      </section>
 
       <!-- Full-Width 14-Day Consistency Matrix -->
       <section class="card matrix-panel full-span" aria-label="14-day habit consistency">
