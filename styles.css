@@ -5440,16 +5440,16 @@ button, input, select, textarea {
   padding: 6px 18px 18px;
 }
 
-/* Bottom Floating Quick-Add Capture Dock */
+/* Bottom Floating Quick-Add Capture Dock (Editorial Glassmorphism) */
 .task-dock-wrap {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 18px 16px 18px;
+  padding: 12px 16px 18px;
   display: flex;
   justify-content: center;
-  background: linear-gradient(to top, var(--bg) 52%, color-mix(in srgb, var(--bg) 78%, transparent) 78%, transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 55%, transparent) 0%, transparent 100%);
   z-index: 45;
   pointer-events: none;
 }
@@ -5463,20 +5463,30 @@ button, input, select, textarea {
   margin-bottom: 0;
   padding: 9px 12px;
   border-radius: 18px;
-  background: var(--surface);
-  border: 1.5px solid color-mix(in srgb, var(--accent) 44%, var(--border-strong));
-  box-shadow: 0 14px 34px rgba(24, 23, 20, 0.13), 0 3px 10px rgba(15, 118, 110, 0.09);
-  transition: border-color 0.15s ease, padding 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 40%, rgba(255, 255, 255, 0.75));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 16px 36px rgba(24, 23, 20, 0.14),
+    0 3px 10px rgba(15, 118, 110, 0.08);
+  transition: border-color 0.15s ease, padding 0.15s ease, transform 0.15s ease, background 0.15s ease;
 }
 
 [data-theme="dark"] .task-quick-add {
-  background: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.58), 0 2px 10px rgba(0, 0, 0, 0.35);
+  background: rgba(24, 29, 28, 0.72);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-color: color-mix(in srgb, var(--accent) 46%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 40px rgba(0, 0, 0, 0.58),
+    0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 .task-quick-add:hover:not(:focus-within) {
-  border-color: color-mix(in srgb, var(--accent) 72%, var(--border-strong));
+  border-color: color-mix(in srgb, var(--accent) 70%, rgba(255, 255, 255, 0.7));
   transform: translateY(-1px);
 }
 
@@ -5484,8 +5494,14 @@ button, input, select, textarea {
 .task-quick-add.is-expanded {
   gap: 9px;
   padding: 11px 13px 10px;
+  background: rgba(255, 255, 255, 0.84);
   border-color: var(--accent);
   transform: none;
+}
+
+[data-theme="dark"] .task-quick-add:focus-within,
+[data-theme="dark"] .task-quick-add.is-expanded {
+  background: rgba(24, 29, 28, 0.84);
 }
 
 .task-quick-add:not(:focus-within).is-expanded {
@@ -5670,6 +5686,15 @@ button, input, select, textarea {
   transform: none;
   animation: none;
   z-index: 60;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), var(--shadow-md);
+}
+
+[data-theme="dark"] .task-date-popover {
+  background: rgba(24, 29, 28, 0.86);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--shadow-md);
 }
 
 .task-cal-footer {
@@ -5752,8 +5777,14 @@ button, input, select, textarea {
   gap: 8px;
   margin: 0 -18px 10px;
   padding: 10px 18px;
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
   border-bottom: 1px solid var(--border);
+}
+
+[data-theme="dark"] .tasks-toolbar {
+  background: rgba(24, 27, 26, 0.82);
 }
 
 .tasks-filter-row {
