@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
   <!-- Auth Screen (Sign In / Register) -->
   <div id="authView" class="auth-shell hidden">
     <div class="auth-bg-scene" aria-hidden="true">
@@ -451,7 +452,7 @@
     </section>
 
     <!-- Main Workspace -->
-    <main class="workspace-grid">
+    <main id="mainContent" class="workspace-grid" tabindex="-1">
       <!-- Left Column: Daily Habits Checklist & Per-Habit Notes -->
       <section class="card habits-panel" aria-label="Daily habits">
         <div class="panel-header habits-panel-header">
