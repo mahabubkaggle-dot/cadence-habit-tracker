@@ -1,0 +1,8 @@
+{
+  "appId": "com.cadence.habittracker",
+  "appName": "Cadence",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0a0d12"
+  }
+}

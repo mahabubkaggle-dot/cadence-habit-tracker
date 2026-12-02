@@ -504,7 +504,14 @@
   const offlineSyncNowBtn = document.getElementById('offlineSyncNowBtn');
   const installAppRow = document.getElementById('installAppRow');
   const installAppBtn = document.getElementById('installAppBtn');
-  let isOfflineMode = typeof navigator !== 'undefined' && navigator.onLine === false;
+  function isStandaloneOfflineApp() {
+    return (
+      window.location.protocol === 'file:' ||
+      window.CADENCE_OFFLINE_APK === true ||
+      Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+    );
+  }
+  let isOfflineMode = !isStandaloneOfflineApp() && typeof navigator !== 'undefined' && navigator.onLine === false;
   let offlineFlushInFlight = false;
 
   function saveCachedUser(user) {
@@ -585,6 +592,10 @@
   }
 
   function updateOfflineStatusUi({ syncing = false } = {}) {
+    if (isStandaloneOfflineApp()) {
+      offlineStatusBar?.classList.add('hidden');
+      return;
+    }
     const pendingCount = loadOfflineQueue().length;
     const offlineNow = isOfflineMode || (typeof navigator !== 'undefined' && navigator.onLine === false);
     if (storageStatusText) {
@@ -1124,7 +1135,7 @@
   function setSettingsTab(tab) {
     const isAdmin = isAdminRole(currentUser?.role);
     let nextTab = tab;
-    if (!currentUser) nextTab = 'data';
+    if (!currentUser || isStandaloneOfflineApp()) nextTab = 'data';
     if (isAdmin && nextTab === 'data') nextTab = 'profile';
     settingsTab = nextTab;
 
@@ -1556,9 +1567,25 @@
     }
 
     try {
-      if (window.location.protocol === 'file:') {
-        storageStatusText.textContent = 'Stored locally in your browser.';
+      if (isStandaloneOfflineApp()) {
+        document.body.classList.add('standalone-offline-apk');
+        useApi = false;
+        isOfflineMode = false;
+        currentUser = {
+          id: 'local_offline_user',
+          username: 'local',
+          displayName: 'My Journal',
+          email: '',
+          avatarUrl: '',
+          role: 'user',
+          mustChangePassword: false,
+          emailVerified: true,
+        };
+        if (storageStatusText) {
+          storageStatusText.textContent = 'Stored locally on this device (Offline App).';
+        }
         showAppScreen();
+        renderAll();
         return;
       }
       if (isResetPasswordPath()) {
@@ -4937,7 +4964,7 @@
   const installAppMenuBtn = document.getElementById('installAppMenuBtn');
   let deferredInstallPrompt = null;
 
-  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && !isStandaloneOfflineApp()) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => { /* ignore */ });
     });

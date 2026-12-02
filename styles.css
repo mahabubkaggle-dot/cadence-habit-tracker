@@ -7489,6 +7489,17 @@ html[lang="bn"] .task-quick-tag-input:focus {
   font-size: 0.74rem !important;
 }
 
+/* Standalone Offline Android APK Mode */
+body.standalone-offline-apk #logoutBtn,
+body.standalone-offline-apk #deactivateAccountRow,
+body.standalone-offline-apk #installAppMenuBtn,
+body.standalone-offline-apk #installAppRow,
+body.standalone-offline-apk #offlineStatusBar,
+body.standalone-offline-apk [data-settings-tab="profile"],
+body.standalone-offline-apk [data-settings-tab="security"] {
+  display: none !important;
+}
+
 /* Toast Undo Button */
 .toast {
   display: inline-flex;

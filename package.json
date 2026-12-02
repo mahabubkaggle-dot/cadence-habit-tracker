@@ -5,6 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "build:www": "node scripts/build-www.js",
+    "build:apk": "node scripts/build-www.js && npx cap copy android && android\\gradlew.bat -p android assembleDebug --no-daemon",
     "test-smtp": "node -e \"require('dotenv').config(); require('./mailer').verifySmtpConnection().then(() => process.exit(0)).catch((e) => { console.error(e.message); process.exit(1); })\""
   },
   "dependencies": {
@@ -12,5 +14,10 @@
     "express": "^4.21.2",
     "nodemailer": "^10.6.1",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4"
   }
 }
