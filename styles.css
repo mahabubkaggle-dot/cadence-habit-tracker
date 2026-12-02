@@ -5667,8 +5667,105 @@ button, input, select, textarea {
   margin-bottom: 0;
 }
 
-.tasks-clear-btn {
+.tasks-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
+}
+
+.task-search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  width: 196px;
+  padding: 0 26px 0 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 0.14s ease, background 0.14s ease, width 0.16s ease;
+}
+
+.task-search-wrap:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  width: 224px;
+}
+
+.task-search-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.task-search-input {
+  width: 100%;
+  min-width: 0;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: 0.78rem;
+  color: var(--text);
+  outline: none;
+  box-shadow: none !important;
+}
+
+.task-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.task-search-clear {
+  position: absolute;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.task-search-clear:hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+
+.tasks-clear-btn {
+  margin-left: 0;
+}
+
+.task-group-action {
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--border));
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--danger);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.task-group-action:hover {
+  background: var(--danger-soft);
+  border-color: color-mix(in srgb, var(--danger) 50%, var(--border));
+}
+
+.modal-quick-due-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .tasks-filter-row .filter-pill {
@@ -6281,6 +6378,15 @@ html[lang="bn"] .task-quick-tag-input:focus {
     top: 56px;
     margin: 0 -12px 10px;
     padding: 6px 12px 8px;
+  }
+  .tasks-toolbar-right {
+    width: 100%;
+    margin-left: 0;
+  }
+  .task-search-wrap,
+  .task-search-wrap:focus-within {
+    flex: 1;
+    width: auto;
   }
   .task-quick-add {
     padding: 6px 8px;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cadence-shell-v29';
+const CACHE_NAME = 'cadence-shell-v30';
 const SHELL_ASSETS = [
   '/styles.css',
   '/i18n.js',

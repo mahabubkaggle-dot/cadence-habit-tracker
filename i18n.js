@@ -210,6 +210,13 @@
       filterByTagTitle: 'Filter by #{tag}',
       emptyTagTitle: 'No tasks tagged #{tag}',
       emptyTagSub: 'Try another filter or clear the tag filter to see all tasks.',
+      phSearchTasks: 'Search tasks...',
+      clearSearch: 'Clear search',
+      emptySearchTitle: 'No tasks matching "{query}"',
+      emptySearchSub: 'Try a different keyword or clear the search filter.',
+      taskCompletedToast: 'Task completed',
+      moveAllToToday: 'Move all to today',
+      movedToTodayToast: 'Overdue tasks moved to today',
     },
     bn: {
       brandSub: 'দৈনিক অভ্যাস ও অগ্রগতির লগ',
@@ -417,6 +424,13 @@
       filterByTagTitle: '#{tag} ট্যাগ দিয়ে ফিল্টার করুন',
       emptyTagTitle: '#{tag} ট্যাগে কোনো কাজ নেই',
       emptyTagSub: 'সব কাজ দেখতে অন্য ফিল্টার বেছে নিন বা ট্যাগ ফিল্টার মুছুন।',
+      phSearchTasks: 'কাজ খুঁজুন...',
+      clearSearch: 'খোঁজা মুছুন',
+      emptySearchTitle: '"{query}" এর সাথে কোনো কাজ মেলেনি',
+      emptySearchSub: 'অন্য শব্দ দিয়ে খুঁজুন বা খোঁজা মুছে সব কাজ দেখুন।',
+      taskCompletedToast: 'কাজ সম্পন্ন হয়েছে',
+      moveAllToToday: 'সব আজকে সরান',
+      movedToTodayToast: 'সময় পার হওয়া কাজগুলো আজকে সরানো হয়েছে',
     },
   };
 

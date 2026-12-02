@@ -722,7 +722,16 @@
               <span class="filter-count" id="taskFilterCountCompleted">0</span>
             </button>
           </div>
-          <button type="button" id="clearCompletedTasksBtn" class="btn btn-ghost btn-sm hidden tasks-clear-btn" data-i18n="clearCompleted">Clear completed</button>
+          <div class="tasks-toolbar-right">
+            <div class="task-search-wrap">
+              <svg class="task-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="taskSearchInput" type="search" class="task-search-input" maxlength="80" placeholder="Search tasks..." data-i18n-placeholder="phSearchTasks" aria-label="Search tasks" />
+              <button type="button" id="taskSearchClearBtn" class="task-search-clear hidden" aria-label="Clear search" title="Clear search">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <button type="button" id="clearCompletedTasksBtn" class="btn btn-ghost btn-sm hidden tasks-clear-btn" data-i18n="clearCompleted">Clear completed</button>
+          </div>
         </div>
 
         <div id="taskTagFilterBar" class="task-tag-filter-row hidden" role="group" aria-label="Filter by tag">
@@ -1370,6 +1379,12 @@
           <div class="form-group">
             <label for="editTaskDueDateInput" data-i18n="dueDateLabel">Due Date</label>
             <input id="editTaskDueDateInput" type="date" />
+            <div class="modal-quick-due-row" id="editTaskQuickDueRow" role="group" aria-label="Quick reschedule">
+              <button type="button" class="task-meta-chip" data-edit-due="today" data-i18n="today">Today</button>
+              <button type="button" class="task-meta-chip" data-edit-due="tomorrow" data-i18n="tomorrow">Tomorrow</button>
+              <button type="button" class="task-meta-chip" data-edit-due="nextweek" data-i18n="nextWeek">Next week</button>
+              <button type="button" class="task-meta-chip" data-edit-due="clear" data-i18n="clear">Clear</button>
+            </div>
           </div>
         </div>
         <div class="form-group">

@@ -4906,6 +4906,8 @@
   const taskQuickTagsList = document.getElementById('taskQuickTagsList');
   const taskQuickPriorityGroup = document.getElementById('taskQuickPriorityGroup');
   const taskFilterBar = document.getElementById('taskFilterBar');
+  const taskSearchInput = document.getElementById('taskSearchInput');
+  const taskSearchClearBtn = document.getElementById('taskSearchClearBtn');
   const taskTagFilterBar = document.getElementById('taskTagFilterBar');
   const taskFilterCountAll = document.getElementById('taskFilterCountAll');
   const taskFilterCountToday = document.getElementById('taskFilterCountToday');
@@ -4928,6 +4930,7 @@
   const editTaskNotesInput = document.getElementById('editTaskNotesInput');
   const editTaskPriorityInput = document.getElementById('editTaskPriorityInput');
   const editTaskDueDateInput = document.getElementById('editTaskDueDateInput');
+  const editTaskQuickDueRow = document.getElementById('editTaskQuickDueRow');
   const editTaskTagsChips = document.getElementById('editTaskTagsChips');
   const editTaskTagsInput = document.getElementById('editTaskTagsInput');
   const editTaskTagSuggestions = document.getElementById('editTaskTagSuggestions');
@@ -4985,6 +4988,7 @@
   })();
   let taskFilter = 'all';
   let activeTaskTag = '';
+  let taskSearchQuery = '';
   let quickDraftTags = [];
   let editModalTags = [];
   let completedGroupCollapsed = false;
@@ -5207,10 +5211,23 @@
     checkBtn.setAttribute('aria-label', `Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`);
     checkBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
     checkBtn.addEventListener('click', () => {
-      task.completed = !task.completed;
+      const nextCompleted = !task.completed;
+      task.completed = nextCompleted;
       saveTasksLocal();
       renderTasksView();
       syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { completed: task.completed }));
+      if (nextCompleted) {
+        showToast(tr('taskCompletedToast'), {
+          actionLabel: tr('undo'),
+          duration: 4500,
+          onAction: () => {
+            task.completed = false;
+            saveTasksLocal();
+            renderTasksView();
+            syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(task.id)}`, 'PUT', { completed: false }));
+          },
+        });
+      }
     });
 
     const main = document.createElement('div');
@@ -5406,12 +5423,25 @@
     if (activeTaskTag) {
       visible = visible.filter((t) => normalizeTaskTags(t.tags).some((tg) => tg.toLowerCase() === activeTaskTag));
     }
+    const q = taskSearchQuery.trim().toLowerCase();
+    if (q) {
+      visible = visible.filter((t) => {
+        const titleMatch = (t.title || '').toLowerCase().includes(q);
+        const notesMatch = (t.notes || '').toLowerCase().includes(q);
+        const tagsMatch = normalizeTaskTags(t.tags).some((tg) => tg.toLowerCase().includes(q));
+        return titleMatch || notesMatch || tagsMatch;
+      });
+    }
     visible = sortTasksForDisplay(visible);
 
     tasksListEl.innerHTML = '';
     if (visible.length === 0) {
+      const hasActiveRefinement = Boolean(activeTaskTag || q);
       if (emptyTasksTitle && emptyTasksSub) {
-        if (activeTaskTag) {
+        if (q) {
+          emptyTasksTitle.textContent = tr('emptySearchTitle', { query: taskSearchQuery.trim() });
+          emptyTasksSub.textContent = tr('emptySearchSub');
+        } else if (activeTaskTag) {
           const matchedTag = allTagCounts.find((i) => i.key === activeTaskTag)?.label || activeTaskTag;
           emptyTasksTitle.textContent = tr('emptyTagTitle', { tag: matchedTag });
           emptyTasksSub.textContent = tr('emptyTagSub');
@@ -5429,7 +5459,10 @@
           emptyTasksSub.textContent = tr('noTasksSub');
         }
       }
-      if (clearTaskTagFilterBtn) clearTaskTagFilterBtn.classList.toggle('hidden', !activeTaskTag);
+      if (clearTaskTagFilterBtn) {
+        clearTaskTagFilterBtn.textContent = q ? tr('clearSearch') : tr('clearTagFilter');
+        clearTaskTagFilterBtn.classList.toggle('hidden', !hasActiveRefinement);
+      }
       emptyTasksState?.classList.remove('hidden');
       return;
     }
@@ -5478,6 +5511,42 @@
           label.className = 'task-group-label';
           label.innerHTML = `<i class="task-group-dot" aria-hidden="true"></i><span>${group.label}</span><span class="task-group-count">${trNum(group.items.length)}</span>`;
           header.appendChild(label);
+
+          if (group.key === 'overdue') {
+            const moveBtn = document.createElement('button');
+            moveBtn.type = 'button';
+            moveBtn.className = 'task-group-action';
+            moveBtn.textContent = tr('moveAllToToday');
+            moveBtn.addEventListener('click', () => {
+              const targetIds = group.items.map((item) => item.id);
+              const prevDueMap = new Map(group.items.map((item) => [item.id, item.dueDate]));
+              for (const t of tasksData) {
+                if (prevDueMap.has(t.id)) t.dueDate = todayKey;
+              }
+              saveTasksLocal();
+              renderTasksView();
+              for (const id of targetIds) {
+                syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(id)}`, 'PUT', { dueDate: todayKey }));
+              }
+              showToast(tr('movedToTodayToast'), {
+                actionLabel: tr('undo'),
+                duration: 5000,
+                onAction: () => {
+                  for (const t of tasksData) {
+                    if (prevDueMap.has(t.id)) {
+                      const prevDate = prevDueMap.get(t.id);
+                      t.dueDate = prevDate;
+                      syncToApi(() => apiRequest(`/api/tasks/${encodeURIComponent(t.id)}`, 'PUT', { dueDate: prevDate }));
+                    }
+                  }
+                  saveTasksLocal();
+                  renderTasksView();
+                  showToast(tr('taskRestoredToast'));
+                },
+              });
+            });
+            header.appendChild(moveBtn);
+          }
         }
 
         const itemsWrap = document.createElement('div');
@@ -5703,6 +5772,55 @@
       if (!btn) return;
       setTaskFilter(btn.dataset.taskFilter);
     });
+    taskFilterBar.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const tabs = [...taskFilterBar.querySelectorAll('[data-task-filter]')];
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx === -1) return;
+      e.preventDefault();
+      const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+      next.focus();
+      setTaskFilter(next.dataset.taskFilter);
+    });
+  }
+
+  if (taskSearchInput) {
+    const syncSearchUi = () => {
+      taskSearchQuery = taskSearchInput.value || '';
+      if (taskSearchClearBtn) taskSearchClearBtn.classList.toggle('hidden', !taskSearchQuery.trim());
+      renderTasksView();
+    };
+    taskSearchInput.addEventListener('input', syncSearchUi);
+    taskSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && taskSearchInput.value) {
+        e.preventDefault();
+        taskSearchInput.value = '';
+        syncSearchUi();
+      }
+    });
+  }
+
+  if (taskSearchClearBtn) {
+    taskSearchClearBtn.addEventListener('click', () => {
+      if (taskSearchInput) taskSearchInput.value = '';
+      taskSearchQuery = '';
+      taskSearchClearBtn.classList.add('hidden');
+      renderTasksView();
+      taskSearchInput?.focus();
+    });
+  }
+
+  if (editTaskQuickDueRow) {
+    editTaskQuickDueRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-edit-due]');
+      if (!btn || !editTaskDueDateInput) return;
+      const todayKey = toDateKey(new Date());
+      const mode = btn.dataset.editDue;
+      if (mode === 'today') editTaskDueDateInput.value = todayKey;
+      else if (mode === 'tomorrow') editTaskDueDateInput.value = addDays(todayKey, 1);
+      else if (mode === 'nextweek') editTaskDueDateInput.value = addDays(todayKey, 7);
+      else if (mode === 'clear') editTaskDueDateInput.value = '';
+    });
   }
 
   if (taskQuickTagInput) {
@@ -5754,8 +5872,27 @@
   if (clearTaskTagFilterBtn) {
     clearTaskTagFilterBtn.addEventListener('click', () => {
       activeTaskTag = '';
+      taskSearchQuery = '';
+      if (taskSearchInput) taskSearchInput.value = '';
+      if (taskSearchClearBtn) taskSearchClearBtn.classList.add('hidden');
       renderTasksView();
     });
+  }
+
+  function resetQuickAddFormState() {
+    if (taskTitleInput) taskTitleInput.value = '';
+    if (taskDueDateInput) taskDueDateInput.value = '';
+    if (taskQuickTagInput) taskQuickTagInput.value = '';
+    if (taskPriorityInput) taskPriorityInput.value = 'medium';
+    taskQuickPriorityGroup?.querySelectorAll('[data-quick-priority]').forEach((b) => {
+      const active = b.dataset.quickPriority === 'medium';
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+    quickDraftTags = [];
+    renderQuickDraftTags();
+    syncQuickDateChips();
+    syncQuickAddExpandedState();
   }
 
   if (taskQuickAddForm) {
@@ -5785,10 +5922,7 @@
       };
       tasksData.unshift(newTask);
       saveTasksLocal();
-      taskTitleInput.value = '';
-      if (taskQuickTagInput) taskQuickTagInput.value = '';
-      quickDraftTags = [];
-      renderQuickDraftTags();
+      resetQuickAddFormState();
       if (taskFilter === 'completed') {
         setTaskFilter('all');
       } else {
@@ -5819,11 +5953,28 @@
     });
   }
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && taskEditModalBackdrop && !taskEditModalBackdrop.classList.contains('hidden')) {
+    const modalOpen = Boolean(taskEditModalBackdrop && !taskEditModalBackdrop.classList.contains('hidden'));
+    if (e.key === 'Escape' && modalOpen) {
       closeTaskEditModal();
       return;
     }
-    // Quick keyboard shortcut: press "/" or "n" on /tasks to focus quick-add
+    // Lightweight focus trap inside Edit Task modal
+    if (e.key === 'Tab' && modalOpen) {
+      const focusables = [...taskEditModalBackdrop.querySelectorAll('button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+      if (focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+    // Keyboard shortcuts on /tasks: "/" focuses search, "n" focuses quick-add
     if (
       activeView === 'tasks' &&
       (e.key === '/' || e.key === 'n') &&
@@ -5831,10 +5982,11 @@
       !e.metaKey &&
       !e.altKey &&
       !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) &&
-      (!taskEditModalBackdrop || taskEditModalBackdrop.classList.contains('hidden'))
+      !modalOpen
     ) {
       e.preventDefault();
-      taskTitleInput?.focus();
+      if (e.key === '/' && taskSearchInput) taskSearchInput.focus();
+      else taskTitleInput?.focus();
     }
   });
 
