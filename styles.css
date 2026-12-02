@@ -5270,10 +5270,11 @@ button, input, select, textarea {
   align-items: center;
   gap: 4px;
   padding: 4px;
-  margin-bottom: 18px;
+  margin-bottom: 0;
   border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .workspace-tab {
@@ -6592,10 +6593,11 @@ body.view-tasks-active .toast {
 
 @media (max-width: 640px) {
   .workspace-tabs {
+    order: 3;
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     width: 100%;
-    margin-bottom: 10px;
+    margin: 4px 0 0;
   }
   .workspace-tab {
     padding: 0 10px;

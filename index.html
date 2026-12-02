@@ -348,6 +348,19 @@
         </div>
       </div>
 
+      <!-- Primary Workspace Switcher (Habits · Tasks) -->
+      <nav id="workspaceTabs" class="workspace-tabs" role="tablist" aria-label="Workspace sections">
+        <button type="button" id="navHabitsTab" class="workspace-tab active" data-workspace="habits" role="tab" aria-selected="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10"/><path d="m9 12 2 2 4-4"/></svg>
+          <span data-i18n="navHabits">Habits</span>
+        </button>
+        <button type="button" id="navTasksTab" class="workspace-tab" data-workspace="tasks" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
+          <span data-i18n="navTasks">Tasks</span>
+          <span id="tasksOpenBadge" class="workspace-tab-badge hidden">0</span>
+        </button>
+      </nav>
+
       <div class="topbar-actions">
         <div id="dateNavGroup" class="date-nav" role="group" aria-label="Date navigation">
           <button id="prevDayBtn" type="button" class="icon-btn" title="Previous day" aria-label="Previous day">
@@ -443,19 +456,6 @@
         </div>
       </div>
     </header>
-
-    <!-- Primary Workspace Switcher (Habits · Tasks) -->
-    <nav id="workspaceTabs" class="workspace-tabs" role="tablist" aria-label="Workspace sections">
-      <button type="button" id="navHabitsTab" class="workspace-tab active" data-workspace="habits" role="tab" aria-selected="true">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10"/><path d="m9 12 2 2 4-4"/></svg>
-        <span data-i18n="navHabits">Habits</span>
-      </button>
-      <button type="button" id="navTasksTab" class="workspace-tab" data-workspace="tasks" role="tab" aria-selected="false">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m9 12 2 2 4-4"/></svg>
-        <span data-i18n="navTasks">Tasks</span>
-        <span id="tasksOpenBadge" class="workspace-tab-badge hidden">0</span>
-      </button>
-    </nav>
 
     <!-- Personal Habit Tracker View -->
     <div id="habitWorkspace">
