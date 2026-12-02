@@ -658,11 +658,30 @@
               <button type="button" class="task-meta-chip" data-quick-due="today" aria-pressed="false" data-i18n="today">Today</button>
               <button type="button" class="task-meta-chip" data-quick-due="tomorrow" aria-pressed="false" data-i18n="tomorrow">Tomorrow</button>
               <button type="button" class="task-meta-chip" data-quick-due="nextweek" aria-pressed="false" data-i18n="nextWeek">Next week</button>
-              <label class="task-meta-chip task-date-chip" for="taskDueDateInput" id="taskDateChipLabel">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
-                <span id="taskDateChipText" data-i18n="pickDate">Date</span>
-                <input id="taskDueDateInput" type="date" class="task-date-native" aria-label="Due date" />
-              </label>
+              <span class="task-date-wrap">
+                <button type="button" class="task-meta-chip task-date-chip" id="taskDateChipLabel" aria-haspopup="dialog" aria-expanded="false" aria-controls="taskDatePopover">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+                  <span id="taskDateChipText" data-i18n="pickDate">Date</span>
+                </button>
+                <input id="taskDueDateInput" type="hidden" value="" />
+                <div id="taskDatePopover" class="calendar-popover task-date-popover hidden" role="dialog" aria-label="Choose due date">
+                  <div class="cal-header">
+                    <button id="taskCalPrevMonthBtn" type="button" class="icon-btn cal-nav-btn" aria-label="Previous month">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <span id="taskCalMonthLabel" class="cal-month-label">December 2026</span>
+                    <button id="taskCalNextMonthBtn" type="button" class="icon-btn cal-nav-btn" aria-label="Next month">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                  </div>
+                  <div id="taskCalWeekdays" class="cal-weekdays" aria-hidden="true"></div>
+                  <div id="taskCalDaysGrid" class="cal-days-grid"></div>
+                  <div class="cal-footer task-cal-footer">
+                    <button id="taskCalTodayBtn" type="button" class="btn btn-ghost btn-sm cal-today-btn" data-i18n="today">Today</button>
+                    <button id="taskCalClearBtn" type="button" class="btn btn-ghost btn-sm cal-today-btn" data-i18n="clear">Clear</button>
+                  </div>
+                </div>
+              </span>
               <button type="button" id="taskClearDateBtn" class="task-meta-clear hidden" aria-label="Clear due date" title="Clear due date">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>

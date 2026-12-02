@@ -5521,6 +5521,139 @@
     taskDueDateInput.addEventListener('change', syncQuickDateChips);
   }
 
+  // Custom Editorial Date Picker Popover for Tasks Quick-Add
+  const taskDatePopover = document.getElementById('taskDatePopover');
+  const taskCalPrevMonthBtn = document.getElementById('taskCalPrevMonthBtn');
+  const taskCalNextMonthBtn = document.getElementById('taskCalNextMonthBtn');
+  const taskCalMonthLabel = document.getElementById('taskCalMonthLabel');
+  const taskCalWeekdays = document.getElementById('taskCalWeekdays');
+  const taskCalDaysGrid = document.getElementById('taskCalDaysGrid');
+  const taskCalTodayBtn = document.getElementById('taskCalTodayBtn');
+  const taskCalClearBtn = document.getElementById('taskCalClearBtn');
+  let taskCalYear = new Date().getFullYear();
+  let taskCalMonth = new Date().getMonth();
+
+  function closeTaskDatePopover() {
+    if (!taskDatePopover) return;
+    taskDatePopover.classList.add('hidden');
+    taskDateChipLabel?.setAttribute('aria-expanded', 'false');
+  }
+
+  function renderTaskDatePopover() {
+    if (!taskCalDaysGrid || !taskCalMonthLabel || !taskCalWeekdays) return;
+    const isBn = getLangCode() === 'bn';
+    const locale = isBn ? 'bn-BD' : 'en-US';
+    const todayKey = toDateKey(new Date());
+    const selectedVal = taskDueDateInput?.value || '';
+
+    const monthDate = new Date(taskCalYear, taskCalMonth, 1);
+    const monthStr = monthDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+    taskCalMonthLabel.textContent = isBn ? trNum(monthStr) : monthStr;
+
+    const wdLabels = isBn ? ['র', 'সো', 'ম', 'বু', 'বৃ', 'শু', 'শ'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    taskCalWeekdays.innerHTML = wdLabels.map((w) => `<span>${w}</span>`).join('');
+
+    const firstWeekday = monthDate.getDay();
+    const daysInMonth = new Date(taskCalYear, taskCalMonth + 1, 0).getDate();
+    taskCalDaysGrid.innerHTML = '';
+
+    for (let i = 0; i < firstWeekday; i++) {
+      const pad = document.createElement('span');
+      pad.className = 'cal-day-pad';
+      taskCalDaysGrid.appendChild(pad);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const key = toDateKey(new Date(taskCalYear, taskCalMonth, day));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cal-day-btn';
+      if (key === todayKey) btn.classList.add('today');
+      if (key === selectedVal) btn.classList.add('selected');
+      btn.setAttribute('aria-label', formatDateLabel(key));
+      btn.textContent = trNum(day);
+      btn.addEventListener('click', () => {
+        if (taskDueDateInput) taskDueDateInput.value = key;
+        syncQuickDateChips();
+        closeTaskDatePopover();
+      });
+      taskCalDaysGrid.appendChild(btn);
+    }
+  }
+
+  function openTaskDatePopover() {
+    if (!taskDatePopover) return;
+    const base = taskDueDateInput?.value ? fromDateKey(taskDueDateInput.value) : new Date();
+    taskCalYear = base.getFullYear();
+    taskCalMonth = base.getMonth();
+    renderTaskDatePopover();
+    taskDatePopover.classList.remove('hidden');
+    taskDateChipLabel?.setAttribute('aria-expanded', 'true');
+  }
+
+  if (taskDateChipLabel && taskDatePopover) {
+    taskDateChipLabel.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (taskDatePopover.classList.contains('hidden')) {
+        openTaskDatePopover();
+      } else {
+        closeTaskDatePopover();
+      }
+    });
+
+    taskCalPrevMonthBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      taskCalMonth -= 1;
+      if (taskCalMonth < 0) {
+        taskCalMonth = 11;
+        taskCalYear -= 1;
+      }
+      renderTaskDatePopover();
+    });
+
+    taskCalNextMonthBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      taskCalMonth += 1;
+      if (taskCalMonth > 11) {
+        taskCalMonth = 0;
+        taskCalYear += 1;
+      }
+      renderTaskDatePopover();
+    });
+
+    taskCalTodayBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (taskDueDateInput) taskDueDateInput.value = toDateKey(new Date());
+      syncQuickDateChips();
+      closeTaskDatePopover();
+    });
+
+    taskCalClearBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (taskDueDateInput) taskDueDateInput.value = '';
+      syncQuickDateChips();
+      closeTaskDatePopover();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (
+        !taskDatePopover.classList.contains('hidden') &&
+        !taskDatePopover.contains(e.target) &&
+        !taskDateChipLabel.contains(e.target)
+      ) {
+        closeTaskDatePopover();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !taskDatePopover.classList.contains('hidden')) {
+        closeTaskDatePopover();
+        taskDateChipLabel.focus();
+      }
+    });
+  }
+
   if (taskClearDateBtn) {
     taskClearDateBtn.addEventListener('click', () => {
       if (taskDueDateInput) taskDueDateInput.value = '';
