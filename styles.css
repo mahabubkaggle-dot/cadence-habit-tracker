@@ -293,8 +293,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: none;
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 0 3px var(--focus-ring) !important;
+  border-color: var(--accent);
 }
 
 main:focus {
@@ -5458,12 +5457,10 @@ button, input, select, textarea {
   padding: 8px 10px 10px;
   border-color: var(--accent);
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .task-quick-add:not(:focus-within).is-expanded {
   border-color: var(--border-strong);
-  box-shadow: none;
 }
 
 .task-quick-top {
@@ -5501,9 +5498,9 @@ button, input, select, textarea {
 .task-title-input:focus-visible,
 .task-quick-tag-input:focus,
 .task-quick-tag-input:focus-visible {
-  outline: none !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .task-submit-btn {
@@ -6017,7 +6014,6 @@ button, input, select, textarea {
 .task-tag-input-box:focus-within {
   border-style: solid;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .task-tag-hash {
