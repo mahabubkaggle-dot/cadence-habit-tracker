@@ -1499,8 +1499,47 @@ button, input, select, textarea {
   border-radius: 12px;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--bg) 78%, var(--surface));
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.16s ease, background 0.16s ease, padding 0.16s ease;
   overflow: hidden;
+}
+
+.journal-editor-box.has-content:not(:focus-within) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.journal-editor-box.has-content:not(:focus-within) .journal-textarea {
+  padding: 2px 2px 4px;
+  cursor: pointer;
+}
+
+.journal-editor-box.has-content:not(:focus-within) .journal-editor-footer {
+  max-height: 0;
+  opacity: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top-color: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .journal-editor-box.has-content:hover:not(:focus-within) {
+    border-color: var(--border);
+    background: color-mix(in srgb, var(--bg) 78%, var(--surface));
+  }
+  .journal-editor-box.has-content:hover:not(:focus-within) .journal-textarea {
+    padding: 10px 13px 6px;
+    cursor: text;
+  }
+  .journal-editor-box.has-content:hover:not(:focus-within) .journal-editor-footer {
+    max-height: 44px;
+    opacity: 1;
+    padding-top: 6px;
+    padding-bottom: 7px;
+    border-top-color: color-mix(in srgb, var(--border) 70%, transparent);
+    pointer-events: auto;
+  }
 }
 
 .journal-editor-box:focus-within {
@@ -1510,18 +1549,19 @@ button, input, select, textarea {
 
 .journal-textarea {
   width: 100%;
-  min-height: 112px;
-  max-height: 280px;
+  min-height: 56px;
+  max-height: 240px;
   border: none !important;
   background: transparent !important;
   border-radius: 0 !important;
-  padding: 13px 15px 8px;
-  font-size: 0.88rem;
-  line-height: 1.65;
+  padding: 10px 13px 6px;
+  font-size: 0.87rem;
+  line-height: 1.58;
   color: var(--text);
   resize: none;
   outline: none !important;
   box-shadow: none !important;
+  transition: padding 0.16s ease;
 }
 
 .journal-textarea::placeholder {
@@ -1533,8 +1573,11 @@ button, input, select, textarea {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 11px 8px 12px;
+  max-height: 44px;
+  opacity: 1;
+  padding: 6px 10px 7px 11px;
   border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  transition: max-height 0.16s ease, opacity 0.14s ease, padding 0.16s ease, border-color 0.14s ease;
 }
 
 .journal-prompt-chips {

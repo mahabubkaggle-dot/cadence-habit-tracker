@@ -5134,7 +5134,10 @@
   function syncJournalEditorUi() {
     if (!dailyJournalInput) return;
     const text = (dailyJournalInput.value || '').trim();
-    const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+    const hasContent = Boolean(text);
+    const box = dailyJournalInput.closest('.journal-editor-box');
+    if (box) box.classList.toggle('has-content', hasContent);
+    const words = hasContent ? text.split(/\s+/).filter(Boolean).length : 0;
     if (journalWordCountEl) {
       const isBn = getLangCode() === 'bn';
       journalWordCountEl.textContent = isBn
@@ -5142,11 +5145,12 @@
         : `${words} ${words === 1 ? 'word' : 'words'}`;
     }
     if (clearJournalBtn) {
-      clearJournalBtn.classList.toggle('hidden', !text);
+      clearJournalBtn.classList.toggle('hidden', !hasContent);
     }
-    // Smooth auto-grow without OS resize handle
+    // Compact auto-grow without OS resize handle
     dailyJournalInput.style.height = 'auto';
-    dailyJournalInput.style.height = `${Math.min(Math.max(dailyJournalInput.scrollHeight, 112), 280)}px`;
+    const minH = hasContent ? 34 : 56;
+    dailyJournalInput.style.height = `${Math.min(Math.max(dailyJournalInput.scrollHeight, minH), 240)}px`;
   }
 
   if (journalPromptChips) {
