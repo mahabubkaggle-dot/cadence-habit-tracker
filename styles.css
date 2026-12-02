@@ -1585,10 +1585,10 @@ button, input, select, textarea {
   color: #6d28d9;
 }
 .journal-textarea[data-mood="good"] {
-  color: #b45309;
+  color: #047857;
 }
 .journal-textarea[data-mood="great"] {
-  color: #047857;
+  color: #b45309;
 }
 
 [data-theme="dark"] .journal-textarea[data-mood="low"] {
@@ -1598,10 +1598,10 @@ button, input, select, textarea {
   color: #c4b5fd;
 }
 [data-theme="dark"] .journal-textarea[data-mood="good"] {
-  color: #fbbf24;
+  color: #34d399;
 }
 [data-theme="dark"] .journal-textarea[data-mood="great"] {
-  color: #34d399;
+  color: #fbbf24;
 }
 
 .journal-textarea::placeholder {
