@@ -2522,34 +2522,15 @@
 
   function updateHabitsGreeting() {
     const el = document.getElementById('habitsGreetingText');
-    const subEl = document.getElementById('habitsGreetingSub');
+    if (!el) return;
     const hr = new Date().getHours();
     const isBn = getLangCode() === 'bn';
     const rawName = (currentUser?.displayName || '').trim();
     const firstName = rawName && rawName !== 'My Journal' ? rawName.split(/\s+/)[0] : '';
-    if (el) {
-      const greet = isBn
-        ? (hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ দুপুর' : hr < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি')
-        : (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening');
-      el.textContent = firstName ? `${greet}, ${firstName}` : greet;
-    }
-    if (subEl) {
-      const scheduled = state.habits.filter((h) => isHabitActiveOnDate(h, selectedDate));
-      const doneCount = scheduled.filter((h) => isHabitDone(h, selectedDate)).length;
-      const remaining = Math.max(0, scheduled.length - doneCount);
-      const isToday = selectedDate === toDateKey(new Date());
-      if (scheduled.length === 0) {
-        subEl.textContent = isBn ? 'আজ কোনো অভ্যাস নির্ধারিত নেই' : 'No habits scheduled for this day';
-      } else if (remaining === 0) {
-        subEl.textContent = isBn
-          ? (isToday ? 'আজকের সব অভ্যাস সম্পন্ন!' : 'এই দিনের সব অভ্যাস সম্পন্ন')
-          : (isToday ? 'All habits completed today' : 'All habits completed');
-      } else {
-        subEl.textContent = isBn
-          ? `${trNum(remaining)}টি অভ্যাস বাকি`
-          : `${remaining} habit${remaining === 1 ? '' : 's'} remaining${isToday ? ' today' : ''}`;
-      }
-    }
+    const greet = isBn
+      ? (hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ দুপুর' : hr < 20 ? 'শুভ সন্ধ্যা' : 'শুভ রাত্রি')
+      : (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening');
+    el.textContent = firstName ? `${greet}, ${firstName}` : greet;
   }
 
   function renderHabitsWeekStrip() {

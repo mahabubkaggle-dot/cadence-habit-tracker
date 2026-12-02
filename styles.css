@@ -752,17 +752,24 @@ button, input, select, textarea {
 .summary-grid {
   display: grid;
   grid-template-columns: 1.6fr 1fr 1fr 1fr;
-  gap: 14px;
+  gap: 12px 14px;
   margin-bottom: 20px;
 }
 
 .progress-card {
+  grid-row: 1 / 3;
   padding: 18px 20px;
   display: flex;
   align-items: center;
   gap: 18px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 5.5%, var(--surface)), var(--surface) 72%);
   border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+}
+
+.summary-grid .habits-week-strip {
+  grid-column: 2 / -1;
+  margin-bottom: 0;
+  background: var(--surface);
 }
 
 .ring-wrap {
@@ -4670,6 +4677,10 @@ button, input, select, textarea {
   }
   .progress-card {
     grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .summary-grid .habits-week-strip {
+    grid-column: 1 / -1;
   }
   .workspace-grid,
   .settings-layout {
@@ -5287,12 +5298,13 @@ button, input, select, textarea {
 
 .habits-greeting-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-family: var(--font-latin-sans);
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .habits-greeting-sub {
@@ -7605,28 +7617,25 @@ html[lang="bn"] .task-quick-tag-input:focus {
   color: #ffffff !important;
 }
 
-/* Daily Motivational Quote (Inline inside .habits-subbar) */
+/* Daily Motivational Quote (Clean Borderless Editorial Inline inside .habits-subbar) */
 .habits-quote-inline {
   flex: 1 1 320px;
   min-width: 0;
-  max-width: 580px;
+  max-width: 600px;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 10px;
-  padding: 6px 12px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--bg) 72%, var(--surface));
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
+  padding: 2px 4px 2px 14px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 52%, transparent);
 }
 
 .habits-quote-content {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
 }
 
 .daily-quote-actions {
@@ -7634,6 +7643,13 @@ html[lang="bn"] .task-quick-tag-input:focus {
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+  opacity: 0.65;
+  transition: opacity 0.14s ease;
+}
+
+.habits-quote-inline:hover .daily-quote-actions,
+.habits-quote-inline:focus-within .daily-quote-actions {
+  opacity: 1;
 }
 
 .daily-quote-btn {
@@ -7652,16 +7668,17 @@ html[lang="bn"] .task-quick-tag-input:focus {
   margin: 0;
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 0.9rem;
-  line-height: 1.38;
+  font-size: 0.92rem;
+  line-height: 1.4;
   color: var(--text);
 }
 
 .daily-quote-author {
   font-style: normal;
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 @media (max-width: 960px) {
@@ -7669,6 +7686,7 @@ html[lang="bn"] .task-quick-tag-input:focus {
     order: 3;
     flex: 1 0 100%;
     max-width: none;
+    padding: 4px 0 2px 12px;
   }
 }
 
@@ -7701,12 +7719,13 @@ html[lang="bn"] .task-quick-tag-input:focus {
 
 .habits-greeting-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-family: var(--font-latin-sans);
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .habits-greeting-sub {
@@ -7887,12 +7906,13 @@ html[lang="bn"] .task-quick-tag-input:focus {
 
 .habits-greeting-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-family: var(--font-latin-sans);
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .habits-greeting-sub {
@@ -8495,12 +8515,13 @@ body.view-tasks-active .toast {
 
 .habits-greeting-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-family: var(--font-latin-sans);
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .habits-greeting-sub {
