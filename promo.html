@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cadence — Official SaaS Product Launch Video</title>
+  <title>Eraday — Official SaaS Product Launch Video</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -175,7 +175,7 @@
     <div class="studio-top">
       <div class="studio-title">
         <span class="studio-badge">1080p · 60fps</span>
-        <h1>Cadence — SaaS Product Launch Video</h1>
+        <h1>Eraday — SaaS Product Launch Video</h1>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <span id="recIndicator" class="rec-indicator"><i class="rec-dot"></i> Recording Video...</span>
@@ -425,7 +425,7 @@
       }
 
       // ============================================================
-      // SCENE 2 (3.4s – 6.2s): Brand Reveal ("Meet Cadence")
+      // SCENE 2 (3.4s – 6.2s): Brand Reveal ("Meet Eraday")
       // ============================================================
       function drawScene2(t) {
         drawBackdrop(t, 'editorial');
@@ -483,7 +483,7 @@
         ctx.globalAlpha *= textP;
         ctx.fillStyle = '#1c1b18';
         ctx.font = '700 108px Newsreader, Georgia, serif';
-        ctx.fillText('Cadence', 0, lerp(110, 74, textP));
+        ctx.fillText('Eraday', 0, lerp(110, 74, textP));
         ctx.restore();
 
         // Tagline
@@ -1032,7 +1032,7 @@
         ctx.fillText('Build habits that stick.', 0, lerp(20, -40, p1));
         ctx.fillStyle = '#a6acb8';
         ctx.font = '500 30px Inter, sans-serif';
-        ctx.fillText('Cadence — Daily Habit & Progress Journal', 0, lerp(70, 26, p1));
+        ctx.fillText('Eraday — Daily Habit & Progress Journal', 0, lerp(70, 26, p1));
         ctx.restore();
 
         ctx.save();
@@ -1150,7 +1150,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'cadence-saas-launch-1080p.webm';
+          a.download = 'eraday-saas-launch-1080p.webm';
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 4000);
           isRecording = false;

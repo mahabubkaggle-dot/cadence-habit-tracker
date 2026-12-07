@@ -1,6 +1,6 @@
 {
-  "appId": "com.cadence.habittracker",
-  "appName": "Cadence",
+  "appId": "com.eraday.habittracker",
+  "appName": "Eraday",
   "webDir": "www",
   "android": {
     "backgroundColor": "#0a0d12"

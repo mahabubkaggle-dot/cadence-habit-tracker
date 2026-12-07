@@ -916,7 +916,7 @@ app.get('/api/auth/google/callback', async (req, res) => {
     const googleId = String(profile.sub || '').trim();
     const email = String(profile.email || '').trim().toLowerCase();
     const emailVerified = Boolean(profile.email_verified);
-    const displayName = String(profile.name || email.split('@')[0] || 'Cadence User').trim().slice(0, 100);
+    const displayName = String(profile.name || email.split('@')[0] || 'Eraday User').trim().slice(0, 100);
     const picture = String(profile.picture || '').trim();
 
     if (!googleId || !email || !emailVerified) {
@@ -2458,7 +2458,7 @@ async function cleanupExpiredAuthTokens() {
 
 function start() {
   app.listen(PORT, () => {
-    console.log(`Cadence Habit Tracker running at http://localhost:${PORT}`);
+    console.log(`Eraday Habit Tracker running at http://localhost:${PORT}`);
   });
 
   initDatabase()

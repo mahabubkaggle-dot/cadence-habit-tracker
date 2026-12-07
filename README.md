@@ -1,4 +1,4 @@
-# Cadence — Daily Habit & Progress Journal (MSSQL)
+# Eraday — Daily Habit & Progress Journal
 
 A daily habit tracker and progress journal backed by **Microsoft SQL Server (MSSQL)** with automatic fallback to `localStorage` if opened offline as a static file.
 

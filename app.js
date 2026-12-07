@@ -817,7 +817,7 @@
     authView.classList.toggle('admin-portal-mode', adminPortal);
     authUserLogo.classList.toggle('hidden', adminPortal);
     authAdminLogo.classList.toggle('hidden', !adminPortal);
-    authBrandTitle.textContent = adminPortal ? 'Cadence Admin' : 'Cadence';
+    authBrandTitle.textContent = adminPortal ? 'Eraday Admin' : 'Eraday';
     authBrandSub.textContent = adminPortal
       ? 'Restricted administrator portal'
       : tr('brandSub');
@@ -4384,7 +4384,7 @@
     const textX = avatarCx + avatarR + 28;
     ctx.fillStyle = theme.text;
     ctx.font = '700 46px Newsreader, Georgia, serif';
-    const heroName = showName ? snap.displayName : 'Cadence';
+    const heroName = showName ? snap.displayName : 'Eraday';
     const renderedName = truncateCanvasText(ctx, heroName, W - textX - padX);
     ctx.fillText(renderedName, textX, 98);
 
@@ -4613,7 +4613,7 @@
     ctx.fillStyle = theme.muted;
     ctx.font = '600 17px Inter, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Cadence · Consistency Builds Habits', W / 2, H - 44);
+    ctx.fillText('Eraday · Consistency Builds Habits', W / 2, H - 44);
     ctx.textAlign = 'left';
   }
 
@@ -4658,7 +4658,7 @@
     const headlineX = 152;
     ctx.fillStyle = theme.text;
     ctx.font = '700 38px Newsreader, Georgia, serif';
-    const heroName = showName ? snap.displayName : 'Cadence';
+    const heroName = showName ? snap.displayName : 'Eraday';
     const renderedName = truncateCanvasText(ctx, heroName, 440);
     ctx.fillText(renderedName, headlineX, 76);
 
@@ -4931,7 +4931,7 @@
     ctx.fillStyle = theme.muted;
     ctx.font = '600 15px Inter, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('Cadence · Consistency Builds Habits', W - 56, footY + 56);
+    ctx.fillText('Eraday · Consistency Builds Habits', W - 56, footY + 56);
     ctx.textAlign = 'left';
   }
 
@@ -5005,7 +5005,7 @@
     const snap = computeShareSnapshot();
     const formatSuffix = shareCardFormat === 'vertical' ? '-vertical' : '';
     const link = document.createElement('a');
-    link.download = `cadence-${snap.period}${formatSuffix}-progress-${snap.endKey}.png`;
+    link.download = `eraday-${snap.period}${formatSuffix}-progress-${snap.endKey}.png`;
     link.href = shareCardCanvas.toDataURL('image/png');
     link.click();
     showToast('Progress card downloaded');
@@ -5030,7 +5030,7 @@
     const snap = computeShareSnapshot();
     const activeDenom = snap.trackedDays || snap.totalDays;
     const lines = [
-      `Cadence ${snap.title} (${snap.dateRange})`,
+      `Eraday ${snap.title} (${snap.dateRange})`,
       `Level ${snap.habitLevel.level} · ${snap.habitLevel.name} (${snap.habitLevel.tagline})`,
       `Consistency: ${snap.overallPct}% (${snap.totalCheckIns} check-ins across ${activeDenom} tracked ${activeDenom === 1 ? 'day' : 'days'})`,
       `Best Streak: ${snap.bestStreak}d | Active Days: ${snap.activeDays}/${activeDenom} | Perfect Days: ${snap.perfectDays}`,
@@ -5208,7 +5208,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `cadence-habits-${toDateKey(new Date())}.json`;
+    a.download = `eraday-habits-${toDateKey(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('Backup exported');
@@ -5268,7 +5268,7 @@
     deferredInstallPrompt = null;
     if (installAppMenuBtn) installAppMenuBtn.classList.add('hidden');
     if (installAppRow) installAppRow.classList.add('hidden');
-    showToast('Cadence installed on your device!');
+    showToast('Eraday installed on your device!');
   });
 
   const triggerPwaInstall = async () => {
@@ -5625,7 +5625,7 @@
     deleteAccountBtn.addEventListener('click', async () => {
       if (!currentUser || isAdminRole(currentUser.role) || isStandaloneOfflineApp()) return;
       const typed = window.prompt(
-        'This will permanently delete your Cadence account and all habits, tasks, checklists, and reflections.\n\nType DELETE to confirm:'
+        'This will permanently delete your Eraday account and all habits, tasks, checklists, and reflections.\n\nType DELETE to confirm:'
       );
       if (!typed) return;
       if (typed.trim().toUpperCase() !== 'DELETE') {

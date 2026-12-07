@@ -226,7 +226,7 @@
       ctx.restore();
     }
 
-    // SCENE 2 (3.4s – 6.2s): Brand Reveal ("Cadence")
+    // SCENE 2 (3.4s – 6.2s): Brand Reveal ("Eraday")
     function drawScene2(t) {
       drawBackdrop(t, 'editorial');
       const lt = t - 3.4;
@@ -279,7 +279,7 @@
       ctx.globalAlpha *= textP;
       ctx.fillStyle = '#1c1b18';
       ctx.font = '700 108px Newsreader, Georgia, serif';
-      ctx.fillText('Cadence', 0, lerp(110, 74, textP));
+      ctx.fillText('Eraday', 0, lerp(110, 74, textP));
       ctx.restore();
 
       ctx.save();
@@ -800,7 +800,7 @@
       ctx.fillText('Build habits that stick.', 0, lerp(20, -40, p1));
       ctx.fillStyle = '#a6acb8';
       ctx.font = '500 30px Inter, sans-serif';
-      ctx.fillText('Cadence — Daily Habit & Progress Journal', 0, lerp(70, 26, p1));
+      ctx.fillText('Eraday — Daily Habit & Progress Journal', 0, lerp(70, 26, p1));
       ctx.restore();
 
       ctx.save();
