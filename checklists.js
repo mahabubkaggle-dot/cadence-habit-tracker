@@ -38,6 +38,7 @@
     const settingsExportClBtn = document.getElementById('settingsExportClBtn');
     const settingsImportClBtn = document.getElementById('settingsImportClBtn');
     const clExportModal = document.getElementById('clExportModal');
+    const clExportModalTitle = document.getElementById('clExportModalTitle');
     const closeClExportModalBtn = document.getElementById('closeClExportModalBtn');
     const clExportTextarea = document.getElementById('clExportTextarea');
     const clCopyJsonBtn = document.getElementById('clCopyJsonBtn');
@@ -304,6 +305,18 @@
         syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(cl.id)}`, 'PUT', { pinned: cl.pinned }));
       });
       actions.appendChild(pinBtn);
+
+      // Export this single checklist
+      const exportBtn = document.createElement('button');
+      exportBtn.type = 'button';
+      exportBtn.className = 'icon-btn checklist-action-btn';
+      exportBtn.title = `${tr('clExportBtn') || 'Export'}: ${cl.title}`;
+      exportBtn.setAttribute('aria-label', exportBtn.title);
+      exportBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`;
+      exportBtn.addEventListener('click', () => {
+        openExportModal(cl);
+      });
+      actions.appendChild(exportBtn);
 
       // Reset (uncheck all) button — shown when at least 1 item is checked
       if (doneCount > 0) {
@@ -677,14 +690,24 @@
     let lastExportJson = '';
     let lastExportFilename = 'eraday-checklists.json';
 
-    function buildExportPayload() {
+    function buildExportPayload(singleChecklist = null) {
       const dateStr = new Date().toISOString().slice(0, 10);
-      lastExportFilename = `eraday-checklists-${dateStr}.json`;
+      const listToExport = singleChecklist ? [singleChecklist] : checklistsData;
+      if (singleChecklist) {
+        const slug = String(singleChecklist.title || 'checklist')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 40) || 'checklist';
+        lastExportFilename = `eraday-${slug}-${dateStr}.json`;
+      } else {
+        lastExportFilename = `eraday-checklists-${dateStr}.json`;
+      }
       const payload = {
         type: 'eraday-checklists',
         version: 1,
         exportedAt: new Date().toISOString(),
-        checklists: checklistsData.map((c) => ({
+        checklists: listToExport.map((c) => ({
           title: c.title,
           color: c.color,
           pinned: Boolean(c.pinned),
@@ -695,12 +718,17 @@
       return lastExportJson;
     }
 
-    function openExportModal() {
-      if (!checklistsData.length) {
+    function openExportModal(singleChecklist = null) {
+      if (!singleChecklist && !checklistsData.length) {
         showToast(tr('clExportEmptyToast') || 'No checklists to export');
         return;
       }
-      const jsonText = buildExportPayload();
+      const jsonText = buildExportPayload(singleChecklist);
+      if (clExportModalTitle) {
+        clExportModalTitle.textContent = singleChecklist
+          ? `${tr('clExportBtn') || 'Export'}: ${singleChecklist.title}`
+          : (tr('clExportModalTitle') || 'Export Checklists');
+      }
       if (clExportTextarea) clExportTextarea.value = jsonText;
       if (clShareJsonBtn) {
         const canShareText = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -841,8 +869,7 @@
       return true;
     }
 
-    if (clExportBtn) clExportBtn.addEventListener('click', openExportModal);
-    if (settingsExportClBtn) settingsExportClBtn.addEventListener('click', openExportModal);
+    if (settingsExportClBtn) settingsExportClBtn.addEventListener('click', () => openExportModal(null));
     if (closeClExportModalBtn) closeClExportModalBtn.addEventListener('click', closeExportModal);
     if (clExportModal) {
       clExportModal.addEventListener('click', (e) => {
