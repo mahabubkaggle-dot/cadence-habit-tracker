@@ -13,6 +13,7 @@
       isApiMode,
       isRoutineViewActive,
       getHabits,
+      onBlocksChange,
     } = deps;
 
     const STORAGE_KEY = 'cadence_routine_v1';
@@ -435,6 +436,7 @@
       } catch {
         // ignore quota errors
       }
+      if (typeof onBlocksChange === 'function') onBlocksChange(blocks);
     }
 
     function loadLocal() {
@@ -453,6 +455,7 @@
       if (!isApiMode()) {
         blocks = loadLocal();
         render();
+        if (typeof onBlocksChange === 'function') onBlocksChange(blocks);
         return;
       }
       try {
@@ -465,6 +468,7 @@
         if (!blocks.length) blocks = loadLocal();
       }
       render();
+      if (typeof onBlocksChange === 'function') onBlocksChange(blocks);
     }
 
     function findTimeConflict(candidate, ignoreId = '') {
@@ -1413,6 +1417,7 @@
     return {
       loadFromApi,
       render,
+      getBlocks: () => blocks.slice(),
       destroy: () => {
         clearInterval(liveTicker);
         clearInterval(focusTicker);

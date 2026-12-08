@@ -10,6 +10,7 @@
     "test-smtp": "node -e \"require('dotenv').config(); require('./mailer').verifySmtpConnection().then(() => process.exit(0)).catch((e) => { console.error(e.message); process.exit(1); })\""
   },
   "dependencies": {
+    "@capacitor/local-notifications": "^6.1.3",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "nodemailer": "^10.6.1",

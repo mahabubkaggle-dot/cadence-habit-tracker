@@ -1027,10 +1027,15 @@
               <span id="routineBudgetPill" class="routine-status-pill routine-budget-pill hidden"></span>
             </div>
           </div>
-          <button type="button" id="openAddRoutineBtn" class="btn btn-primary btn-sm routine-add-trigger">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            <span data-i18n="routineAddBtn">Add Block</span>
-          </button>
+          <div class="routine-header-actions">
+            <button type="button" id="routineBellBtn" class="btn btn-ghost btn-sm routine-bell-btn" aria-pressed="false" title="Enable routine reminders">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            </button>
+            <button type="button" id="openAddRoutineBtn" class="btn btn-primary btn-sm routine-add-trigger">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span data-i18n="routineAddBtn">Add Block</span>
+            </button>
+          </div>
         </div>
 
         <div class="routine-surface">
@@ -1295,6 +1300,64 @@
             </div>
 
             <div class="settings-action-list">
+              <!-- Notifications & Reminders -->
+              <div id="notifSettingsCard" class="notif-settings-card">
+                <div class="notif-master-row">
+                  <div class="notif-master-copy">
+                    <div class="notif-title-line">
+                      <h4 class="settings-item-title" data-i18n="notifTitle">Notifications &amp; Reminders</h4>
+                      <span id="notifStatusBadge" class="notif-status-badge" data-i18n="notifStatusOff">Off</span>
+                    </div>
+                    <p class="settings-item-desc" data-i18n="notifDesc">Get local alerts on your phone for Daily Routine blocks and evening Habit check-ins.</p>
+                  </div>
+                  <label class="eraday-switch" aria-label="Enable notifications">
+                    <input id="notifEnabledToggle" type="checkbox" />
+                    <span class="eraday-switch-slider"></span>
+                  </label>
+                </div>
+
+                <div id="notifDetailsWrap" class="notif-details-wrap hidden">
+                  <div class="notif-sub-row">
+                    <div class="notif-sub-copy">
+                      <span class="notif-sub-label" data-i18n="notifRoutineLabel">Routine Block Alerts</span>
+                      <span class="notif-sub-hint" data-i18n="notifRoutineHint">Auto-synced with your weekly Routine schedule</span>
+                    </div>
+                    <div class="notif-sub-controls">
+                      <select id="notifLeadSelect" class="notif-compact-input" aria-label="Routine reminder timing">
+                        <option value="0" data-i18n="notifLeadAtStart">At start</option>
+                        <option value="5" data-i18n="notifLead5m">5 min before</option>
+                        <option value="10" data-i18n="notifLead10m">10 min before</option>
+                      </select>
+                      <label class="eraday-switch eraday-switch-sm" aria-label="Toggle routine block alerts">
+                        <input id="notifRoutineToggle" type="checkbox" checked />
+                        <span class="eraday-switch-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="notif-sub-row">
+                    <div class="notif-sub-copy">
+                      <span class="notif-sub-label" data-i18n="notifHabitLabel">Daily Habit Check-in</span>
+                      <span class="notif-sub-hint" data-i18n="notifHabitHint">Gentle daily reminder to log your progress</span>
+                    </div>
+                    <div class="notif-sub-controls">
+                      <input id="notifHabitTimeInput" type="time" class="notif-compact-input" value="21:00" aria-label="Daily habit reminder time" />
+                      <label class="eraday-switch eraday-switch-sm" aria-label="Toggle daily habit reminder">
+                        <input id="notifHabitToggle" type="checkbox" checked />
+                        <span class="eraday-switch-slider"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="notif-test-row">
+                    <button id="sendTestNotifBtn" type="button" class="btn btn-ghost btn-sm">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                      <span data-i18n="notifSendTest">Send Test Notification</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div id="installAppRow" class="settings-action-row hidden">
                 <div>
                   <h4 class="settings-item-title">Install Mobile App</h4>
@@ -1980,6 +2043,7 @@
   <script src="/tasks.js"></script>
   <script src="/checklists.js"></script>
   <script src="/routine.js"></script>
+  <script src="/reminders.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

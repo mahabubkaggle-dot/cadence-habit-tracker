@@ -12,6 +12,7 @@ const FILES = [
   'tasks.js',
   'checklists.js',
   'routine.js',
+  'reminders.js',
   'app.js',
   'promo-engine.js',
   'favicon.svg',

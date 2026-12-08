@@ -137,6 +137,7 @@ const PUBLIC_FILES = new Set([
   '/tasks.js',
   '/checklists.js',
   '/routine.js',
+  '/reminders.js',
   '/i18n.js',
   '/promo.html',
   '/promo-engine.js',

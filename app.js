@@ -5727,6 +5727,8 @@
     return checklistsModule.render();
   }
 
+  let remindersModule = null;
+
   const routineModule = window.CadenceRoutine
     ? window.CadenceRoutine.init({
         tr,
@@ -5738,6 +5740,9 @@
         showToast,
         isApiMode: () => useApi,
         isRoutineViewActive: () => activeView === 'routine',
+        onBlocksChange: () => {
+          if (remindersModule) remindersModule.syncAllSchedules();
+        },
         getHabits: () =>
           (state.habits || [])
             .filter((h) => !h.archived)
@@ -5750,7 +5755,20 @@
               color: h.color || '#0f766e',
             })),
       })
-    : { loadFromApi: async () => {}, render: () => {} };
+    : { loadFromApi: async () => {}, render: () => {}, getBlocks: () => [] };
+
+  remindersModule = window.EradayReminders
+    ? window.EradayReminders.init({
+        tr,
+        showToast,
+        getRoutineBlocks: () => (routineModule.getBlocks ? routineModule.getBlocks() : []),
+        onNavigate: (target) => {
+          if (target === 'routine' || target === 'habits') {
+            setActiveView(target);
+          }
+        },
+      })
+    : { syncAllSchedules: () => {}, updateUi: () => {} };
 
   function loadRoutineFromApi() {
     return routineModule.loadFromApi();
@@ -5777,6 +5795,7 @@
 
   window.addEventListener('cadence:langchange', () => {
     applyAuthPortalUi();
+    if (remindersModule && remindersModule.updateUi) remindersModule.updateUi();
     if (currentUser) {
       updateProfileUi();
       if (!isAdminRole(currentUser.role)) {
