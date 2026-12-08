@@ -32,6 +32,11 @@
     const clEmptyTitle = document.getElementById('emptyChecklistsTitle');
     const clEmptySub = document.getElementById('emptyChecklistsSub');
     const clTemplatesWrap = document.getElementById('clStarterTemplates');
+    const clExportBtn = document.getElementById('clExportBtn');
+    const clImportBtn = document.getElementById('clImportBtn');
+    const clImportInput = document.getElementById('clImportInput');
+    const settingsExportClBtn = document.getElementById('settingsExportClBtn');
+    const settingsImportClBtn = document.getElementById('settingsImportClBtn');
 
     function normalizeItems(raw) {
       const arr = Array.isArray(raw) ? raw : [];
@@ -658,7 +663,141 @@
       }
     });
 
-    return { loadFromApi, render };
+    async function exportChecklists() {
+      if (!checklistsData.length) {
+        showToast(tr('clExportEmptyToast') || 'No checklists to export');
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const filename = `eraday-checklists-${dateStr}.json`;
+      const payload = {
+        type: 'eraday-checklists',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        checklists: checklistsData.map((c) => ({
+          title: c.title,
+          color: c.color,
+          pinned: Boolean(c.pinned),
+          items: normalizeItems(c.items).map((it) => ({ text: it.text, done: Boolean(it.done) })),
+        })),
+      };
+      const jsonText = JSON.stringify(payload, null, 2);
+
+      // On Android / mobile browsers with Web Share file support, open native Share / Save sheet
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+          const shareFile = new File([jsonText], filename, { type: 'application/json' });
+          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [shareFile] })) {
+            await navigator.share({ files: [shareFile], title: 'Eraday Checklists' });
+            showToast(tr('clExportedToast') || 'Checklists exported');
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+
+      try {
+        const blob = new Blob([jsonText], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(tr('clExportedToast') || 'Checklists exported');
+      } catch {
+        showToast(tr('clExportFailedToast') || 'Could not export checklists');
+      }
+    }
+
+    function importChecklistsFromText(rawText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(String(rawText || ''));
+      } catch {
+        showToast(tr('clImportInvalidToast') || 'Invalid checklist JSON file');
+        return;
+      }
+
+      let incoming = [];
+      if (Array.isArray(parsed)) {
+        incoming = parsed;
+      } else if (parsed && Array.isArray(parsed.checklists)) {
+        incoming = parsed.checklists;
+      } else if (parsed && typeof parsed === 'object' && parsed.title) {
+        incoming = [parsed];
+      }
+
+      const importedEntries = [];
+      const baseTs = Date.now();
+      for (let i = 0; i < incoming.length; i++) {
+        const raw = incoming[i];
+        if (!raw || typeof raw !== 'object') continue;
+        const title = String(raw.title || '').trim().slice(0, 140);
+        if (!title) continue;
+        const rawItems = Array.isArray(raw.items) ? raw.items : [];
+        const items = normalizeItems(
+          rawItems.map((it, idx) =>
+            typeof it === 'string'
+              ? { id: `ci_${baseTs}_${i}_${idx}`, text: it, done: false }
+              : { id: `ci_${baseTs}_${i}_${idx}`, text: it?.text || '', done: Boolean(it?.done) }
+          )
+        );
+        const entry = {
+          id: `cl_${baseTs}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          color: COLORS.includes(raw.color) ? raw.color : COLORS[0],
+          pinned: Boolean(raw.pinned),
+          items,
+          createdAt: new Date().toISOString(),
+        };
+        importedEntries.push(entry);
+      }
+
+      if (!importedEntries.length) {
+        showToast(tr('clImportInvalidToast') || 'No valid checklists found in file');
+        return;
+      }
+
+      checklistsData = [...importedEntries, ...checklistsData];
+      saveLocal();
+      if (activeFilter === 'completed') activeFilter = 'all';
+      render();
+      for (const entry of importedEntries) {
+        syncToApi(() => apiRequest('/api/checklists', 'POST', entry));
+      }
+      showToast(tr('clImportedToast', { count: trNum(importedEntries.length) }) || `Imported ${importedEntries.length} checklist(s)`);
+    }
+
+    if (clExportBtn) clExportBtn.addEventListener('click', exportChecklists);
+    if (settingsExportClBtn) settingsExportClBtn.addEventListener('click', exportChecklists);
+    if (clImportBtn && clImportInput) {
+      clImportBtn.addEventListener('click', () => clImportInput.click());
+    }
+    if (settingsImportClBtn && clImportInput) {
+      settingsImportClBtn.addEventListener('click', () => clImportInput.click());
+    }
+    if (clImportInput) {
+      clImportInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          importChecklistsFromText(reader.result);
+          clImportInput.value = '';
+        };
+        reader.onerror = () => {
+          showToast(tr('clImportInvalidToast') || 'Could not read file');
+          clImportInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    return { loadFromApi, render, exportChecklists };
   }
 
   window.CadenceChecklists = { init };

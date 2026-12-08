@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.2.3",
-  "apkVersionCode": 7,
+  "version": "1.2.4",
+  "apkVersionCode": 8,
   "nativeVersionCode": 6,
-  "apkReleaseNotes": "Added a dedicated Notifications & Reminders menu tab in Settings.",
+  "apkReleaseNotes": "Added Export & Import JSON options for Checklists (in Checklists toolbar and Settings → Backups).",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {

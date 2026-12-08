@@ -975,6 +975,17 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
+            <div class="cl-io-actions">
+              <button type="button" id="clExportBtn" class="btn btn-ghost btn-sm cl-io-btn" title="Export checklists as JSON">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span data-i18n="clExportBtn">Export</span>
+              </button>
+              <button type="button" id="clImportBtn" class="btn btn-ghost btn-sm cl-io-btn" title="Import checklists from JSON">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                <span data-i18n="clImportBtn">Import</span>
+              </button>
+              <input id="clImportInput" type="file" accept="application/json,.json" class="sr-only-input" aria-label="Import checklists JSON" />
+            </div>
           </div>
         </div>
 
@@ -1407,6 +1418,23 @@
                   <span data-i18n="importJsonBtn">Import JSON</span>
                 </button>
                 <input id="importInput" type="file" accept="application/json" class="sr-only-input" aria-label="Import JSON backup" />
+              </div>
+
+              <div class="settings-action-row">
+                <div>
+                  <h4 class="settings-item-title" data-i18n="clBackupTitle">Checklists Backup</h4>
+                  <p class="settings-item-desc" data-i18n="clBackupDesc">Export all your reusable checklists as JSON or import checklists from a file.</p>
+                </div>
+                <div class="settings-inline-btns">
+                  <button id="settingsExportClBtn" type="button" class="btn btn-ghost btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    <span data-i18n="clExportBtn">Export</span>
+                  </button>
+                  <button id="settingsImportClBtn" type="button" class="btn btn-ghost btn-sm">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                    <span data-i18n="clImportBtn">Import</span>
+                  </button>
+                </div>
               </div>
             </div>
 

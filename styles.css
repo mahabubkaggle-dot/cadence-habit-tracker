@@ -11419,3 +11419,34 @@ body.view-tasks-active .toast {
   color: var(--text-muted);
   line-height: 1.5;
 }
+
+/* Checklists Export / Import actions */
+.cl-io-actions,
+.settings-inline-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cl-io-btn {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 640px) {
+  .checklists-toolbar .tasks-toolbar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .checklists-toolbar .task-search-wrap {
+    flex: 1 1 160px;
+  }
+
+  .cl-io-actions {
+    flex-shrink: 0;
+  }
+}
