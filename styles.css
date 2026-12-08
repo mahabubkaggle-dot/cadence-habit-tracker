@@ -11450,3 +11450,42 @@ body.view-tasks-active .toast {
     flex-shrink: 0;
   }
 }
+
+.cl-io-modal {
+  max-width: 500px;
+  width: calc(100% - 28px);
+}
+
+.cl-io-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cl-json-textarea {
+  width: 100%;
+  min-height: 170px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+.cl-json-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+.cl-io-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}

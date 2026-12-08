@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.2.4",
-  "apkVersionCode": 8,
+  "version": "1.2.5",
+  "apkVersionCode": 9,
   "nativeVersionCode": 6,
-  "apkReleaseNotes": "Added Export & Import JSON options for Checklists (in Checklists toolbar and Settings → Backups).",
+  "apkReleaseNotes": "Added mobile-friendly Export & Import Checklists modals with 1-tap Copy JSON, Share, and Paste JSON support.",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {

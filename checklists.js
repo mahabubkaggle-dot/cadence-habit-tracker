@@ -37,6 +37,17 @@
     const clImportInput = document.getElementById('clImportInput');
     const settingsExportClBtn = document.getElementById('settingsExportClBtn');
     const settingsImportClBtn = document.getElementById('settingsImportClBtn');
+    const clExportModal = document.getElementById('clExportModal');
+    const closeClExportModalBtn = document.getElementById('closeClExportModalBtn');
+    const clExportTextarea = document.getElementById('clExportTextarea');
+    const clCopyJsonBtn = document.getElementById('clCopyJsonBtn');
+    const clShareJsonBtn = document.getElementById('clShareJsonBtn');
+    const clDownloadJsonBtn = document.getElementById('clDownloadJsonBtn');
+    const clImportModal = document.getElementById('clImportModal');
+    const closeClImportModalBtn = document.getElementById('closeClImportModalBtn');
+    const clImportTextarea = document.getElementById('clImportTextarea');
+    const clPickImportFileBtn = document.getElementById('clPickImportFileBtn');
+    const clConfirmImportBtn = document.getElementById('clConfirmImportBtn');
 
     function normalizeItems(raw) {
       const arr = Array.isArray(raw) ? raw : [];
@@ -663,13 +674,12 @@
       }
     });
 
-    async function exportChecklists() {
-      if (!checklistsData.length) {
-        showToast(tr('clExportEmptyToast') || 'No checklists to export');
-        return;
-      }
+    let lastExportJson = '';
+    let lastExportFilename = 'eraday-checklists.json';
+
+    function buildExportPayload() {
       const dateStr = new Date().toISOString().slice(0, 10);
-      const filename = `eraday-checklists-${dateStr}.json`;
+      lastExportFilename = `eraday-checklists-${dateStr}.json`;
       const payload = {
         type: 'eraday-checklists',
         version: 1,
@@ -681,28 +691,86 @@
           items: normalizeItems(c.items).map((it) => ({ text: it.text, done: Boolean(it.done) })),
         })),
       };
-      const jsonText = JSON.stringify(payload, null, 2);
+      lastExportJson = JSON.stringify(payload, null, 2);
+      return lastExportJson;
+    }
 
-      // On Android / mobile browsers with Web Share file support, open native Share / Save sheet
-      try {
-        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
-          const shareFile = new File([jsonText], filename, { type: 'application/json' });
-          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [shareFile] })) {
-            await navigator.share({ files: [shareFile], title: 'Eraday Checklists' });
-            showToast(tr('clExportedToast') || 'Checklists exported');
-            return;
-          }
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+    function openExportModal() {
+      if (!checklistsData.length) {
+        showToast(tr('clExportEmptyToast') || 'No checklists to export');
+        return;
       }
+      const jsonText = buildExportPayload();
+      if (clExportTextarea) clExportTextarea.value = jsonText;
+      if (clShareJsonBtn) {
+        const canShareText = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+        clShareJsonBtn.classList.toggle('hidden', !canShareText);
+      }
+      if (clDownloadJsonBtn) {
+        clDownloadJsonBtn.classList.toggle('hidden', document.body.classList.contains('is-mobile-apk'));
+      }
+      if (clExportModal) clExportModal.classList.remove('hidden');
+    }
 
+    function closeExportModal() {
+      if (clExportModal) clExportModal.classList.add('hidden');
+    }
+
+    function openImportModal() {
+      if (clImportTextarea) clImportTextarea.value = '';
+      if (clImportModal) {
+        clImportModal.classList.remove('hidden');
+        requestAnimationFrame(() => clImportTextarea?.focus());
+      }
+    }
+
+    function closeImportModal() {
+      if (clImportModal) clImportModal.classList.add('hidden');
+    }
+
+    async function copyExportedJson() {
+      if (!lastExportJson) return;
       try {
-        const blob = new Blob([jsonText], { type: 'application/json' });
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(lastExportJson);
+          showToast(tr('clCopiedToast') || 'Checklists JSON copied to clipboard');
+          return;
+        }
+      } catch { /* fallback below */ }
+      try {
+        if (clExportTextarea) {
+          clExportTextarea.focus();
+          clExportTextarea.select();
+          document.execCommand('copy');
+          showToast(tr('clCopiedToast') || 'Checklists JSON copied to clipboard');
+        }
+      } catch {
+        showToast(tr('clExportFailedToast') || 'Could not copy checklists');
+      }
+    }
+
+    async function shareExportedJson() {
+      if (!lastExportJson || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
+      try {
+        await navigator.share({
+          title: 'Eraday Checklists',
+          text: lastExportJson,
+        });
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast(tr('clExportFailedToast') || 'Could not share checklists');
+        }
+      }
+    }
+
+    function downloadExportedJson() {
+      if (!lastExportJson) return;
+      try {
+        const blob = new Blob([lastExportJson], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = filename;
+        a.download = lastExportFilename;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -716,10 +784,10 @@
     function importChecklistsFromText(rawText) {
       let parsed;
       try {
-        parsed = JSON.parse(String(rawText || ''));
+        parsed = JSON.parse(String(rawText || '').trim());
       } catch {
         showToast(tr('clImportInvalidToast') || 'Invalid checklist JSON file');
-        return;
+        return false;
       }
 
       let incoming = [];
@@ -758,8 +826,8 @@
       }
 
       if (!importedEntries.length) {
-        showToast(tr('clImportInvalidToast') || 'No valid checklists found in file');
-        return;
+        showToast(tr('clImportInvalidToast') || 'No valid checklists found in JSON');
+        return false;
       }
 
       checklistsData = [...importedEntries, ...checklistsData];
@@ -770,15 +838,38 @@
         syncToApi(() => apiRequest('/api/checklists', 'POST', entry));
       }
       showToast(tr('clImportedToast', { count: trNum(importedEntries.length) }) || `Imported ${importedEntries.length} checklist(s)`);
+      return true;
     }
 
-    if (clExportBtn) clExportBtn.addEventListener('click', exportChecklists);
-    if (settingsExportClBtn) settingsExportClBtn.addEventListener('click', exportChecklists);
-    if (clImportBtn && clImportInput) {
-      clImportBtn.addEventListener('click', () => clImportInput.click());
+    if (clExportBtn) clExportBtn.addEventListener('click', openExportModal);
+    if (settingsExportClBtn) settingsExportClBtn.addEventListener('click', openExportModal);
+    if (closeClExportModalBtn) closeClExportModalBtn.addEventListener('click', closeExportModal);
+    if (clExportModal) {
+      clExportModal.addEventListener('click', (e) => {
+        if (e.target === clExportModal) closeExportModal();
+      });
     }
-    if (settingsImportClBtn && clImportInput) {
-      settingsImportClBtn.addEventListener('click', () => clImportInput.click());
+    if (clCopyJsonBtn) clCopyJsonBtn.addEventListener('click', copyExportedJson);
+    if (clShareJsonBtn) clShareJsonBtn.addEventListener('click', shareExportedJson);
+    if (clDownloadJsonBtn) clDownloadJsonBtn.addEventListener('click', downloadExportedJson);
+
+    if (clImportBtn) clImportBtn.addEventListener('click', openImportModal);
+    if (settingsImportClBtn) settingsImportClBtn.addEventListener('click', openImportModal);
+    if (closeClImportModalBtn) closeClImportModalBtn.addEventListener('click', closeImportModal);
+    if (clImportModal) {
+      clImportModal.addEventListener('click', (e) => {
+        if (e.target === clImportModal) closeImportModal();
+      });
+    }
+    if (clPickImportFileBtn && clImportInput) {
+      clPickImportFileBtn.addEventListener('click', () => clImportInput.click());
+    }
+    if (clConfirmImportBtn && clImportTextarea) {
+      clConfirmImportBtn.addEventListener('click', () => {
+        if (importChecklistsFromText(clImportTextarea.value)) {
+          closeImportModal();
+        }
+      });
     }
     if (clImportInput) {
       clImportInput.addEventListener('change', (e) => {
@@ -786,7 +877,9 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          importChecklistsFromText(reader.result);
+          if (importChecklistsFromText(reader.result)) {
+            closeImportModal();
+          }
           clImportInput.value = '';
         };
         reader.onerror = () => {
@@ -797,7 +890,14 @@
       });
     }
 
-    return { loadFromApi, render, exportChecklists };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeExportModal();
+        closeImportModal();
+      }
+    });
+
+    return { loadFromApi, render, exportChecklists: openExportModal };
   }
 
   window.CadenceChecklists = { init };

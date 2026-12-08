@@ -2137,6 +2137,56 @@
     </div>
   </div>
 
+  <!-- Checklists Export / Import Modal -->
+  <div id="clExportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clExportModalTitle">
+    <div class="modal cl-io-modal">
+      <div class="modal-header">
+        <h3 id="clExportModalTitle" data-i18n="clExportModalTitle">Export Checklists</h3>
+        <button type="button" id="closeClExportModalBtn" class="icon-btn" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body cl-io-modal-body">
+        <p class="panel-subtitle" data-i18n="clExportModalSub">Copy or share your checklists JSON to back them up or move them to another device.</p>
+        <textarea id="clExportTextarea" class="cl-json-textarea" rows="8" readonly aria-label="Exported checklists JSON"></textarea>
+      </div>
+      <div class="modal-footer cl-io-modal-footer">
+        <button type="button" id="clDownloadJsonBtn" class="btn btn-ghost btn-sm">
+          <span data-i18n="clDownloadFileBtn">Download .json</span>
+        </button>
+        <button type="button" id="clShareJsonBtn" class="btn btn-ghost btn-sm hidden">
+          <span data-i18n="clShareBtn">Share</span>
+        </button>
+        <button type="button" id="clCopyJsonBtn" class="btn btn-primary btn-sm">
+          <span data-i18n="clCopyJsonBtn">Copy JSON</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="clImportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clImportModalTitle">
+    <div class="modal cl-io-modal">
+      <div class="modal-header">
+        <h3 id="clImportModalTitle" data-i18n="clImportModalTitle">Import Checklists</h3>
+        <button type="button" id="closeClImportModalBtn" class="icon-btn" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body cl-io-modal-body">
+        <p class="panel-subtitle" data-i18n="clImportModalSub">Paste exported checklist JSON below or pick a .json file from your device.</p>
+        <textarea id="clImportTextarea" class="cl-json-textarea" rows="8" placeholder='{"type":"eraday-checklists","checklists":[...]}' aria-label="Paste checklists JSON"></textarea>
+      </div>
+      <div class="modal-footer cl-io-modal-footer">
+        <button type="button" id="clPickImportFileBtn" class="btn btn-ghost btn-sm">
+          <span data-i18n="clChooseFileBtn">Choose .json File</span>
+        </button>
+        <button type="button" id="clConfirmImportBtn" class="btn btn-primary btn-sm">
+          <span data-i18n="clImportNowBtn">Import Checklists</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
