@@ -180,13 +180,28 @@ function getAppVersionMeta(req) {
   } catch { /* ignore */ }
   const version = String(pkg.version || '1.0.0');
   const versionCode = Number(pkg.apkVersionCode) || 1;
+  const nativeVersionCode = Number(pkg.nativeVersionCode) || versionCode;
   const releaseNotes = String(pkg.apkReleaseNotes || '');
   const baseUrl = getAppBaseUrl(req);
   const assetsApk = path.join(__dirname, 'assets', 'Eraday.apk');
   const distApk = path.join(__dirname, 'dist', 'Eraday-offline.apk');
   const apkFilePath = fs.existsSync(assetsApk) ? assetsApk : (fs.existsSync(distApk) ? distApk : '');
+  const bundleZipPath = path.join(__dirname, 'assets', 'eraday-web-bundle.zip');
+  const hasBundle = fs.existsSync(bundleZipPath);
   const apkUrl = String(process.env.APK_DOWNLOAD_URL || '').trim() || `${baseUrl}/download/Eraday.apk`;
-  return { version, versionCode, releaseNotes, apkUrl, hasApk: Boolean(apkFilePath || process.env.APK_DOWNLOAD_URL), apkFilePath };
+  const bundleUrl = `${baseUrl}/download/eraday-web-bundle.zip?v=${encodeURIComponent(version)}-${versionCode}`;
+  return {
+    version,
+    versionCode,
+    nativeVersionCode,
+    releaseNotes,
+    apkUrl,
+    hasApk: Boolean(apkFilePath || process.env.APK_DOWNLOAD_URL),
+    apkFilePath,
+    bundleUrl,
+    hasBundle,
+    bundleZipPath,
+  };
 }
 
 app.get('/api/app/version', (req, res) => {
@@ -194,10 +209,23 @@ app.get('/api/app/version', (req, res) => {
   res.json({
     version: meta.version,
     versionCode: meta.versionCode,
+    nativeVersionCode: meta.nativeVersionCode,
     releaseNotes: meta.releaseNotes,
+    bundleUrl: meta.bundleUrl,
+    hasBundle: meta.hasBundle,
     apkUrl: meta.apkUrl,
     hasApk: meta.hasApk,
   });
+});
+
+app.get('/download/eraday-web-bundle.zip', (req, res) => {
+  const meta = getAppVersionMeta(req);
+  if (!meta.hasBundle || !fs.existsSync(meta.bundleZipPath)) {
+    return res.status(404).type('text/plain').send('OTA web bundle is not available yet.');
+  }
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Cache-Control', 'no-cache');
+  return res.sendFile(meta.bundleZipPath);
 });
 
 app.get('/download/Eraday.apk', (req, res) => {

@@ -3748,9 +3748,21 @@
   const downloadAppUpdateBtn = document.getElementById('downloadAppUpdateBtn');
   const downloadAppUpdateLabel = document.getElementById('downloadAppUpdateLabel');
 
-  const INSTALLED_APP_VERSION = String(window.ERADAY_APP_VERSION || '1.1.0');
-  const INSTALLED_APP_VERSION_CODE = Number(window.ERADAY_APP_VERSION_CODE) || 2;
-  let pendingUpdateApkUrl = '';
+  // Confirm OTA bundle boot success so @capgo/capacitor-updater never rolls back a healthy update
+  if (isMobileApk()) {
+    try {
+      const updaterPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater;
+      if (updaterPlugin && typeof updaterPlugin.notifyAppReady === 'function') {
+        const res = updaterPlugin.notifyAppReady();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch { /* ignore */ }
+  }
+
+  const INSTALLED_APP_VERSION = String(window.ERADAY_APP_VERSION || '1.2.0');
+  const INSTALLED_APP_VERSION_CODE = Number(window.ERADAY_APP_VERSION_CODE) || 4;
+  const INSTALLED_NATIVE_VERSION_CODE = Number(window.ERADAY_NATIVE_VERSION_CODE) || INSTALLED_APP_VERSION_CODE;
+  let pendingUpdateInfo = null;
 
   if (aboutVersionBadge) {
     aboutVersionBadge.textContent = isMobileApk()
@@ -3763,17 +3775,57 @@
 
   if (downloadAppUpdateBtn) {
     downloadAppUpdateBtn.addEventListener('click', async () => {
-      if (!pendingUpdateApkUrl) return;
+      if (!pendingUpdateInfo) return;
+      const updaterPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater;
+
+      // Instant Over-The-Air (OTA) in-app update — no browser, no APK reinstall!
+      if (pendingUpdateInfo.canOta && updaterPlugin && typeof updaterPlugin.download === 'function' && typeof updaterPlugin.set === 'function') {
+        downloadAppUpdateBtn.disabled = true;
+        if (checkAppUpdateBtn) checkAppUpdateBtn.disabled = true;
+        if (downloadAppUpdateLabel) downloadAppUpdateLabel.textContent = tr('updateInstallingOta') || 'Downloading update...';
+        if (appUpdateStatusText) {
+          appUpdateStatusText.className = 'about-update-status';
+          appUpdateStatusText.textContent = tr('updateDownloadingOta', { version: pendingUpdateInfo.version }) || `Downloading v${pendingUpdateInfo.version} inside Eraday...`;
+        }
+        try {
+          const bundle = await updaterPlugin.download({
+            url: pendingUpdateInfo.bundleUrl,
+            version: `${pendingUpdateInfo.version}-${pendingUpdateInfo.versionCode}`,
+          });
+          if (appUpdateStatusText) {
+            appUpdateStatusText.className = 'about-update-status is-ok';
+            appUpdateStatusText.textContent = tr('updateApplyingOta') || 'Applying update and restarting...';
+          }
+          await updaterPlugin.set(bundle);
+          return;
+        } catch (err) {
+          console.warn('OTA update failed:', err);
+          if (appUpdateStatusText) {
+            appUpdateStatusText.className = 'about-update-status is-error';
+            appUpdateStatusText.textContent = tr('updateOtaFailed') || 'In-app update failed. Try downloading the APK instead.';
+          }
+          pendingUpdateInfo.canOta = false;
+          if (downloadAppUpdateLabel) {
+            downloadAppUpdateLabel.textContent = `${tr('downloadUpdate') || 'Download APK Update'} (v${pendingUpdateInfo.version})`;
+          }
+          downloadAppUpdateBtn.disabled = false;
+          if (checkAppUpdateBtn) checkAppUpdateBtn.disabled = false;
+          return;
+        }
+      }
+
+      // Fallback to APK download (for native Android plugin/permission upgrades)
+      if (!pendingUpdateInfo.apkUrl) return;
       showToast(tr('updateDownloadingToast') || 'Opening update download...');
       try {
         const browserPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
         if (isMobileApk() && browserPlugin && typeof browserPlugin.open === 'function') {
-          await browserPlugin.open({ url: pendingUpdateApkUrl });
+          await browserPlugin.open({ url: pendingUpdateInfo.apkUrl });
         } else {
-          window.open(pendingUpdateApkUrl, '_blank', 'noopener');
+          window.open(pendingUpdateInfo.apkUrl, '_blank', 'noopener');
         }
       } catch {
-        window.location.href = pendingUpdateApkUrl;
+        window.location.href = pendingUpdateInfo.apkUrl;
       }
     });
   }
@@ -3802,11 +3854,28 @@
         const info = await res.json();
         const remoteVersion = String(info.version || INSTALLED_APP_VERSION);
         const remoteCode = Number(info.versionCode) || 1;
+        const remoteNativeCode = Number(info.nativeVersionCode) || 1;
         const hasNewer = remoteCode > INSTALLED_APP_VERSION_CODE || (remoteCode === INSTALLED_APP_VERSION_CODE && remoteVersion !== INSTALLED_APP_VERSION);
 
+        const updaterPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater;
+        const canOta = Boolean(
+          isMobileApk() &&
+          updaterPlugin &&
+          typeof updaterPlugin.download === 'function' &&
+          info.hasBundle &&
+          info.bundleUrl &&
+          remoteNativeCode <= INSTALLED_NATIVE_VERSION_CODE
+        );
+
         if (appUpdateResultBox) appUpdateResultBox.classList.remove('hidden');
-        if (hasNewer && info.apkUrl) {
-          pendingUpdateApkUrl = info.apkUrl;
+        if (hasNewer && (canOta || info.apkUrl)) {
+          pendingUpdateInfo = {
+            version: remoteVersion,
+            versionCode: remoteCode,
+            bundleUrl: info.bundleUrl || '',
+            apkUrl: info.apkUrl || '',
+            canOta,
+          };
           if (appUpdateStatusText) {
             appUpdateStatusText.className = 'about-update-status is-ok';
             appUpdateStatusText.textContent = tr('updateAvailable', { version: remoteVersion });
@@ -3816,13 +3885,17 @@
             appUpdateReleaseNotes.classList.remove('hidden');
           }
           if (downloadAppUpdateBtn) {
+            downloadAppUpdateBtn.disabled = false;
             downloadAppUpdateBtn.classList.remove('hidden');
             if (downloadAppUpdateLabel) {
-              downloadAppUpdateLabel.textContent = `${tr('downloadUpdate') || 'Download & Install Update'} (v${remoteVersion})`;
+              const btnText = canOta
+                ? (tr('installUpdateNow') || 'Install Update Now')
+                : (tr('downloadUpdate') || 'Download & Install Update');
+              downloadAppUpdateLabel.textContent = `${btnText} (v${remoteVersion})`;
             }
           }
         } else {
-          pendingUpdateApkUrl = '';
+          pendingUpdateInfo = null;
           if (appUpdateStatusText) {
             appUpdateStatusText.className = 'about-update-status is-ok';
             appUpdateStatusText.textContent = tr('updateUpToDate', { version: INSTALLED_APP_VERSION });

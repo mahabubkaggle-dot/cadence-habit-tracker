@@ -8,6 +8,9 @@
   "plugins": {
     "LocalNotifications": {
       "iconColor": "#0f766e"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false
     }
   }
 }

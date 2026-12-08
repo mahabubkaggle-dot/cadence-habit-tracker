@@ -1,8 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.1.1",
-  "apkVersionCode": 3,
-  "apkReleaseNotes": "Enabled Continue with Google on the Android login screen.",
+  "version": "1.2.0",
+  "apkVersionCode": 4,
+  "nativeVersionCode": 4,
+  "apkReleaseNotes": "Added instant Over-The-Air (OTA) in-app updates — future UI & feature updates now install directly inside Eraday without downloading an APK.",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {
@@ -15,6 +16,7 @@
     "@capacitor/app": "^6.0.3",
     "@capacitor/browser": "^6.0.6",
     "@capacitor/local-notifications": "^6.1.3",
+    "@capgo/capacitor-updater": "^6.53.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "nodemailer": "^10.6.1",
