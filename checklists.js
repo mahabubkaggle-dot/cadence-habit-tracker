@@ -733,7 +733,10 @@
           : (tr('clShareModalTitle') || 'Share Checklists');
       }
       if (clShareJsonBtn) {
-        const canShareText = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+        const capShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+        const canShareText =
+          Boolean(capShare && typeof capShare.share === 'function') ||
+          Boolean(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
         clShareJsonBtn.classList.toggle('hidden', !canShareText);
       }
       if (clDownloadJsonBtn) {
@@ -788,7 +791,25 @@
     }
 
     async function shareExportedJson() {
-      if (!lastExportJson || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
+      if (!lastExportJson) return;
+      const capShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+      if (capShare && typeof capShare.share === 'function') {
+        try {
+          await capShare.share({
+            title: lastExportTitle,
+            text: lastExportJson,
+            dialogTitle: lastExportTitle,
+          });
+          closeExportModal();
+          return;
+        } catch (err) {
+          const msg = String(err?.message || '').toLowerCase();
+          if (msg.includes('cancel') || err?.name === 'AbortError') return;
+          showToast(tr('clExportFailedToast') || 'Could not share checklists');
+          return;
+        }
+      }
+      if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
       try {
         await navigator.share({
           title: lastExportTitle,
