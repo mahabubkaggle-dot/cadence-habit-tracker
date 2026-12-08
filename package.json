@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.2.1",
-  "apkVersionCode": 5,
-  "nativeVersionCode": 4,
-  "apkReleaseNotes": "Removed Profile & Password menus from Account Settings in Guest mode.",
+  "version": "1.2.2",
+  "apkVersionCode": 6,
+  "nativeVersionCode": 6,
+  "apkReleaseNotes": "Fixed in-app OTA SHA-256 checksum verification + removed Profile & Password tabs in Guest mode.",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {

@@ -188,6 +188,12 @@ function getAppVersionMeta(req) {
   const apkFilePath = fs.existsSync(assetsApk) ? assetsApk : (fs.existsSync(distApk) ? distApk : '');
   const bundleZipPath = path.join(__dirname, 'assets', 'eraday-web-bundle.zip');
   const hasBundle = fs.existsSync(bundleZipPath);
+  let bundleChecksum = '';
+  if (hasBundle) {
+    try {
+      bundleChecksum = crypto.createHash('sha256').update(fs.readFileSync(bundleZipPath)).digest('hex');
+    } catch { /* ignore */ }
+  }
   const apkUrl = String(process.env.APK_DOWNLOAD_URL || '').trim() || `${baseUrl}/download/Eraday.apk`;
   const bundleUrl = `${baseUrl}/download/eraday-web-bundle.zip?v=${encodeURIComponent(version)}-${versionCode}`;
   return {
@@ -199,7 +205,8 @@ function getAppVersionMeta(req) {
     hasApk: Boolean(apkFilePath || process.env.APK_DOWNLOAD_URL),
     apkFilePath,
     bundleUrl,
-    hasBundle,
+    bundleChecksum,
+    hasBundle: Boolean(hasBundle && bundleChecksum),
     bundleZipPath,
   };
 }
@@ -212,6 +219,7 @@ app.get('/api/app/version', (req, res) => {
     nativeVersionCode: meta.nativeVersionCode,
     releaseNotes: meta.releaseNotes,
     bundleUrl: meta.bundleUrl,
+    bundleChecksum: meta.bundleChecksum,
     hasBundle: meta.hasBundle,
     apkUrl: meta.apkUrl,
     hasApk: meta.hasApk,

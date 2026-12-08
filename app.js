@@ -3802,6 +3802,7 @@
           const bundle = await updaterPlugin.download({
             url: pendingUpdateInfo.bundleUrl,
             version: `${pendingUpdateInfo.version}-${pendingUpdateInfo.versionCode}`,
+            checksum: pendingUpdateInfo.bundleChecksum || '',
           });
           if (appUpdateStatusText) {
             appUpdateStatusText.className = 'about-update-status is-ok';
@@ -3813,7 +3814,8 @@
           console.warn('OTA update failed:', err);
           if (appUpdateStatusText) {
             appUpdateStatusText.className = 'about-update-status is-error';
-            appUpdateStatusText.textContent = tr('updateOtaFailed') || 'In-app update failed. Try downloading the APK instead.';
+            const detail = err && err.message ? ` (${err.message})` : '';
+            appUpdateStatusText.textContent = `${tr('updateOtaFailed') || 'In-app update failed. Try downloading the APK instead.'}${detail}`;
           }
           pendingUpdateInfo.canOta = false;
           if (downloadAppUpdateLabel) {
@@ -3875,6 +3877,7 @@
           typeof updaterPlugin.download === 'function' &&
           info.hasBundle &&
           info.bundleUrl &&
+          info.bundleChecksum &&
           remoteNativeCode <= INSTALLED_NATIVE_VERSION_CODE
         );
 
@@ -3884,6 +3887,7 @@
             version: remoteVersion,
             versionCode: remoteCode,
             bundleUrl: info.bundleUrl || '',
+            bundleChecksum: info.bundleChecksum || '',
             apkUrl: info.apkUrl || '',
             canOta,
           };
