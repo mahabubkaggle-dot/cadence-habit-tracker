@@ -1250,10 +1250,15 @@
       userRoleBadge.className = roleBadgeClass(currentUser.role);
       userRoleBadge.textContent = formatRoleLabel(currentUser.role);
       userRoleBadge.classList.toggle('hidden', !isAdmin);
-      settingsProfileTabBtn.classList.remove('hidden');
-      settingsSecurityTabBtn.classList.remove('hidden');
+      const isGuestLocal = isStandaloneOfflineApp();
+      settingsProfileTabBtn.classList.toggle('hidden', isGuestLocal);
+      settingsSecurityTabBtn.classList.toggle('hidden', isGuestLocal);
       settingsDataTabBtn.classList.toggle('hidden', isAdmin);
-      logoutBtn.classList.remove('hidden');
+      logoutBtn.classList.toggle('hidden', isGuestLocal);
+      const deactivateRow = document.getElementById('deactivateAccountRow');
+      const deleteRow = document.getElementById('deleteAccountRow');
+      if (deactivateRow) deactivateRow.classList.toggle('hidden', isGuestLocal);
+      if (deleteRow) deleteRow.classList.toggle('hidden', isGuestLocal);
     } else {
       // Offline file:// mode: show Data & Backups tab only
       userMenuGroup.classList.remove('hidden');
@@ -1743,6 +1748,12 @@
   function syncApkModeMenuUi(isGuest) {
     if (guestSignInMenuBtn) guestSignInMenuBtn.classList.toggle('hidden', !isGuest);
     if (logoutBtn) logoutBtn.classList.toggle('hidden', isGuest);
+    if (settingsProfileTabBtn) settingsProfileTabBtn.classList.toggle('hidden', isGuest);
+    if (settingsSecurityTabBtn) settingsSecurityTabBtn.classList.toggle('hidden', isGuest);
+    const deactivateRow = document.getElementById('deactivateAccountRow');
+    const deleteRow = document.getElementById('deleteAccountRow');
+    if (deactivateRow) deactivateRow.classList.toggle('hidden', isGuest);
+    if (deleteRow) deleteRow.classList.toggle('hidden', isGuest);
   }
 
   function enterGuestMode(showNotification = false) {
