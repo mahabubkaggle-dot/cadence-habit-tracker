@@ -9345,6 +9345,38 @@ body.view-tasks-active .toast {
   display: none;
 }
 
+.routine-budget-pill {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-faint);
+}
+
+.routine-gap-row {
+  display: grid;
+  grid-template-columns: 76px 20px 1fr;
+  gap: 12px;
+  align-items: center;
+  min-height: 22px;
+  user-select: none;
+}
+
+.routine-gap-rail {
+  width: 0;
+  height: 100%;
+  margin: 0 auto;
+  border-left: 1.5px dashed var(--border);
+  opacity: 0.7;
+}
+
+.routine-gap-label {
+  padding-left: 14px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-faint);
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
 .routine-time-col {
   display: flex;
   flex-direction: column;
@@ -10510,7 +10542,8 @@ body.view-tasks-active .toast {
     letter-spacing: 0.12em;
   }
 
-  .routine-row {
+  .routine-row,
+  .routine-gap-row {
     grid-template-columns: 62px 16px 1fr;
     gap: 6px;
   }

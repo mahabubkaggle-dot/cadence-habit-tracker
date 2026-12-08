@@ -50,6 +50,7 @@
     // DOM elements
     const routineBadge = document.getElementById('routineCountBadge');
     const routineProgressPill = document.getElementById('routineProgressPill');
+    const routineBudgetPill = document.getElementById('routineBudgetPill');
     const routineNextUpPill = document.getElementById('routineNextUpPill');
     const routineDayStrip = document.getElementById('routineDayStrip');
     const openAddRoutineBtn = document.getElementById('openAddRoutineBtn');
@@ -850,6 +851,16 @@
       return { currentBlock, nextBlock, nowMins };
     }
 
+    function formatMinutesCompact(totalMins) {
+      if (!totalMins || totalMins <= 0) return '';
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      const isBn = getLangCode && getLangCode() === 'bn';
+      if (hrs > 0 && mins > 0) return isBn ? `${trNum(hrs)}ঘ ${trNum(mins)}মি` : `${hrs}h ${mins}m`;
+      if (hrs > 0) return isBn ? `${trNum(hrs)} ঘণ্টা` : `${hrs}h`;
+      return isBn ? `${trNum(mins)} মি` : `${mins}m`;
+    }
+
     function updateSummaryAndBadge() {
       const now = new Date();
       const todayDow = now.getDay();
@@ -876,6 +887,27 @@
           routineProgressPill.classList.remove('hidden');
         } else {
           routineProgressPill.classList.add('hidden');
+        }
+      }
+
+      if (routineBudgetPill) {
+        if (selectedDay !== 'all') {
+          const dayBlocks = blocks.filter((b) => b.days.includes(selectedDay));
+          const totalPlannedMins = dayBlocks.reduce((acc, b) => {
+            const s = toMinutes(b.startTime);
+            const e = toMinutes(b.endTime);
+            return e > s ? acc + (e - s) : acc;
+          }, 0);
+          if (totalPlannedMins > 0) {
+            routineBudgetPill.textContent = tr('routinePlannedBudget', {
+              time: formatMinutesCompact(totalPlannedMins),
+            });
+            routineBudgetPill.classList.remove('hidden');
+          } else {
+            routineBudgetPill.classList.add('hidden');
+          }
+        } else {
+          routineBudgetPill.classList.add('hidden');
         }
       }
 
@@ -965,7 +997,7 @@
         .filter((g) => g.items.length > 0)
         .map((group) => {
           const rowsHtml = group.items
-            .map((b) => {
+            .map((b, idx) => {
               const isNow = currentBlock && currentBlock.id === b.id;
               const nowProg = isNow ? getActiveBlockProgress(b) : null;
               const isDone = isViewingToday && b.completedDates.includes(todayKey);
@@ -975,6 +1007,22 @@
               const showRepeat = selectedDay === 'all';
               const editLabel = tr('edit') !== 'edit' ? tr('edit') : 'Edit';
               const deleteLabel = tr('delete') !== 'delete' ? tr('delete') : 'Delete';
+
+              let gapHtml = '';
+              if (selectedDay !== 'all' && idx < group.items.length - 1) {
+                const curEnd = toMinutes(b.endTime);
+                const nextStart = toMinutes(group.items[idx + 1].startTime);
+                const gapMins = curEnd > 0 && nextStart > curEnd ? nextStart - curEnd : 0;
+                if (gapMins >= 45) {
+                  gapHtml = `
+                    <div class="routine-gap-row" aria-hidden="true">
+                      <div class="routine-gap-spacer"></div>
+                      <div class="routine-gap-rail"></div>
+                      <div class="routine-gap-label">${escapeHtml(tr('routineFreeGap', { time: formatMinutesCompact(gapMins) }))}</div>
+                    </div>
+                  `;
+                }
+              }
 
               return `
                 <article class="routine-row${isNow ? ' is-now' : ''}${isDone ? ' is-done' : ''}" data-routine-id="${escapeHtml(b.id)}" style="--rt-accent:${escapeHtml(b.color)}">
@@ -1021,6 +1069,7 @@
                     </div>
                   </div>
                 </article>
+                ${gapHtml}
               `;
             })
             .join('');
