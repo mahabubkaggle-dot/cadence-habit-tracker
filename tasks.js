@@ -1815,6 +1815,13 @@
   }
   document.addEventListener('keydown', (e) => {
     const modalOpen = Boolean(taskEditModalBackdrop && !taskEditModalBackdrop.classList.contains('hidden'));
+    if (e.key === 'Escape' && openCardMenuId) {
+      e.preventDefault();
+      openCardMenuId = null;
+      renderTasksView();
+      return;
+    }
+
     if (e.key === 'Escape' && modalOpen) {
       if (editTaskCalendarWrap && !editTaskCalendarWrap.classList.contains('hidden')) {
         closeEditTaskCalendar();

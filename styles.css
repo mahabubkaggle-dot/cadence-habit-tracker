@@ -10806,6 +10806,140 @@ body.view-tasks-active .toast {
     justify-content: center;
     align-items: center;
   }
+
+  /* ============================================================
+     MOBILE TASKS PAGE POLISH (<= 680px)
+     ============================================================ */
+  #tasksWorkspace {
+    padding-bottom: 128px;
+  }
+
+  /* Balanced full-width summary strip (no right-side blank gap) */
+  .tasks-summary-strip {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tasks-summary-strip .summary-left,
+  .tasks-summary-strip .summary-right {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tasks-summary-strip .task-stat-bar {
+    flex: 1;
+    width: auto;
+    max-width: none;
+    min-width: 72px;
+  }
+
+  /* Compact 2-row toolbar: single-row scrollable filters + full-width search/sort */
+  .tasks-panel {
+    padding: 8px 12px 14px;
+  }
+
+  .tasks-toolbar {
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  #taskFilterBar,
+  .tasks-filter-row,
+  .task-filter-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  #taskFilterBar::-webkit-scrollbar,
+  .tasks-filter-row::-webkit-scrollbar,
+  .task-filter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  #taskFilterBar .filter-pill,
+  .tasks-filter-row .filter-pill,
+  .task-filter-tabs .filter-pill {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+  }
+
+  .tasks-toolbar-right {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tasks-toolbar-right .task-search-wrap {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .tasks-toolbar-right .task-search-kbd {
+    display: none;
+  }
+
+  /* Always-visible touch actions on task cards + zero title overlap */
+  .tasks-list:not(.view-tile) .task-actions,
+  .tasks-list.view-tile .task-actions,
+  .task-actions {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    visibility: visible !important;
+    gap: 2px;
+  }
+
+  .tasks-list:not(.view-tile) .task-actions .icon-btn,
+  .tasks-list.view-tile .task-actions .icon-btn,
+  .task-actions .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .task-item .task-main,
+  .task-item .task-body {
+    padding-right: 76px;
+  }
+
+  /* Open 3-dot menu upward on mobile so it never covers due-date / subtask chips */
+  .task-card-menu {
+    top: auto;
+    bottom: calc(100% + 6px);
+    right: 0;
+    z-index: 50;
+  }
+
+  /* Make subtask remove button discoverable on touch */
+  .task-subtask-remove {
+    opacity: 0.72 !important;
+    pointer-events: auto !important;
+  }
+
+  /* Center Quick-Add Date Calendar Popover cleanly inside mobile viewport */
+  .task-date-popover {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: 136px !important;
+    top: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(304px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    background: var(--surface) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
+    z-index: 95 !important;
+  }
 }
 
 /* Mobile Action-First Habits Order + Ambient Micro-Progress Bar */
