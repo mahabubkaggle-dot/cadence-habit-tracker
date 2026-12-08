@@ -11019,9 +11019,6 @@ body.view-tasks-active .toast {
 }
 
 /* Mobile APK Guest Mode Button */
-.is-mobile-apk #googleAuthSection {
-  display: none !important;
-}
 
 .auth-guest-section {
   margin-top: 2px;
