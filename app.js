@@ -319,9 +319,11 @@
   const settingsProfileTabBtn = document.getElementById('settingsProfileTabBtn');
   const settingsSecurityTabBtn = document.getElementById('settingsSecurityTabBtn');
   const settingsDataTabBtn = document.getElementById('settingsDataTabBtn');
+  const settingsAboutTabBtn = document.getElementById('settingsAboutTabBtn');
   const settingsProfilePanel = document.getElementById('settingsProfilePanel');
   const settingsSecurityPanel = document.getElementById('settingsSecurityPanel');
   const settingsDataPanel = document.getElementById('settingsDataPanel');
+  const settingsAboutPanel = document.getElementById('settingsAboutPanel');
   const settingsAvatarTrigger = document.getElementById('settingsAvatarTrigger');
   const settingsAvatarLarge = document.getElementById('settingsAvatarLarge');
   const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
@@ -1273,13 +1275,14 @@
   function setSettingsTab(tab) {
     const isAdmin = isAdminRole(currentUser?.role);
     let nextTab = tab;
-    if (!currentUser || isStandaloneOfflineApp()) nextTab = 'data';
+    if ((!currentUser || isStandaloneOfflineApp()) && nextTab !== 'about') nextTab = 'data';
     if (isAdmin && nextTab === 'data') nextTab = 'profile';
     settingsTab = nextTab;
 
     const isProfile = settingsTab === 'profile';
     const isSecurity = settingsTab === 'security';
     const isData = settingsTab === 'data';
+    const isAbout = settingsTab === 'about';
 
     settingsProfileTabBtn.classList.toggle('active', isProfile);
     settingsProfileTabBtn.setAttribute('aria-selected', String(isProfile));
@@ -1287,10 +1290,15 @@
     settingsSecurityTabBtn.setAttribute('aria-selected', String(isSecurity));
     settingsDataTabBtn.classList.toggle('active', isData);
     settingsDataTabBtn.setAttribute('aria-selected', String(isData));
+    if (settingsAboutTabBtn) {
+      settingsAboutTabBtn.classList.toggle('active', isAbout);
+      settingsAboutTabBtn.setAttribute('aria-selected', String(isAbout));
+    }
 
     settingsProfilePanel.classList.toggle('hidden', !isProfile);
     settingsSecurityPanel.classList.toggle('hidden', !isSecurity);
     settingsDataPanel.classList.toggle('hidden', !isData);
+    if (settingsAboutPanel) settingsAboutPanel.classList.toggle('hidden', !isAbout);
 
     profileModalError.classList.add('hidden');
     changePwModalError.classList.add('hidden');
@@ -3727,6 +3735,116 @@
   settingsProfileTabBtn.addEventListener('click', () => setSettingsTab('profile'));
   settingsSecurityTabBtn.addEventListener('click', () => setSettingsTab('security'));
   settingsDataTabBtn.addEventListener('click', () => setSettingsTab('data'));
+  if (settingsAboutTabBtn) settingsAboutTabBtn.addEventListener('click', () => setSettingsTab('about'));
+
+  // About & In-App Update Checker
+  const aboutVersionBadge = document.getElementById('aboutVersionBadge');
+  const aboutPlatformPill = document.getElementById('aboutPlatformPill');
+  const checkAppUpdateBtn = document.getElementById('checkAppUpdateBtn');
+  const checkAppUpdateLabel = document.getElementById('checkAppUpdateLabel');
+  const appUpdateResultBox = document.getElementById('appUpdateResultBox');
+  const appUpdateStatusText = document.getElementById('appUpdateStatusText');
+  const appUpdateReleaseNotes = document.getElementById('appUpdateReleaseNotes');
+  const downloadAppUpdateBtn = document.getElementById('downloadAppUpdateBtn');
+  const downloadAppUpdateLabel = document.getElementById('downloadAppUpdateLabel');
+
+  const INSTALLED_APP_VERSION = String(window.ERADAY_APP_VERSION || '1.1.0');
+  const INSTALLED_APP_VERSION_CODE = Number(window.ERADAY_APP_VERSION_CODE) || 2;
+  let pendingUpdateApkUrl = '';
+
+  if (aboutVersionBadge) {
+    aboutVersionBadge.textContent = isMobileApk()
+      ? `v${INSTALLED_APP_VERSION} (Build ${INSTALLED_APP_VERSION_CODE})`
+      : `v${INSTALLED_APP_VERSION}`;
+  }
+  if (aboutPlatformPill) {
+    aboutPlatformPill.textContent = isMobileApk() ? 'Android APK' : 'Web App';
+  }
+
+  if (downloadAppUpdateBtn) {
+    downloadAppUpdateBtn.addEventListener('click', async () => {
+      if (!pendingUpdateApkUrl) return;
+      showToast(tr('updateDownloadingToast') || 'Opening update download...');
+      try {
+        const browserPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+        if (isMobileApk() && browserPlugin && typeof browserPlugin.open === 'function') {
+          await browserPlugin.open({ url: pendingUpdateApkUrl });
+        } else {
+          window.open(pendingUpdateApkUrl, '_blank', 'noopener');
+        }
+      } catch {
+        window.location.href = pendingUpdateApkUrl;
+      }
+    });
+  }
+
+  if (checkAppUpdateBtn) {
+    checkAppUpdateBtn.addEventListener('click', async () => {
+      checkAppUpdateBtn.disabled = true;
+      if (checkAppUpdateLabel) checkAppUpdateLabel.textContent = tr('checkingUpdates') || 'Checking...';
+      if (appUpdateResultBox) appUpdateResultBox.classList.add('hidden');
+      if (downloadAppUpdateBtn) downloadAppUpdateBtn.classList.add('hidden');
+      if (appUpdateReleaseNotes) appUpdateReleaseNotes.classList.add('hidden');
+
+      try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+        let res;
+        try {
+          res = await fetch(resolveApiUrl('/api/app/version'), {
+            cache: 'no-store',
+            signal: ctrl ? ctrl.signal : undefined,
+          });
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const info = await res.json();
+        const remoteVersion = String(info.version || INSTALLED_APP_VERSION);
+        const remoteCode = Number(info.versionCode) || 1;
+        const hasNewer = remoteCode > INSTALLED_APP_VERSION_CODE || (remoteCode === INSTALLED_APP_VERSION_CODE && remoteVersion !== INSTALLED_APP_VERSION);
+
+        if (appUpdateResultBox) appUpdateResultBox.classList.remove('hidden');
+        if (hasNewer && info.apkUrl) {
+          pendingUpdateApkUrl = info.apkUrl;
+          if (appUpdateStatusText) {
+            appUpdateStatusText.className = 'about-update-status is-ok';
+            appUpdateStatusText.textContent = tr('updateAvailable', { version: remoteVersion });
+          }
+          if (info.releaseNotes && appUpdateReleaseNotes) {
+            appUpdateReleaseNotes.textContent = info.releaseNotes;
+            appUpdateReleaseNotes.classList.remove('hidden');
+          }
+          if (downloadAppUpdateBtn) {
+            downloadAppUpdateBtn.classList.remove('hidden');
+            if (downloadAppUpdateLabel) {
+              downloadAppUpdateLabel.textContent = `${tr('downloadUpdate') || 'Download & Install Update'} (v${remoteVersion})`;
+            }
+          }
+        } else {
+          pendingUpdateApkUrl = '';
+          if (appUpdateStatusText) {
+            appUpdateStatusText.className = 'about-update-status is-ok';
+            appUpdateStatusText.textContent = tr('updateUpToDate', { version: INSTALLED_APP_VERSION });
+          }
+          if (!isMobileApk() && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistration().then((reg) => {
+              if (reg) reg.update().catch(() => {});
+            }).catch(() => {});
+          }
+        }
+      } catch {
+        if (appUpdateResultBox) appUpdateResultBox.classList.remove('hidden');
+        if (appUpdateStatusText) {
+          appUpdateStatusText.className = 'about-update-status is-error';
+          appUpdateStatusText.textContent = tr('updateCheckFailed') || 'Could not reach the update server.';
+        }
+      } finally {
+        checkAppUpdateBtn.disabled = false;
+        if (checkAppUpdateLabel) checkAppUpdateLabel.textContent = tr('checkForUpdates') || 'Check for Updates';
+      }
+    });
+  }
 
   const CROP_STAGE = 280;
   const CROP_RADIUS = 118;

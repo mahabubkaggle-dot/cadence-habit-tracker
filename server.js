@@ -173,6 +173,44 @@ app.get('/features', (req, res) => {
   res.type('text/html').send(template.replace(/__APP_BASE_URL__/g, baseUrl));
 });
 
+function getAppVersionMeta(req) {
+  let pkg = {};
+  try {
+    pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+  } catch { /* ignore */ }
+  const version = String(pkg.version || '1.0.0');
+  const versionCode = Number(pkg.apkVersionCode) || 1;
+  const releaseNotes = String(pkg.apkReleaseNotes || '');
+  const baseUrl = getAppBaseUrl(req);
+  const assetsApk = path.join(__dirname, 'assets', 'Eraday.apk');
+  const distApk = path.join(__dirname, 'dist', 'Eraday-offline.apk');
+  const apkFilePath = fs.existsSync(assetsApk) ? assetsApk : (fs.existsSync(distApk) ? distApk : '');
+  const apkUrl = String(process.env.APK_DOWNLOAD_URL || '').trim() || `${baseUrl}/download/Eraday.apk`;
+  return { version, versionCode, releaseNotes, apkUrl, hasApk: Boolean(apkFilePath || process.env.APK_DOWNLOAD_URL), apkFilePath };
+}
+
+app.get('/api/app/version', (req, res) => {
+  const meta = getAppVersionMeta(req);
+  res.json({
+    version: meta.version,
+    versionCode: meta.versionCode,
+    releaseNotes: meta.releaseNotes,
+    apkUrl: meta.apkUrl,
+    hasApk: meta.hasApk,
+  });
+});
+
+app.get('/download/Eraday.apk', (req, res) => {
+  const meta = getAppVersionMeta(req);
+  if (!meta.apkFilePath || !fs.existsSync(meta.apkFilePath)) {
+    return res.status(404).type('text/plain').send('APK download is not available yet.');
+  }
+  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+  res.setHeader('Content-Disposition', `attachment; filename="Eraday-v${meta.version}.apk"`);
+  res.setHeader('Cache-Control', 'no-cache');
+  return res.sendFile(meta.apkFilePath);
+});
+
 app.get('/robots.txt', (req, res) => {
   const baseUrl = getAppBaseUrl(req);
   res.type('text/plain').send([

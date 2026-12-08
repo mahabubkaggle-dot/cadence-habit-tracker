@@ -29,10 +29,13 @@ for (const file of FILES) {
   }
 }
 
-// Copy assets directory recursively (fonts, icons, etc.)
+// Copy assets directory recursively (fonts, icons, etc.) — exclude any hosted .apk binary!
 const assetsSrc = path.join(ROOT, 'assets');
 if (fs.existsSync(assetsSrc)) {
-  fs.cpSync(assetsSrc, path.join(OUT, 'assets'), { recursive: true });
+  fs.cpSync(assetsSrc, path.join(OUT, 'assets'), {
+    recursive: true,
+    filter: (src) => !src.toLowerCase().endsWith('.apk'),
+  });
 }
 
 const API_BASE = 'https://cadence-habit-tracker.onrender.com';
@@ -64,9 +67,13 @@ let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 html = html.replace(/<link[^>]+fonts\.googleapis\.com[^>]*>\s*/gi, '');
 html = html.replace(/<link[^>]+fonts\.gstatic\.com[^>]*>\s*/gi, '');
 html = rewriteApkLinks(html);
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const APP_VERSION = String(pkg.version || '1.0.0');
+const APP_VERSION_CODE = Number(pkg.apkVersionCode) || 1;
+
 html = html.replace(
   '<script src="/i18n.js"></script>',
-  `<script>window.CADENCE_OFFLINE_APK = true; window.ERADAY_API_BASE = "${API_BASE}";</script>\n  <script src="/i18n.js"></script>`
+  `<script>window.CADENCE_OFFLINE_APK = true; window.ERADAY_API_BASE = "${API_BASE}"; window.ERADAY_APP_VERSION = "${APP_VERSION}"; window.ERADAY_APP_VERSION_CODE = ${APP_VERSION_CODE};</script>\n  <script src="/i18n.js"></script>`
 );
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 
