@@ -519,6 +519,43 @@
     });
   }
 
+  function createInlineClearCompletedBtn() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'clearCompletedTasksBtn';
+    btn.className = 'task-group-clear-btn';
+    btn.textContent = tr('clearCompleted');
+
+    let clearArmTimer = null;
+    const disarmClear = () => {
+      clearTimeout(clearArmTimer);
+      clearArmTimer = null;
+      btn.classList.remove('is-armed');
+      btn.textContent = tr('clearCompleted');
+    };
+    btn.addEventListener('blur', disarmClear);
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const completedCount = tasksData.filter((t) => t.completed).length;
+      if (completedCount === 0) return;
+      if (!btn.classList.contains('is-armed')) {
+        btn.classList.add('is-armed');
+        btn.textContent = tr('confirmClearCount', { count: completedCount });
+        clearArmTimer = setTimeout(disarmClear, 3200);
+        return;
+      }
+      disarmClear();
+      const snapshot = tasksData.map((t) => ({ ...t }));
+      tasksData = tasksData.filter((t) => !t.completed);
+      saveTasksLocal();
+      renderTasksView();
+      scheduleTaskDeleteWithUndo(tr('tasksClearedToast'), snapshot, () => {
+        syncToApi(() => apiRequest('/api/tasks/completed', 'DELETE'));
+      });
+    });
+    return btn;
+  }
+
   function buildTaskRowElement(task, todayKey) {
     const isOverdue = !task.completed && Boolean(task.dueDate && task.dueDate < todayKey);
     const isToday = !task.completed && task.dueDate === todayKey;
@@ -1208,6 +1245,9 @@
             toggleBtn.setAttribute('aria-expanded', String(!completedGroupCollapsed));
           });
           header.appendChild(toggleBtn);
+          if (group.key === 'completed' && group.items.length > 0) {
+            header.appendChild(createInlineClearCompletedBtn());
+          }
         } else {
           const label = document.createElement('span');
           label.className = 'task-group-label';
@@ -1225,6 +1265,16 @@
         tasksListEl.appendChild(section);
       }
       return;
+    }
+
+    if (taskFilter === 'completed' && visible.length > 0) {
+      const header = document.createElement('div');
+      header.className = 'task-group-header';
+      const label = document.createElement('span');
+      label.className = 'task-group-label';
+      label.innerHTML = `<i class="task-group-dot" aria-hidden="true"></i><span>${tr('taskGroupCompleted') || 'Completed'}</span><span class="task-group-count">${trNum(visible.length)}</span>`;
+      header.append(label, createInlineClearCompletedBtn());
+      tasksListEl.appendChild(header);
     }
 
     for (const task of visible) {

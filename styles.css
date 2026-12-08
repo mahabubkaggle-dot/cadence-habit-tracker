@@ -10848,29 +10848,53 @@ body.view-tasks-active .toast {
     padding-bottom: 10px;
   }
 
+  /* Full-width 4-tab segmented filter bar (zero clipping, fits all 4 tabs cleanly) */
   #taskFilterBar,
   .tasks-filter-row,
   .task-filter-tabs {
     width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 6px;
-    padding-bottom: 2px;
-  }
-
-  #taskFilterBar::-webkit-scrollbar,
-  .tasks-filter-row::-webkit-scrollbar,
-  .task-filter-tabs::-webkit-scrollbar {
-    display: none;
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    justify-content: stretch;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    overflow: visible;
   }
 
   #taskFilterBar .filter-pill,
   .tasks-filter-row .filter-pill,
   .task-filter-tabs .filter-pill {
-    flex-shrink: 0;
-    padding: 5px 10px;
-    font-size: 0.78rem;
+    justify-content: center;
+    padding: 6px 5px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 0.72rem;
+    gap: 4px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  #taskFilterBar .filter-pill.active,
+  .tasks-filter-row .filter-pill.active,
+  .task-filter-tabs .filter-pill.active {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--accent);
+  }
+
+  #taskFilterBar .filter-count,
+  .tasks-filter-row .filter-count,
+  .task-filter-tabs .filter-count {
+    min-width: auto;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    font-size: 0.68rem;
+    opacity: 0.7;
   }
 
   .tasks-toolbar-right {
@@ -10940,6 +10964,39 @@ body.view-tasks-active .toast {
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
     z-index: 95 !important;
   }
+}
+
+/* Contextual inline Clear completed button inside Completed section header */
+.task-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.task-group-clear-btn {
+  border: none;
+  background: transparent;
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: var(--text-faint);
+  font-family: inherit;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.task-group-clear-btn:hover {
+  color: var(--danger, #dc2626);
+  background: color-mix(in srgb, #dc2626 8%, transparent);
+}
+
+.task-group-clear-btn.is-armed {
+  color: var(--danger, #dc2626);
+  background: color-mix(in srgb, #dc2626 12%, transparent);
 }
 
 /* Mobile Action-First Habits Order + Ambient Micro-Progress Bar */
