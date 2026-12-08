@@ -684,9 +684,15 @@
 
         <section class="card habits-panel" aria-label="Daily habits">
           <div class="panel-header habits-panel-header">
-            <div>
-              <h2 class="panel-title" data-i18n="dailyHabits">Daily Habits</h2>
+            <div class="habits-panel-head-copy">
+              <div class="habits-mobile-head-row">
+                <h2 class="panel-title" data-i18n="dailyHabits">Daily Habits</h2>
+                <span id="mobileHabitsProgressBadge" class="habits-mobile-progress-badge hidden" aria-live="polite">0 / 0 · 0%</span>
+              </div>
               <p class="panel-subtitle" data-i18n="dailyHabitsSub">Check off habits and jot down quick progress notes.</p>
+              <div id="mobileHabitsProgressTrack" class="habits-mobile-progress-track hidden" aria-hidden="true">
+                <div id="mobileHabitsProgressBarFill" class="habits-mobile-progress-fill" style="width:0%"></div>
+              </div>
             </div>
             <button id="addHabitBtn" type="button" class="btn btn-primary btn-sm panel-add-habit-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>

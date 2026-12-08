@@ -423,6 +423,9 @@
 
   const progressRingFill = document.getElementById('progressRingFill');
   const progressPercent = document.getElementById('progressPercent');
+  const mobileHabitsProgressBadge = document.getElementById('mobileHabitsProgressBadge');
+  const mobileHabitsProgressTrack = document.getElementById('mobileHabitsProgressTrack');
+  const mobileHabitsProgressBarFill = document.getElementById('mobileHabitsProgressBarFill');
   const selectedDayLabel = document.getElementById('selectedDayLabel');
   const completedCountText = document.getElementById('completedCountText');
   const progressMotivation = document.getElementById('progressMotivation');
@@ -2055,6 +2058,19 @@
     progressRingFill.style.strokeDasharray = String(RING_CIRCUMFERENCE);
     progressRingFill.style.strokeDashoffset = String(offset);
     progressPercent.textContent = isRestDayOnly ? tr('restShort') : `${trNum(pct)}%`;
+
+    if (mobileHabitsProgressBadge && mobileHabitsProgressTrack && mobileHabitsProgressBarFill) {
+      const hasAny = state.habits.length > 0;
+      mobileHabitsProgressBadge.classList.toggle('hidden', !hasAny);
+      mobileHabitsProgressTrack.classList.toggle('hidden', !hasAny);
+      if (hasAny) {
+        mobileHabitsProgressBadge.textContent = isRestDayOnly
+          ? tr('restShort')
+          : `${trNum(done)} / ${trNum(total)} · ${trNum(pct)}%`;
+        mobileHabitsProgressBadge.classList.toggle('is-complete', !isRestDayOnly && total > 0 && done === total);
+        mobileHabitsProgressBarFill.style.width = `${pct}%`;
+      }
+    }
 
     const todayKey = toDateKey(new Date());
     if (tasksHabitsGlanceBtn && tasksHabitsGlanceText) {

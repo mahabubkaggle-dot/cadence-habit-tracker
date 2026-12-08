@@ -10702,4 +10702,170 @@ body.view-tasks-active .toast {
     margin-top: 14px;
     padding-top: 12px;
   }
+
+  /* Clean, compact mobile layout for Habits greeting + date nav + daily quote subbar */
+  .habits-subbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 14px 12px;
+  }
+
+  .habits-greeting-wrap {
+    order: 1;
+    width: 100%;
+  }
+
+  .habits-greeting-title {
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+
+  .habits-subbar-controls {
+    order: 2;
+    width: 100%;
+    display: flex;
+    justify-content: stretch;
+  }
+
+  .habits-subbar .date-nav {
+    width: 100%;
+    margin: 0;
+    padding: 2px 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .habits-subbar .date-nav .icon-btn {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .habits-subbar .date-pill {
+    flex: 1;
+    justify-content: center;
+    font-size: 0.82rem;
+    padding: 5px 8px;
+    height: 30px;
+    min-width: 0;
+  }
+
+  .habits-subbar .calendar-popover {
+    left: 0;
+    right: 0;
+    width: 100%;
+  }
+
+  .habits-quote-inline {
+    order: 3;
+    flex: none;
+    width: 100%;
+    max-width: none;
+    margin: 2px 0 0;
+    padding: 2px 0 2px 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .habits-quote-content {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .daily-quote-text {
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .daily-quote-author {
+    font-size: 0.74rem;
+  }
+
+  .habits-quote-inline .daily-quote-actions {
+    align-self: flex-end;
+    margin-top: -22px;
+    opacity: 0.55;
+  }
+
+  .habits-quote-inline .daily-quote-actions .icon-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Center icon inside circular mobile Share button */
+  #shareProgressBtn {
+    padding: 0;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+/* Mobile Action-First Habits Order + Ambient Micro-Progress Bar */
+.habits-mobile-progress-badge,
+.habits-mobile-progress-track {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .workspace-grid .habits-main-column {
+    order: -1;
+  }
+
+  .habits-panel-head-copy {
+    width: 100%;
+  }
+
+  .habits-mobile-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .habits-mobile-progress-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+
+  .habits-mobile-progress-badge.is-complete {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    color: var(--accent);
+  }
+
+  .habits-mobile-progress-track {
+    display: block;
+    width: 100%;
+    height: 3px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    overflow: hidden;
+  }
+
+  .habits-mobile-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
