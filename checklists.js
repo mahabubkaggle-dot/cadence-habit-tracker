@@ -89,6 +89,23 @@
     let editingTitleId = null;
     let pendingDelete = null;
 
+    let openMenuChecklistId = null;
+
+    function closeAllCardMenus() {
+      openMenuChecklistId = null;
+      document.querySelectorAll('.cl-card-menu-wrap.is-open').forEach((w) => {
+        w.classList.remove('is-open');
+        const btn = w.querySelector('.cl-mobile-more-btn');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.cl-card-menu-wrap')) {
+        closeAllCardMenus();
+      }
+    });
+
     function saveLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(checklistsData));
@@ -290,20 +307,21 @@
       countPill.textContent = `${trNum(doneCount)}/${trNum(totalCount)}`;
       actions.appendChild(countPill);
 
-      // Pin button
+      // Pin button (inline on desktop; in overflow menu on mobile/APK)
       const pinBtn = document.createElement('button');
       pinBtn.type = 'button';
-      pinBtn.className = `icon-btn checklist-action-btn${cl.pinned ? ' is-active' : ''}`;
+      pinBtn.className = `icon-btn checklist-action-btn cl-desktop-only-action${cl.pinned ? ' is-active' : ''}`;
       pinBtn.title = cl.pinned ? tr('unpinChecklist') : tr('pinChecklist');
       pinBtn.setAttribute('aria-label', pinBtn.title);
       pinBtn.setAttribute('aria-pressed', String(Boolean(cl.pinned)));
       pinBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="${cl.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
-      pinBtn.addEventListener('click', () => {
+      const togglePinChecklist = () => {
         cl.pinned = !cl.pinned;
         saveLocal();
         render();
         syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(cl.id)}`, 'PUT', { pinned: cl.pinned }));
-      });
+      };
+      pinBtn.addEventListener('click', togglePinChecklist);
       actions.appendChild(pinBtn);
 
       // Share / Export this single checklist
@@ -314,42 +332,56 @@
       exportBtn.setAttribute('aria-label', exportBtn.title);
       exportBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>`;
       exportBtn.addEventListener('click', () => {
+        closeAllCardMenus();
         openExportModal(cl);
       });
       actions.appendChild(exportBtn);
 
-      // Reset (uncheck all) button — shown when at least 1 item is checked
+      const resetChecklistItems = () => {
+        const prevItems = cl.items.map((x) => ({ ...x }));
+        cl.items = items.map((x) => ({ ...x, done: false }));
+        saveLocal();
+        render();
+        syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(cl.id)}`, 'PUT', { items: cl.items }));
+        showToast(tr('checklistResetToast'), {
+          actionLabel: tr('undo'),
+          duration: 4500,
+          onAction: () => {
+            cl.items = prevItems;
+            saveLocal();
+            render();
+            syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(cl.id)}`, 'PUT', { items: cl.items }));
+          },
+        });
+      };
+
+      // Reset (uncheck all) button — desktop inline when at least 1 item is checked
       if (doneCount > 0) {
         const resetBtn = document.createElement('button');
         resetBtn.type = 'button';
-        resetBtn.className = 'icon-btn checklist-action-btn';
+        resetBtn.className = 'icon-btn checklist-action-btn cl-desktop-only-action';
         resetBtn.title = tr('resetChecklist');
         resetBtn.setAttribute('aria-label', `${tr('resetChecklist')}: ${cl.title}`);
         resetBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
-        resetBtn.addEventListener('click', () => {
-          const prevItems = cl.items.map((x) => ({ ...x }));
-          cl.items = items.map((x) => ({ ...x, done: false }));
-          saveLocal();
-          render();
-          syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(cl.id)}`, 'PUT', { items: cl.items }));
-          showToast(tr('checklistResetToast'), {
-            actionLabel: tr('undo'),
-            duration: 4500,
-            onAction: () => {
-              cl.items = prevItems;
-              saveLocal();
-              render();
-              syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(cl.id)}`, 'PUT', { items: cl.items }));
-            },
-          });
-        });
+        resetBtn.addEventListener('click', resetChecklistItems);
         actions.appendChild(resetBtn);
       }
 
-      // Delete checklist (2-tap armed with Undo)
+      const performDeleteChecklist = () => {
+        const snapshot = checklistsData.map((x) => ({ ...x, items: x.items.map((i) => ({ ...i })) }));
+        const deletedId = cl.id;
+        checklistsData = checklistsData.filter((x) => x.id !== deletedId);
+        saveLocal();
+        render();
+        scheduleDeleteWithUndo(tr('checklistDeletedToast'), snapshot, () => {
+          syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(deletedId)}`, 'DELETE'));
+        });
+      };
+
+      // Delete checklist (desktop inline, 2-tap armed with Undo)
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'icon-btn checklist-action-btn task-delete-btn';
+      delBtn.className = 'icon-btn checklist-action-btn task-delete-btn cl-desktop-only-action';
       delBtn.title = tr('deleteTask');
       delBtn.setAttribute('aria-label', `Delete ${cl.title}`);
       const trashSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
@@ -370,16 +402,113 @@
           return;
         }
         disarm();
-        const snapshot = checklistsData.map((x) => ({ ...x, items: x.items.map((i) => ({ ...i })) }));
-        const deletedId = cl.id;
-        checklistsData = checklistsData.filter((x) => x.id !== deletedId);
-        saveLocal();
-        render();
-        scheduleDeleteWithUndo(tr('checklistDeletedToast'), snapshot, () => {
-          syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(deletedId)}`, 'DELETE'));
-        });
+        performDeleteChecklist();
       });
       actions.appendChild(delBtn);
+
+      // Mobile / APK Overflow Menu (keeps Pin, Rename, Reset, and Delete safely out of header)
+      const menuWrap = document.createElement('div');
+      menuWrap.className = `cl-card-menu-wrap${openMenuChecklistId === cl.id ? ' is-open' : ''}`;
+
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'icon-btn checklist-action-btn cl-mobile-more-btn';
+      moreBtn.title = tr('clMoreActions') || 'More actions';
+      moreBtn.setAttribute('aria-label', `${tr('clMoreActions') || 'More actions'}: ${cl.title}`);
+      moreBtn.setAttribute('aria-haspopup', 'menu');
+      moreBtn.setAttribute('aria-expanded', String(openMenuChecklistId === cl.id));
+      moreBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
+      moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !menuWrap.classList.contains('is-open');
+        closeAllCardMenus();
+        if (willOpen) {
+          openMenuChecklistId = cl.id;
+          menuWrap.classList.add('is-open');
+          moreBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      const menuEl = document.createElement('div');
+      menuEl.className = 'cl-card-menu';
+      menuEl.setAttribute('role', 'menu');
+
+      const makeMenuItem = (iconSvg, label, onClick, isDanger = false) => {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className = `cl-card-menu-item${isDanger ? ' is-danger' : ''}`;
+        itemBtn.setAttribute('role', 'menuitem');
+        itemBtn.innerHTML = iconSvg;
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = label;
+        itemBtn.appendChild(labelSpan);
+        itemBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onClick(itemBtn);
+        });
+        return itemBtn;
+      };
+
+      const pinMenuIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="${cl.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+      menuEl.appendChild(
+        makeMenuItem(pinMenuIcon, cl.pinned ? tr('unpinChecklist') : tr('pinChecklist'), () => {
+          closeAllCardMenus();
+          togglePinChecklist();
+        })
+      );
+
+      const renameIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
+      menuEl.appendChild(
+        makeMenuItem(renameIcon, tr('clRenameAction') || 'Rename', () => {
+          closeAllCardMenus();
+          editingTitleId = cl.id;
+          render();
+        })
+      );
+
+      if (doneCount > 0) {
+        const resetIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`;
+        menuEl.appendChild(
+          makeMenuItem(resetIcon, tr('resetChecklist') || 'Reset checked', () => {
+            closeAllCardMenus();
+            resetChecklistItems();
+          })
+        );
+      }
+
+      const divider = document.createElement('div');
+      divider.className = 'cl-card-menu-divider';
+      menuEl.appendChild(divider);
+
+      let menuDelArmed = false;
+      let menuDelTimer = null;
+      menuEl.appendChild(
+        makeMenuItem(
+          trashSvg,
+          tr('clDeleteAction') || 'Delete checklist',
+          (btn) => {
+            if (!menuDelArmed) {
+              menuDelArmed = true;
+              btn.classList.add('is-armed');
+              const span = btn.querySelector('span');
+              if (span) span.textContent = tr('clConfirmDeleteMenu') || 'Tap again to delete';
+              menuDelTimer = setTimeout(() => {
+                menuDelArmed = false;
+                btn.classList.remove('is-armed');
+                if (span) span.textContent = tr('clDeleteAction') || 'Delete checklist';
+              }, 3500);
+              return;
+            }
+            clearTimeout(menuDelTimer);
+            closeAllCardMenus();
+            performDeleteChecklist();
+          },
+          true
+        )
+      );
+
+      menuWrap.append(moreBtn, menuEl);
+      actions.appendChild(menuWrap);
 
       head.append(titleWrap, actions);
       card.appendChild(head);
@@ -951,6 +1080,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        closeAllCardMenus();
         closeExportModal();
         closeImportModal();
       }

@@ -11625,3 +11625,85 @@ body.view-tasks-active .toast {
     margin: 0 auto 14px;
   }
 }
+
+/* Checklist Card Overflow Menu (Mobile & APK) */
+.cl-card-menu-wrap {
+  position: relative;
+  display: none;
+}
+
+.cl-card-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 185px;
+  padding: 6px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cl-card-menu-wrap.is-open .cl-card-menu {
+  display: flex;
+}
+
+.cl-card-menu-item {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cl-card-menu-item:hover {
+  background: var(--surface-subtle);
+}
+
+.cl-card-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.cl-card-menu-item.is-danger.is-armed {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  font-weight: 600;
+}
+
+.cl-card-menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 2px;
+}
+
+.is-mobile-apk .cl-desktop-only-action {
+  display: none !important;
+}
+
+.is-mobile-apk .cl-card-menu-wrap {
+  display: inline-flex;
+}
+
+@media (max-width: 768px) {
+  .cl-desktop-only-action {
+    display: none !important;
+  }
+
+  .cl-card-menu-wrap {
+    display: inline-flex;
+  }
+}
