@@ -290,17 +290,7 @@
         const titleBtn = document.createElement('button');
         titleBtn.type = 'button';
         titleBtn.className = 'checklist-card-title';
-        if (cl.pinned) {
-          const pinBadge = document.createElement('span');
-          pinBadge.className = 'cl-pinned-indicator';
-          pinBadge.setAttribute('aria-label', tr('clFilterPinned') || 'Pinned');
-          pinBadge.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
-          titleBtn.appendChild(pinBadge);
-        }
-        const titleText = document.createElement('span');
-        titleText.className = 'checklist-card-title-text';
-        titleText.textContent = cl.title;
-        titleBtn.appendChild(titleText);
+        titleBtn.textContent = cl.title;
         titleBtn.title = tr('renameChecklistHint');
         titleBtn.addEventListener('click', () => {
           editingTitleId = cl.id;
@@ -317,10 +307,10 @@
       countPill.textContent = `${trNum(doneCount)}/${trNum(totalCount)}`;
       actions.appendChild(countPill);
 
-      // Pin button (inline on desktop; in overflow menu on mobile/APK)
+      // Pin button (always visible on checklist header — 1-tap pin/unpin on desktop, mobile & APK)
       const pinBtn = document.createElement('button');
       pinBtn.type = 'button';
-      pinBtn.className = `icon-btn checklist-action-btn cl-desktop-only-action${cl.pinned ? ' is-active' : ''}`;
+      pinBtn.className = `icon-btn checklist-action-btn${cl.pinned ? ' is-active' : ''}`;
       pinBtn.title = cl.pinned ? tr('unpinChecklist') : tr('pinChecklist');
       pinBtn.setAttribute('aria-label', pinBtn.title);
       pinBtn.setAttribute('aria-pressed', String(Boolean(cl.pinned)));
@@ -458,14 +448,6 @@
         });
         return itemBtn;
       };
-
-      const pinMenuIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="${cl.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
-      menuEl.appendChild(
-        makeMenuItem(pinMenuIcon, cl.pinned ? tr('unpinChecklist') : tr('pinChecklist'), () => {
-          closeAllCardMenus();
-          togglePinChecklist();
-        })
-      );
 
       const renameIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
       menuEl.appendChild(

@@ -11707,24 +11707,3 @@ body.view-tasks-active .toast {
     display: inline-flex;
   }
 }
-
-.checklist-card-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.checklist-card-title-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cl-pinned-indicator {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cl-accent, var(--accent));
-  flex-shrink: 0;
-}
