@@ -36,13 +36,13 @@ if (fs.existsSync(assetsSrc)) {
 
 // Transform index.html for standalone offline APK mode:
 // 1. Strip external Google Fonts links so mobile offline startup never stalls on DNS
-// 2. Inject window.CADENCE_OFFLINE_APK = true before scripts
+// 2. Inject window.CADENCE_OFFLINE_APK = true and live API base URL before scripts
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 html = html.replace(/<link[^>]+fonts\.googleapis\.com[^>]*>\s*/gi, '');
 html = html.replace(/<link[^>]+fonts\.gstatic\.com[^>]*>\s*/gi, '');
 html = html.replace(
   '<script src="/i18n.js"></script>',
-  '<script>window.CADENCE_OFFLINE_APK = true;</script>\n  <script src="/i18n.js"></script>'
+  '<script>window.CADENCE_OFFLINE_APK = true; window.ERADAY_API_BASE = "https://cadence-habit-tracker.onrender.com";</script>\n  <script src="/i18n.js"></script>'
 );
 fs.writeFileSync(path.join(OUT, 'index.html'), html, 'utf8');
 

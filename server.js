@@ -74,8 +74,29 @@ app.use((req, res, next) => {
   next();
 });
 
-// Global API rate limit + hardened Origin/Referer CSRF protection
+// Global API rate limit + hardened Origin/Referer CSRF protection (+ Capacitor Android/iOS WebView CORS)
+const MOBILE_APP_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+]);
+
+function isMobileAppOrigin(req) {
+  return MOBILE_APP_ORIGINS.has(String(req.headers.origin || '').trim());
+}
+
 app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin;
+  const mobileOrigin = isMobileAppOrigin(req);
+  if (mobileOrigin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Cadence-Client');
+    res.setHeader('Access-Control-Max-Age', '86400');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+  }
+
   const apiRate = checkApiRateLimit(getClientIp(req));
   if (!apiRate.allowed) {
     res.setHeader('Retry-After', String(apiRate.retryAfterSec));
@@ -83,9 +104,9 @@ app.use('/api', (req, res, next) => {
   }
 
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (mobileOrigin) return next();
 
   const host = req.headers.host;
-  const origin = req.headers.origin;
   const referer = req.headers.referer;
   const fetchSite = req.headers['sec-fetch-site'];
 
@@ -286,9 +307,21 @@ function parseAvatarTransform(raw) {
   }
 }
 
-async function getSessionUser(req) {
+function extractRawSessionToken(req) {
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) return bearer;
+  }
+  if (req.path === '/api/events' && typeof req.query?.token === 'string' && req.query.token.trim()) {
+    return req.query.token.trim();
+  }
   const cookies = parseCookies(req);
-  const rawToken = cookies[SESSION_COOKIE];
+  return cookies[SESSION_COOKIE] || '';
+}
+
+async function getSessionUser(req) {
+  const rawToken = extractRawSessionToken(req);
   if (!rawToken) return null;
 
   const tokenHash = hashToken(rawToken);
@@ -753,7 +786,7 @@ async function handlePortalLogin(req, res, expectedRole) {
       ipAddress: ip,
     });
 
-    res.json({
+    const payload = {
       reactivated: wasDeactivated,
       user: {
         id: user.id,
@@ -766,7 +799,11 @@ async function handlePortalLogin(req, res, expectedRole) {
         permissions: getPermissions(user.role),
         mustChangePassword: Boolean(user.must_change_password),
       },
-    });
+    };
+    if (isMobileAppOrigin(req) && expectedRole === 'user') {
+      payload.token = token;
+    }
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });
   }

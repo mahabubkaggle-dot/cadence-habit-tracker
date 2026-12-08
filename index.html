@@ -217,6 +217,17 @@
         </a>
       </div>
 
+      <!-- Mobile APK Guest Mode Option (hidden on web) -->
+      <div id="apkGuestSection" class="auth-guest-section hidden">
+        <div class="auth-oauth-divider">
+          <span data-i18n="orDivider">or</span>
+        </div>
+        <button type="button" id="continueAsGuestBtn" class="btn btn-ghost auth-guest-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span data-i18n="continueAsGuest">Continue as Guest (Offline)</span>
+        </button>
+      </div>
+
       <!-- Inline Forgot Password Flow -->
       <form id="forgotPasswordForm" class="modal-form hidden">
         <p class="forgot-intro" data-i18n="forgotIntro">Enter the email address or username for your account and we’ll generate a 30-minute reset link.</p>
@@ -480,6 +491,10 @@
             </div>
 
             <div class="profile-menu-section">
+              <button id="guestSignInMenuBtn" type="button" class="profile-menu-item hidden" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+                <span data-i18n="guestSignInCloud">Sign In / Sync to Cloud</span>
+              </button>
               <button id="logoutBtn" type="button" class="profile-menu-item" role="menuitem">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
                 <span data-i18n="signOut">Sign Out</span>

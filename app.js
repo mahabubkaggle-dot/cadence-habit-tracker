@@ -501,18 +501,57 @@
 
   const CACHED_USER_KEY = 'cadence_cached_user_v1';
   const OFFLINE_QUEUE_KEY = 'cadence_offline_queue_v1';
+  const APK_MODE_KEY = 'cadence_apk_mode_v1';
+  const APK_TOKEN_KEY = 'cadence_apk_token_v1';
   const offlineStatusBar = document.getElementById('offlineStatusBar');
   const offlineStatusText = document.getElementById('offlineStatusText');
   const offlinePendingBadge = document.getElementById('offlinePendingBadge');
   const offlineSyncNowBtn = document.getElementById('offlineSyncNowBtn');
   const installAppRow = document.getElementById('installAppRow');
   const installAppBtn = document.getElementById('installAppBtn');
-  function isStandaloneOfflineApp() {
+  const apkGuestSection = document.getElementById('apkGuestSection');
+  const continueAsGuestBtn = document.getElementById('continueAsGuestBtn');
+  const guestSignInMenuBtn = document.getElementById('guestSignInMenuBtn');
+
+  function isMobileApk() {
     return (
-      window.location.protocol === 'file:' ||
       window.CADENCE_OFFLINE_APK === true ||
       Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
     );
+  }
+  function getApkMode() {
+    try { return localStorage.getItem(APK_MODE_KEY) || ''; } catch { return ''; }
+  }
+  function setApkMode(mode) {
+    try {
+      if (mode) localStorage.setItem(APK_MODE_KEY, mode);
+      else localStorage.removeItem(APK_MODE_KEY);
+    } catch { /* ignore */ }
+  }
+  function getApkToken() {
+    try { return localStorage.getItem(APK_TOKEN_KEY) || ''; } catch { return ''; }
+  }
+  function setApkToken(tok) {
+    try {
+      if (tok) localStorage.setItem(APK_TOKEN_KEY, tok);
+      else localStorage.removeItem(APK_TOKEN_KEY);
+    } catch { /* ignore */ }
+  }
+  function resolveApiUrl(url) {
+    if (isMobileApk() && typeof url === 'string' && url.startsWith('/api')) {
+      const base = (window.ERADAY_API_BASE || 'https://cadence-habit-tracker.onrender.com').replace(/\/+$/, '');
+      return `${base}${url}`;
+    }
+    return url;
+  }
+  function getAuthHeaders(extra = {}) {
+    const headers = { 'X-Cadence-Client': REALTIME_CLIENT_ID, ...extra };
+    const tok = getApkToken();
+    if (tok) headers['Authorization'] = `Bearer ${tok}`;
+    return headers;
+  }
+  function isStandaloneOfflineApp() {
+    return window.location.protocol === 'file:' || (isMobileApk() && getApkMode() === 'guest');
   }
   let isOfflineMode = !isStandaloneOfflineApp() && typeof navigator !== 'undefined' && navigator.onLine === false;
   let offlineFlushInFlight = false;
@@ -663,14 +702,14 @@
     try {
       while (queue.length > 0) {
         const op = queue[0];
-        const opts = { method: op.method, headers: { 'X-Cadence-Client': REALTIME_CLIENT_ID } };
+        const opts = { method: op.method, headers: getAuthHeaders() };
         if (op.body !== null && op.body !== undefined) {
           opts.headers['Content-Type'] = 'application/json';
           opts.body = JSON.stringify(op.body);
         }
         let res;
         try {
-          res = await fetch(op.url, opts);
+          res = await fetch(resolveApiUrl(op.url), opts);
         } catch {
           isOfflineMode = true;
           break;
@@ -701,7 +740,7 @@
   }
 
   async function apiRequest(url, method = 'GET', body = null) {
-    const opts = { method, headers: { 'X-Cadence-Client': REALTIME_CLIENT_ID } };
+    const opts = { method, headers: getAuthHeaders() };
     if (body !== null) {
       opts.headers['Content-Type'] = 'application/json';
       opts.body = JSON.stringify(body);
@@ -713,7 +752,7 @@
     }
     let res;
     try {
-      res = await fetch(url, opts);
+      res = await fetch(resolveApiUrl(url), opts);
     } catch (networkErr) {
       if (isQueueableEndpoint(url, method) && currentUser?.role === 'user') {
         isOfflineMode = true;
@@ -1528,7 +1567,11 @@
     if (realtimeSource && realtimeSource.readyState !== EventSource.CLOSED) return;
 
     disconnectRealtimeSync();
-    const url = `/api/events?clientId=${encodeURIComponent(REALTIME_CLIENT_ID)}`;
+    const apkTok = getApkToken();
+    const sseQuery = apkTok
+      ? `/api/events?clientId=${encodeURIComponent(REALTIME_CLIENT_ID)}&token=${encodeURIComponent(apkTok)}`
+      : `/api/events?clientId=${encodeURIComponent(REALTIME_CLIENT_ID)}`;
+    const url = resolveApiUrl(sseQuery);
     const es = new EventSource(url);
     realtimeSource = es;
 
@@ -1633,7 +1676,64 @@
     }, 240);
   }
 
+  function syncApkModeMenuUi(isGuest) {
+    if (guestSignInMenuBtn) guestSignInMenuBtn.classList.toggle('hidden', !isGuest);
+    if (logoutBtn) logoutBtn.classList.toggle('hidden', isGuest);
+  }
+
+  function enterGuestMode(showNotification = false) {
+    setApkMode('guest');
+    document.body.classList.add('standalone-offline-apk');
+    useApi = false;
+    isOfflineMode = false;
+    state = loadState();
+    currentUser = {
+      id: 'local_offline_user',
+      username: 'guest',
+      displayName: 'Guest',
+      email: '',
+      avatarUrl: '',
+      role: 'user',
+      mustChangePassword: false,
+      emailVerified: true,
+    };
+    if (storageStatusText) {
+      storageStatusText.textContent = 'Guest Mode · Stored locally on this device.';
+    }
+    syncApkModeMenuUi(true);
+    showAppScreen();
+    renderAll();
+    renderTasksView();
+    renderChecklistsView();
+    renderRoutineView();
+    if (showNotification) showToast(tr('guestModeToast'));
+  }
+
+  if (continueAsGuestBtn) {
+    continueAsGuestBtn.addEventListener('click', () => {
+      enterGuestMode(true);
+    });
+  }
+
+  if (guestSignInMenuBtn) {
+    guestSignInMenuBtn.addEventListener('click', () => {
+      closeProfileDropdown();
+      setApkMode('');
+      document.body.classList.remove('standalone-offline-apk');
+      syncApkModeMenuUi(false);
+      useApi = true;
+      currentUser = null;
+      setAuthMode('login');
+      showAuthScreen();
+    });
+  }
+
   async function hydrateFromApi() {
+    if (isMobileApk()) {
+      document.body.classList.add('is-mobile-apk');
+      if (apkGuestSection) apkGuestSection.classList.remove('hidden');
+    }
+
     if (bootSplash && bootStatusText) {
       bootStatusText.textContent = tr('bootLoading');
       bootColdStartTimer = setTimeout(() => {
@@ -1644,25 +1744,15 @@
     }
 
     try {
-      if (isStandaloneOfflineApp()) {
-        document.body.classList.add('standalone-offline-apk');
-        useApi = false;
-        isOfflineMode = false;
-        currentUser = {
-          id: 'local_offline_user',
-          username: 'local',
-          displayName: 'My Journal',
-          email: '',
-          avatarUrl: '',
-          role: 'user',
-          mustChangePassword: false,
-          emailVerified: true,
-        };
-        if (storageStatusText) {
-          storageStatusText.textContent = 'Stored locally on this device (Offline App).';
-        }
-        showAppScreen();
-        renderAll();
+      if (window.location.protocol === 'file:' || (isMobileApk() && getApkMode() === 'guest')) {
+        enterGuestMode(false);
+        return;
+      }
+      if (isMobileApk() && !getApkToken()) {
+        currentUser = null;
+        useApi = true;
+        syncApkModeMenuUi(false);
+        showAuthScreen();
         return;
       }
       if (isResetPasswordPath()) {
@@ -1674,11 +1764,14 @@
         return;
       }
       try {
-        const res = await fetch('/api/auth/me');
+        const res = await fetch(resolveApiUrl('/api/auth/me'), { headers: getAuthHeaders() });
         if (res.status === 401) {
           clearCachedUser();
+          setApkToken('');
+          if (isMobileApk()) setApkMode('');
           currentUser = null;
           useApi = true;
+          syncApkModeMenuUi(false);
           if (window.location.pathname === '/admin') {
             window.history.replaceState({}, '', '/admin/login');
           }
@@ -1690,6 +1783,8 @@
         currentUser = data.user;
         useApi = true;
         isOfflineMode = false;
+        document.body.classList.remove('standalone-offline-apk');
+        syncApkModeMenuUi(false);
         saveCachedUser(currentUser);
         showAppScreen();
         if (!currentUser.mustChangePassword && currentUser.role === 'user') {
@@ -1703,6 +1798,7 @@
           currentUser = cachedUser;
           useApi = true;
           isOfflineMode = true;
+          syncApkModeMenuUi(false);
           showAppScreen();
           renderAll();
           updateOfflineStatusUi();
@@ -3392,6 +3488,12 @@
       currentUser = data.user;
       useApi = true;
       isOfflineMode = false;
+      if (isMobileApk()) {
+        if (data.token) setApkToken(data.token);
+        setApkMode('cloud');
+        document.body.classList.remove('standalone-offline-apk');
+        syncApkModeMenuUi(false);
+      }
       saveCachedUser(currentUser);
       authForm.reset();
       showAppScreen();
@@ -3462,11 +3564,16 @@
     state = { theme: state.theme || 'light', habits: [], logs: {} };
     try {
       clearCachedUser();
+      setApkToken('');
+      setApkMode('');
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(OFFLINE_QUEUE_KEY);
       localStorage.removeItem('cadence_tasks_v1');
       localStorage.removeItem('cadence_checklists_v1');
+      localStorage.removeItem('cadence_routine_v1');
     } catch { /* ignore */ }
+    document.body.classList.remove('standalone-offline-apk');
+    syncApkModeMenuUi(false);
     updateOfflineStatusUi();
     if (window.location.protocol !== 'file:') {
       window.history.replaceState({}, '', wasAdmin ? '/admin/login' : '/');
