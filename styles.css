@@ -11452,26 +11452,25 @@ body.view-tasks-active .toast {
 }
 
 .cl-io-modal {
-  max-width: 500px;
-  width: calc(100% - 28px);
+  max-width: 480px;
 }
 
 .cl-io-modal-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .cl-json-textarea {
   width: 100%;
-  min-height: 170px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  min-height: 160px;
+  padding: 11px 12px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   line-height: 1.5;
   resize: vertical;
   outline: none;
@@ -11487,12 +11486,41 @@ body.view-tasks-active .toast {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  margin-top: 14px;
   flex-wrap: wrap;
 }
 
 .cl-share-modal {
   max-width: 400px;
-  width: calc(100% - 28px);
+  padding: 20px;
+}
+
+.cl-sheet-handle {
+  display: none;
+}
+
+.cl-share-header {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.cl-share-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.cl-share-title-wrap h2 {
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cl-share-sub {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .cl-share-body {
@@ -11504,7 +11532,7 @@ body.view-tasks-active .toast {
 .cl-share-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .cl-share-option-btn {
@@ -11513,19 +11541,23 @@ body.view-tasks-active .toast {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text);
   text-align: left;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
 }
 
 .cl-share-option-btn:hover {
   border-color: var(--accent);
   background: var(--surface);
+}
+
+.cl-share-option-btn:active {
+  transform: scale(0.99);
 }
 
 .cl-share-option-btn.is-primary {
@@ -11534,9 +11566,9 @@ body.view-tasks-active .toast {
 }
 
 .cl-share-option-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--accent);
@@ -11551,15 +11583,45 @@ body.view-tasks-active .toast {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
 .cl-share-option-copy strong {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
 }
 
 .cl-share-option-copy small {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.cl-share-chevron {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .cl-sheet-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
+  .cl-share-modal {
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding: 12px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    border-bottom: none;
+  }
+
+  .cl-sheet-handle {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    margin: 0 auto 14px;
+  }
 }

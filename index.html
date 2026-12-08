@@ -2134,16 +2134,19 @@
   </div>
 
   <!-- Checklists Share / Export Sheet Modal -->
-  <div id="clExportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clExportModalTitle">
-    <div class="modal cl-share-modal">
-      <div class="modal-header">
-        <h3 id="clExportModalTitle" data-i18n="clShareModalTitle">Share Checklist</h3>
+  <div id="clExportModal" class="modal-backdrop cl-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clExportModalTitle">
+    <div class="modal-card cl-share-modal">
+      <div class="cl-sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header cl-share-header">
+        <div class="cl-share-title-wrap">
+          <h2 id="clExportModalTitle" data-i18n="clShareModalTitle">Share Checklist</h2>
+        </div>
         <button type="button" id="closeClExportModalBtn" class="icon-btn" aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div class="modal-body cl-share-body">
-        <p class="panel-subtitle" data-i18n="clShareModalSub">Send this checklist to Notes, WhatsApp, Notion, Messenger, or copy its JSON.</p>
+      <div class="cl-share-body">
+        <p class="cl-share-sub" data-i18n="clShareModalSub">Send this checklist to Notes, WhatsApp, Notion, Messenger, or copy its JSON.</p>
         <div class="cl-share-actions">
           <button type="button" id="clShareJsonBtn" class="cl-share-option-btn is-primary">
             <span class="cl-share-option-icon" aria-hidden="true">
@@ -2153,6 +2156,7 @@
               <strong data-i18n="clShareViaAppsBtn">Share via Apps</strong>
               <small data-i18n="clShareViaAppsSub">Notes, WhatsApp, Notion, Messenger &amp; more</small>
             </span>
+            <svg class="cl-share-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
 
           <button type="button" id="clCopyJsonBtn" class="cl-share-option-btn">
@@ -2163,6 +2167,7 @@
               <strong data-i18n="clCopyJsonBtn">Copy JSON</strong>
               <small data-i18n="clCopyJsonSub">Copy to clipboard to paste or import anywhere</small>
             </span>
+            <svg class="cl-share-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
 
           <button type="button" id="clDownloadJsonBtn" class="cl-share-option-btn">
@@ -2173,6 +2178,7 @@
               <strong data-i18n="clDownloadFileBtn">Download .json</strong>
               <small data-i18n="clDownloadFileSub">Save as a backup file on this device</small>
             </span>
+            <svg class="cl-share-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </div>
       </div>
@@ -2180,18 +2186,18 @@
   </div>
 
   <div id="clImportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clImportModalTitle">
-    <div class="modal cl-io-modal">
+    <div class="modal-card cl-io-modal">
       <div class="modal-header">
-        <h3 id="clImportModalTitle" data-i18n="clImportModalTitle">Import Checklists</h3>
+        <h2 id="clImportModalTitle" data-i18n="clImportModalTitle">Import Checklists</h2>
         <button type="button" id="closeClImportModalBtn" class="icon-btn" aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div class="modal-body cl-io-modal-body">
-        <p class="panel-subtitle" data-i18n="clImportModalSub">Paste exported checklist JSON below or pick a .json file from your device.</p>
+      <div class="cl-io-modal-body">
+        <p class="cl-share-sub" data-i18n="clImportModalSub">Paste exported checklist JSON below or pick a .json file from your device.</p>
         <textarea id="clImportTextarea" class="cl-json-textarea" rows="8" placeholder='{"type":"eraday-checklists","checklists":[...]}' aria-label="Paste checklists JSON"></textarea>
       </div>
-      <div class="modal-footer cl-io-modal-footer">
+      <div class="cl-io-modal-footer">
         <button type="button" id="clPickImportFileBtn" class="btn btn-ghost btn-sm">
           <span data-i18n="clChooseFileBtn">Choose .json File</span>
         </button>
