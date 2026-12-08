@@ -429,6 +429,11 @@
           <span data-i18n="navChecklists">Checklists</span>
           <span id="checklistsCountBadge" class="workspace-tab-badge hidden">0</span>
         </button>
+        <button type="button" id="navRoutineTab" class="workspace-tab" data-workspace="routine" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span data-i18n="navRoutine">Routine</span>
+          <span id="routineCountBadge" class="workspace-tab-badge hidden">0</span>
+        </button>
       </nav>
 
       <div class="topbar-actions">
@@ -985,6 +990,47 @@
             <button type="button" class="task-meta-chip" data-cl-template="travel">+ Travel Packing</button>
             <button type="button" class="task-meta-chip" data-cl-template="morning">+ Morning Launch</button>
             <button type="button" class="task-meta-chip" data-cl-template="launch">+ Release Checklist</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Time-Block Routine Workspace -->
+    <section id="routineWorkspace" class="routine-workspace hidden" aria-label="Daily time-block routine">
+      <div class="routine-shell">
+        <div class="routine-header">
+          <div class="routine-header-left">
+            <h2 class="routine-title" data-i18n="routineTitle">Daily Routine</h2>
+            <div class="routine-header-meta">
+              <span id="routineNextUpPill" class="routine-status-pill routine-next-pill hidden"></span>
+              <span id="routineProgressPill" class="routine-status-pill hidden"></span>
+            </div>
+          </div>
+          <button type="button" id="openAddRoutineBtn" class="btn btn-primary btn-sm routine-add-trigger">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span data-i18n="routineAddBtn">Add Block</span>
+          </button>
+        </div>
+
+        <div class="routine-surface">
+          <!-- Minimal Weekday Switcher -->
+          <div id="routineDayStrip" class="routine-day-strip" role="tablist" aria-label="Select weekday"></div>
+
+          <!-- Vertical Time-Block Timeline -->
+          <div id="routineTimeline" class="routine-timeline" aria-live="polite"></div>
+
+          <!-- Empty State + Starter Schedules -->
+          <div id="emptyRoutineState" class="empty-state hidden">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <h3 id="emptyRoutineTitle" data-i18n="routineEmptyTitle">No routine blocks yet</h3>
+            <p id="emptyRoutineSub" data-i18n="routineEmptySub">Set up your daily time blocks once, or start from a ready-made schedule.</p>
+            <div id="routineStarterTemplates" class="checklist-templates-row">
+              <button type="button" class="task-meta-chip" data-rt-template="balanced" data-i18n="rtTemplateBalanced">+ Balanced Day</button>
+              <button type="button" class="task-meta-chip" data-rt-template="student" data-i18n="rtTemplateStudent">+ Student Study Day</button>
+              <button type="button" class="task-meta-chip" data-rt-template="deepwork" data-i18n="rtTemplateDeepWork">+ Deep Work Day</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1716,6 +1762,195 @@
     </div>
   </div>
 
+  <!-- Edit Routine Block Modal -->
+  <div id="editRoutineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editRoutineModalTitle">
+    <div class="modal-card routine-edit-modal">
+      <div class="modal-header rt-modal-header">
+        <div class="rt-modal-heading">
+          <span class="rt-modal-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <div class="rt-modal-title-group">
+            <h3 id="editRoutineModalTitle" data-i18n="routineEditTitle">New Routine Block</h3>
+            <p class="rt-modal-sub" data-i18n="routineModalSub">Set a repeating time block for your week</p>
+          </div>
+        </div>
+        <button type="button" id="closeEditRoutineBtn" class="icon-btn rt-modal-close" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="editRoutineForm" autocomplete="off">
+        <input id="editRoutineId" type="hidden" />
+        <div class="modal-body">
+          <div class="form-group">
+            <div class="rt-field-head">
+              <label for="editRoutineTitle" data-i18n="routineBlockTitleLabel">Title</label>
+              <div id="routineImportHabitWrap" class="rt-import-inline hidden">
+                <button type="button" id="routineImportHabitBtn" class="rt-import-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span data-i18n="routineImportHabitLabel">Import from habit</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="routineImportHabitMenu" class="rt-import-menu hidden" role="listbox" aria-label="Import from habit"></div>
+              </div>
+            </div>
+            <input id="editRoutineTitle" type="text" maxlength="140" required />
+          </div>
+          <div class="form-group routine-days-section">
+            <div class="rt-field-head">
+              <label data-i18n="routineRepeatDaysLabel">Repeat</label>
+              <div class="routine-modal-presets" id="editRoutinePresets">
+                <button type="button" class="routine-preset-btn" data-day-preset="daily" data-i18n="routineDaily">Every day</button>
+                <button type="button" class="routine-preset-btn" data-day-preset="weekdays" data-i18n="routineWeekdays">Weekdays</button>
+                <button type="button" class="routine-preset-btn" data-day-preset="weekends" data-i18n="routineWeekends">Weekends</button>
+              </div>
+            </div>
+            <div id="editRoutineDays" class="routine-days-grid" role="group" aria-label="Edit repeat days">
+              <button type="button" class="routine-day-toggle" data-day="0" aria-pressed="false">S</button>
+              <button type="button" class="routine-day-toggle" data-day="1" aria-pressed="false">M</button>
+              <button type="button" class="routine-day-toggle" data-day="2" aria-pressed="false">T</button>
+              <button type="button" class="routine-day-toggle" data-day="3" aria-pressed="false">W</button>
+              <button type="button" class="routine-day-toggle" data-day="4" aria-pressed="false">T</button>
+              <button type="button" class="routine-day-toggle" data-day="5" aria-pressed="false">F</button>
+              <button type="button" class="routine-day-toggle" data-day="6" aria-pressed="false">S</button>
+            </div>
+          </div>
+
+          <div class="form-group routine-time-section">
+            <input id="editRoutineStart" type="hidden" value="08:00" />
+            <input id="editRoutineEnd" type="hidden" value="09:00" />
+
+            <div class="rt-field-head">
+              <label data-i18n="routineTimeLabel">Time</label>
+              <div class="rt-time-head-actions">
+                <span id="rtDurationReadout" class="rt-dur-readout"></span>
+                <button type="button" id="rtClearEndBtn" class="rt-clear-end-btn" title="Remove end time" aria-label="Remove end time">Clear end</button>
+              </div>
+            </div>
+
+            <div class="rt-time-range-bar">
+              <button type="button" id="rtStartTrigger" class="rt-range-half" aria-expanded="false">
+                <svg class="rt-time-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span id="rtStartDisplay">8:00 AM</span>
+              </button>
+              <span class="rt-range-arrow" aria-hidden="true">→</span>
+              <button type="button" id="rtEndTrigger" class="rt-range-half" aria-expanded="false">
+                <span id="rtEndDisplay">9:00 AM</span>
+              </button>
+              <button type="button" id="rtEnableEndBtn" class="rt-range-half rt-range-add-end hidden">+ End time</button>
+            </div>
+
+            <!-- Visual Time Picker (Clock Dial + iOS Scroll Wheel) -->
+            <div id="rtWheelPanel" class="rt-wheel-panel hidden" aria-label="Time picker">
+              <div class="rt-wheel-header">
+                <span id="rtWheelTitle" class="rt-wheel-title">Start Time</span>
+                <div class="rt-picker-mode-tabs" id="rtPickerModeTabs" role="group" aria-label="Picker style">
+                  <button type="button" class="rt-mode-btn active" data-picker-mode="clock">Clock</button>
+                  <button type="button" class="rt-mode-btn" data-picker-mode="wheel">Wheel</button>
+                </div>
+                <button type="button" id="rtWheelDoneBtn" class="rt-wheel-done">Done</button>
+              </div>
+
+              <!-- Circular Clock Dial Mode -->
+              <div id="rtClockView" class="rt-clock-view">
+                <div class="rt-clock-readout">
+                  <div class="rt-clock-digits">
+                    <button type="button" id="rtClockHourBtn" class="rt-clock-seg active">8</button>
+                    <span class="rt-clock-sep">:</span>
+                    <button type="button" id="rtClockMinBtn" class="rt-clock-seg">00</button>
+                  </div>
+                  <div class="rt-clock-ampm" id="rtClockAmpm">
+                    <button type="button" class="rt-clock-ampm-btn active" data-clock-ampm="AM">AM</button>
+                    <button type="button" class="rt-clock-ampm-btn" data-clock-ampm="PM">PM</button>
+                  </div>
+                </div>
+                <div id="rtClockFace" class="rt-clock-face" role="listbox" aria-label="Clock dial">
+                  <div class="rt-clock-center-dot" aria-hidden="true"></div>
+                  <div id="rtClockHand" class="rt-clock-hand" aria-hidden="true"></div>
+                  <div id="rtClockNumbers" class="rt-clock-numbers"></div>
+                </div>
+              </div>
+
+              <!-- iOS Scroll Wheel Mode -->
+              <div id="rtWheelStage" class="rt-wheel-stage hidden">
+                <div class="rt-wheel-highlight" aria-hidden="true"></div>
+                <div id="rtWheelHour" class="rt-wheel-col" role="listbox" aria-label="Hour"></div>
+                <span class="rt-wheel-colon" aria-hidden="true">:</span>
+                <div id="rtWheelMin" class="rt-wheel-col" role="listbox" aria-label="Minute"></div>
+                <div id="rtWheelAmpm" class="rt-wheel-col rt-wheel-col-ampm" role="listbox" aria-label="AM or PM"></div>
+              </div>
+            </div>
+
+            <div id="rtDurationChips" class="rt-dur-segmented" role="group" aria-label="Quick duration">
+              <button type="button" class="rt-dur-chip" data-dur="15">15m</button>
+              <button type="button" class="rt-dur-chip" data-dur="30">30m</button>
+              <button type="button" class="rt-dur-chip" data-dur="45">45m</button>
+              <button type="button" class="rt-dur-chip" data-dur="60">1h</button>
+              <button type="button" class="rt-dur-chip" data-dur="90">1.5h</button>
+              <button type="button" class="rt-dur-chip" data-dur="120">2h</button>
+            </div>
+          </div>
+          <div id="routineConflictAlert" class="routine-conflict-alert hidden" role="alert"></div>
+          <div class="form-group">
+            <label for="editRoutineNote" data-i18n="routineNoteLabel">Note</label>
+            <input id="editRoutineNote" type="text" maxlength="300" placeholder="Optional details or location..." />
+          </div>
+          <div class="form-group">
+            <label data-i18n="routineColorLabel">Accent Color</label>
+            <div id="editRoutineColors" class="checklist-color-dots" role="group" aria-label="Edit color">
+              <button type="button" class="cl-color-dot" data-rt-color="#0f766e" style="--dot-color:#0f766e" aria-label="Teal"></button>
+              <button type="button" class="cl-color-dot" data-rt-color="#2563eb" style="--dot-color:#2563eb" aria-label="Blue"></button>
+              <button type="button" class="cl-color-dot" data-rt-color="#d97706" style="--dot-color:#d97706" aria-label="Amber"></button>
+              <button type="button" class="cl-color-dot" data-rt-color="#dc2626" style="--dot-color:#dc2626" aria-label="Red"></button>
+              <button type="button" class="cl-color-dot" data-rt-color="#7c3aed" style="--dot-color:#7c3aed" aria-label="Violet"></button>
+              <button type="button" class="cl-color-dot" data-rt-color="#0891b2" style="--dot-color:#0891b2" aria-label="Cyan"></button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelEditRoutineBtn" class="btn btn-ghost btn-sm" data-i18n="cancel">Cancel</button>
+          <button type="submit" id="saveRoutineModalBtn" class="btn btn-primary btn-sm" data-i18n="saveChanges">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Routine Active Block Focus / Zen Mode Overlay -->
+  <div id="routineFocusOverlay" class="rt-focus-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rtFocusTitle">
+    <div class="rt-focus-topbar">
+      <span class="rt-focus-badge">
+        <span class="routine-live-dot" aria-hidden="true"></span>
+        <span data-i18n="routineFocusMode">Focus Mode</span>
+      </span>
+      <button type="button" id="rtFocusCloseBtn" class="btn btn-ghost btn-sm rt-focus-close">
+        <span data-i18n="routineExitFocus">Exit</span>
+        <kbd class="rt-focus-kbd">Esc</kbd>
+      </button>
+    </div>
+
+    <div class="rt-focus-center">
+      <div class="rt-focus-ring-wrap">
+        <svg class="rt-focus-ring" viewBox="0 0 220 220" aria-hidden="true">
+          <circle class="rt-focus-ring-track" cx="110" cy="110" r="98" />
+          <circle id="rtFocusRingFill" class="rt-focus-ring-fill" cx="110" cy="110" r="98" />
+        </svg>
+        <div class="rt-focus-ring-inner">
+          <div id="rtFocusTimer" class="rt-focus-timer">00:00</div>
+          <div id="rtFocusUntil" class="rt-focus-until"></div>
+        </div>
+      </div>
+
+      <h2 id="rtFocusTitle" class="rt-focus-title"></h2>
+      <p id="rtFocusNote" class="rt-focus-note hidden"></p>
+
+      <div class="rt-focus-actions">
+        <button type="button" id="rtFocusCompleteBtn" class="btn btn-primary rt-focus-complete-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span id="rtFocusCompleteLabel" data-i18n="routineMarkComplete">Mark Complete</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
@@ -1723,6 +1958,7 @@
   <script src="/promo-engine.js"></script>
   <script src="/tasks.js"></script>
   <script src="/checklists.js"></script>
+  <script src="/routine.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

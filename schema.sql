@@ -117,6 +117,20 @@ CREATE TABLE IF NOT EXISTS checklists (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS routine_blocks (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title VARCHAR(140) NOT NULL,
+  start_time VARCHAR(5) NOT NULL,
+  end_time VARCHAR(5) NOT NULL DEFAULT '',
+  days VARCHAR(20) NOT NULL DEFAULT '0,1,2,3,4,5,6',
+  color VARCHAR(16) NOT NULL DEFAULT '#0f766e',
+  note VARCHAR(300) NOT NULL DEFAULT '',
+  completed_dates TEXT NOT NULL DEFAULT '[]',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Safe additive column migrations for existing databases
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(160) NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id VARCHAR(128) NULL;
@@ -135,4 +149,5 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users (google_id) WHERE
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_habits_user_id ON habits (user_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks (user_id, completed, sort_order);
+CREATE INDEX IF NOT EXISTS idx_routine_blocks_user_id ON routine_blocks (user_id, start_time);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs (created_at DESC, id DESC);

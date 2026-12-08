@@ -8,11 +8,16 @@ const { hashPassword } = require('./auth');
 types.setTypeParser(1082, (val) => val);
 
 function buildPoolConfig() {
-  const connectionString = (process.env.DATABASE_URL || '').trim();
+  let connectionString = (process.env.DATABASE_URL || '').trim();
   if (!connectionString) {
     throw new Error(
       'DATABASE_URL is not set. Add your PostgreSQL connection string (e.g., from Neon or Supabase) to .env.'
     );
+  }
+
+  // Silence pg v8.20+ sslmode=require deprecation warning while keeping explicit TLS config
+  if (/[?&]sslmode=(require|prefer|verify-ca)\b/i.test(connectionString) && !/[?&]uselibpqcompat=/i.test(connectionString)) {
+    connectionString += (connectionString.includes('?') ? '&' : '?') + 'uselibpqcompat=true';
   }
 
   const isLocal =

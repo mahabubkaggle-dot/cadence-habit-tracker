@@ -1,10 +1,11 @@
-const CACHE_NAME = 'eraday-shell-v88';
+const CACHE_NAME = 'eraday-shell-v89';
 const SHELL_ASSETS = [
   '/',
   '/styles.css',
   '/i18n.js',
   '/tasks.js',
   '/checklists.js',
+  '/routine.js',
   '/app.js',
   '/promo-engine.js',
   '/favicon.svg',

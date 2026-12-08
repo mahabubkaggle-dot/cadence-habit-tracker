@@ -115,6 +115,7 @@ const PUBLIC_FILES = new Set([
   '/app.js',
   '/tasks.js',
   '/checklists.js',
+  '/routine.js',
   '/i18n.js',
   '/promo.html',
   '/promo-engine.js',
@@ -1962,6 +1963,189 @@ app.delete('/api/checklists/:id', requireAuth, requireUserRole, async (req, res)
   try {
     await query('DELETE FROM checklists WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
     broadcastUserUpdate(req.user.id, 'checklists', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+// ============================================================
+// DAILY TIME-BLOCK ROUTINE API
+// ============================================================
+function sanitizeRoutineTime(raw, allowEmpty = false) {
+  const s = String(raw || '').trim();
+  if (!s && allowEmpty) return '';
+  if (!/^\d{2}:\d{2}$/.test(s)) return allowEmpty ? '' : '08:00';
+  const [hh, mm] = s.split(':').map(Number);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return allowEmpty ? '' : '08:00';
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function sanitizeRoutineDays(raw) {
+  let arr = [];
+  if (Array.isArray(raw)) {
+    arr = raw.map((d) => Number(d));
+  } else if (typeof raw === 'string') {
+    arr = raw.split(',').map((d) => Number(d.trim()));
+  }
+  const valid = [...new Set(arr.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+  return valid.length ? valid : [0, 1, 2, 3, 4, 5, 6];
+}
+
+function sanitizeCompletedDates(raw) {
+  let list = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {
+      list = [];
+    }
+  }
+  const clean = [...new Set(list.map((d) => String(d || '').trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))];
+  clean.sort();
+  return clean.slice(-90);
+}
+
+app.get('/api/routine', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT id, title, start_time, end_time, days, color, note, completed_dates, created_at
+       FROM routine_blocks
+       WHERE user_id = $1
+       ORDER BY start_time ASC, created_at ASC`,
+      [req.user.id]
+    );
+    const blocks = result.rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      startTime: sanitizeRoutineTime(r.start_time, false),
+      endTime: sanitizeRoutineTime(r.end_time, true),
+      days: sanitizeRoutineDays(r.days),
+      color: VALID_CHECKLIST_COLORS.has(r.color) ? r.color : '#0f766e',
+      note: r.note || '',
+      completedDates: sanitizeCompletedDates(r.completed_dates),
+      createdAt: r.created_at,
+    }));
+    res.json({ blocks });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+function routineTimeToMinutes(hhmm) {
+  if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return -1;
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+async function findServerRoutineConflict(userId, startTime, endTime, days, ignoreId = '') {
+  const sA = routineTimeToMinutes(startTime);
+  const eA = routineTimeToMinutes(endTime);
+  if (endTime && eA <= sA) {
+    return { error: 'End time must be after start time.' };
+  }
+  const endA = eA > sA ? eA : sA + 1;
+  const existingRes = await query(
+    'SELECT id, title, start_time, end_time, days FROM routine_blocks WHERE user_id = $1',
+    [userId]
+  );
+  for (const r of existingRes.rows) {
+    if (ignoreId && r.id === ignoreId) continue;
+    const bDays = sanitizeRoutineDays(r.days);
+    const sharesDay = days.some((d) => bDays.includes(d));
+    if (!sharesDay) continue;
+    const sB = routineTimeToMinutes(r.start_time);
+    const eB = routineTimeToMinutes(r.end_time);
+    const endB = eB > sB ? eB : sB + 1;
+    if (sA < endB && sB < endA) {
+      return { error: `Time conflict with "${r.title}" (${r.start_time}${r.end_time ? '–' + r.end_time : ''}).` };
+    }
+  }
+  return null;
+}
+
+app.post('/api/routine', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const title = String(req.body?.title || '').trim().slice(0, 140);
+    if (!title) return res.status(400).json({ error: 'Routine block title is required.' });
+    const id = String(req.body?.id || '').trim().slice(0, 80) || crypto.randomUUID();
+    const startTime = sanitizeRoutineTime(req.body?.startTime, false);
+    const endTime = sanitizeRoutineTime(req.body?.endTime, true);
+    const days = sanitizeRoutineDays(req.body?.days);
+    const rawColor = String(req.body?.color || '#0f766e').trim();
+    const color = VALID_CHECKLIST_COLORS.has(rawColor) ? rawColor : '#0f766e';
+    const note = String(req.body?.note || '').trim().slice(0, 300);
+    const completedDates = sanitizeCompletedDates(req.body?.completedDates);
+
+    const conflict = await findServerRoutineConflict(req.user.id, startTime, endTime, days, '');
+    if (conflict) return res.status(409).json({ error: conflict.error });
+
+    await query(
+      `INSERT INTO routine_blocks (id, user_id, title, start_time, end_time, days, color, note, completed_dates)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [id, req.user.id, title, startTime, endTime, days.join(','), color, note, JSON.stringify(completedDates)]
+    );
+    broadcastUserUpdate(req.user.id, 'routine', getRequestClientId(req));
+    res.status(201).json({
+      block: { id, title, startTime, endTime, days, color, note, completedDates },
+    });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.put('/api/routine/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    const existingRes = await query(
+      'SELECT id, title, start_time, end_time, days, color, note, completed_dates FROM routine_blocks WHERE id = $1 AND user_id = $2',
+      [req.params.id, req.user.id]
+    );
+    const existing = existingRes.rows[0];
+    if (!existing) return res.status(404).json({ error: 'Routine block not found.' });
+
+    const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 140) : existing.title;
+    if (!title) return res.status(400).json({ error: 'Routine block title is required.' });
+    const startTime = req.body?.startTime !== undefined ? sanitizeRoutineTime(req.body.startTime, false) : existing.start_time;
+    const endTime = req.body?.endTime !== undefined ? sanitizeRoutineTime(req.body.endTime, true) : existing.end_time;
+    const days = req.body?.days !== undefined ? sanitizeRoutineDays(req.body.days) : sanitizeRoutineDays(existing.days);
+    const rawColor = req.body?.color !== undefined ? String(req.body.color).trim() : existing.color;
+    const color = VALID_CHECKLIST_COLORS.has(rawColor) ? rawColor : '#0f766e';
+    const note = req.body?.note !== undefined ? String(req.body.note).trim().slice(0, 300) : existing.note;
+    const completedDates =
+      req.body?.completedDates !== undefined
+        ? sanitizeCompletedDates(req.body.completedDates)
+        : sanitizeCompletedDates(existing.completed_dates);
+
+    const conflict = await findServerRoutineConflict(req.user.id, startTime, endTime, days, req.params.id);
+    if (conflict) return res.status(409).json({ error: conflict.error });
+
+    await query(
+      `UPDATE routine_blocks
+       SET title = $1,
+           start_time = $2,
+           end_time = $3,
+           days = $4,
+           color = $5,
+           note = $6,
+           completed_dates = $7,
+           updated_at = NOW()
+       WHERE id = $8 AND user_id = $9`,
+      [title, startTime, endTime, days.join(','), color, note, JSON.stringify(completedDates), req.params.id, req.user.id]
+    );
+    broadcastUserUpdate(req.user.id, 'routine', getRequestClientId(req));
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: safeServerError(err) });
+  }
+});
+
+app.delete('/api/routine/:id', requireAuth, requireUserRole, async (req, res) => {
+  try {
+    await query('DELETE FROM routine_blocks WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    broadcastUserUpdate(req.user.id, 'routine', getRequestClientId(req));
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: safeServerError(err) });

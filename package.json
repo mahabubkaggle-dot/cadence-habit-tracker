@@ -1,5 +1,5 @@
 {
-  "name": "cadence-habit-tracker",
+  "name": "eraday-habit-tracker",
   "version": "1.0.0",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",

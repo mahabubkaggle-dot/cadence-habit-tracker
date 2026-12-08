@@ -573,6 +573,7 @@
       url.startsWith('/api/logs/') ||
       url.startsWith('/api/tasks') ||
       url.startsWith('/api/checklists') ||
+      url.startsWith('/api/routine') ||
       url.startsWith('/api/settings/') ||
       url === '/api/import' ||
       url === '/api/data'
@@ -1253,6 +1254,8 @@
         setActiveView('tasks', false);
       } else if (p === '/checklists') {
         setActiveView('checklists', false);
+      } else if (p === '/routine') {
+        setActiveView('routine', false);
       } else {
         if (window.location.protocol !== 'file:' && p !== '/') {
           window.history.replaceState({}, '', '/');
@@ -1265,6 +1268,7 @@
   const workspaceTabs = document.getElementById('workspaceTabs');
   const tasksWorkspace = document.getElementById('tasksWorkspace');
   const checklistsWorkspace = document.getElementById('checklistsWorkspace');
+  const routineWorkspace = document.getElementById('routineWorkspace');
 
   function setActiveView(view, updateUrl = true) {
     const isAdmin = isAdminRole(currentUser?.role);
@@ -1276,6 +1280,8 @@
       activeView = 'tasks';
     } else if (view === 'checklists' && !isAdmin) {
       activeView = 'checklists';
+    } else if (view === 'routine' && !isAdmin) {
+      activeView = 'routine';
     } else {
       activeView = 'habits';
     }
@@ -1283,9 +1289,10 @@
     const isHabitsView = activeView === 'habits';
     const isTasksView = activeView === 'tasks';
     const isChecklistsView = activeView === 'checklists';
+    const isRoutineView = activeView === 'routine';
     const isAdminView = activeView === 'admin';
     const isSettingsView = activeView === 'settings';
-    const isUserWorkspace = isHabitsView || isTasksView || isChecklistsView;
+    const isUserWorkspace = isHabitsView || isTasksView || isChecklistsView || isRoutineView;
 
     if (workspaceTabs) {
       workspaceTabs.classList.toggle('hidden', !isUserWorkspace);
@@ -1299,6 +1306,7 @@
     habitWorkspace.classList.toggle('hidden', !isHabitsView);
     if (tasksWorkspace) tasksWorkspace.classList.toggle('hidden', !isTasksView);
     if (checklistsWorkspace) checklistsWorkspace.classList.toggle('hidden', !isChecklistsView);
+    if (routineWorkspace) routineWorkspace.classList.toggle('hidden', !isRoutineView);
     document.body.classList.toggle('view-tasks-active', isTasksView);
     adminDashboard.classList.toggle('hidden', !isAdminView);
     settingsPage.classList.toggle('hidden', !isSettingsView);
@@ -1316,7 +1324,9 @@
             ? '/tasks'
             : isChecklistsView
               ? '/checklists'
-              : '/';
+              : isRoutineView
+                ? '/routine'
+                : '/';
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
@@ -1332,6 +1342,8 @@
       renderTasksView();
     } else if (isChecklistsView && typeof renderChecklistsView === 'function') {
       renderChecklistsView();
+    } else if (isRoutineView && typeof renderRoutineView === 'function') {
+      renderRoutineView();
     }
   }
 
@@ -1457,6 +1469,11 @@
 
       if (eventType === 'checklists') {
         await loadChecklistsFromApi();
+        return;
+      }
+
+      if (eventType === 'routine') {
+        await loadRoutineFromApi();
         return;
       }
 
@@ -1595,6 +1612,7 @@
     renderAll();
     loadTasksFromApi().catch(() => {});
     loadChecklistsFromApi().catch(() => {});
+    loadRoutineFromApi().catch(() => {});
     connectRealtimeSync();
   }
 
@@ -5489,6 +5507,7 @@
     const p = window.location.pathname;
     if (p === '/tasks') setActiveView('tasks', false);
     else if (p === '/checklists') setActiveView('checklists', false);
+    else if (p === '/routine') setActiveView('routine', false);
     else if (p === '/settings') setActiveView('settings', false);
     else setActiveView('habits', false);
   });
@@ -5585,6 +5604,39 @@
     return checklistsModule.render();
   }
 
+  const routineModule = window.CadenceRoutine
+    ? window.CadenceRoutine.init({
+        tr,
+        trNum,
+        getLangCode,
+        toDateKey,
+        apiRequest,
+        syncToApi,
+        showToast,
+        isApiMode: () => useApi,
+        isRoutineViewActive: () => activeView === 'routine',
+        getHabits: () =>
+          (state.habits || [])
+            .filter((h) => !h.archived)
+            .map((h) => ({
+              id: h.id,
+              name: h.name,
+              goal: h.goal || '',
+              targetCount: getHabitTarget(h),
+              scheduleDays: getHabitScheduleDays(h),
+              color: h.color || '#0f766e',
+            })),
+      })
+    : { loadFromApi: async () => {}, render: () => {} };
+
+  function loadRoutineFromApi() {
+    return routineModule.loadFromApi();
+  }
+
+  function renderRoutineView() {
+    return routineModule.render();
+  }
+
   // Bangla-English language toggle wiring (modern segmented switch)
   document.querySelectorAll('.lang-switch').forEach((wrap) => {
     wrap.addEventListener('click', (e) => {
@@ -5611,11 +5663,13 @@
       renderAll();
       renderTasksView();
       renderChecklistsView();
+      renderRoutineView();
       updateHabitsTasksBridge();
     } else if (window.location.protocol === 'file:') {
       renderAll();
       renderTasksView();
       renderChecklistsView();
+      renderRoutineView();
       updateHabitsTasksBridge();
     }
   });
@@ -5645,6 +5699,7 @@
           localStorage.removeItem(OFFLINE_QUEUE_KEY);
           localStorage.removeItem('cadence_tasks_v1');
           localStorage.removeItem('cadence_checklists_v1');
+        localStorage.removeItem('cadence_routine_v1');
         } catch { /* ignore */ }
         if (window.location.protocol !== 'file:') {
           window.history.replaceState({}, '', '/');

@@ -11,6 +11,7 @@ const FILES = [
   'i18n.js',
   'tasks.js',
   'checklists.js',
+  'routine.js',
   'app.js',
   'promo-engine.js',
   'favicon.svg',
