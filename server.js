@@ -42,7 +42,11 @@ app.use((req, res, next) => {
   res.setHeader('X-XSS-Protection', '0');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  res.setHeader('Cross-Origin-Resource-Policy', req.path.startsWith('/assets/') ? 'cross-origin' : 'same-origin');
+  const isCrossOriginAllowed =
+    req.path.startsWith('/assets/') ||
+    req.path.startsWith('/download/') ||
+    MOBILE_APP_ORIGINS.has(String(req.headers.origin || '').trim());
+  res.setHeader('Cross-Origin-Resource-Policy', isCrossOriginAllowed ? 'cross-origin' : 'same-origin');
 
   if (process.env.NODE_ENV === 'production' || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

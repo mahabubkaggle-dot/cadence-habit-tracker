@@ -1571,7 +1571,7 @@
     if (!currentUser || currentUser.role !== 'user' || currentUser.mustChangePassword) return;
     try {
       if (eventType === 'profile') {
-        const res = await fetch('/api/auth/me');
+        const res = await fetch(resolveApiUrl('/api/auth/me'), { headers: getAuthHeaders() });
         if (res.ok) {
           const data = await res.json();
           if (data.user) {
@@ -1668,9 +1668,16 @@
     });
 
     es.onerror = () => {
-      // EventSource auto-reconnects; if closed due to auth expiry, drop cleanly
+      // EventSource auto-reconnects; if closed by proxy/network drop, schedule reconnect
       if (es.readyState === EventSource.CLOSED) {
         realtimeSource = null;
+        if (currentUser && currentUser.role === 'user' && !currentUser.mustChangePassword && navigator.onLine !== false) {
+          setTimeout(() => {
+            if (!realtimeSource && document.visibilityState === 'visible') {
+              connectRealtimeSync();
+            }
+          }, 4000);
+        }
       }
     };
   }
@@ -1686,6 +1693,9 @@
         if (remaining === 0) {
           connectRealtimeSync();
           refreshFromRealtimeUpdate('state');
+          loadTasksFromApi().catch(() => {});
+          loadChecklistsFromApi().catch(() => {});
+          loadRoutineFromApi().catch(() => {});
         }
       });
     }
