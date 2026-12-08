@@ -318,10 +318,12 @@
   const settingsBackLabel = document.getElementById('settingsBackLabel');
   const settingsProfileTabBtn = document.getElementById('settingsProfileTabBtn');
   const settingsSecurityTabBtn = document.getElementById('settingsSecurityTabBtn');
+  const settingsNotifTabBtn = document.getElementById('settingsNotifTabBtn');
   const settingsDataTabBtn = document.getElementById('settingsDataTabBtn');
   const settingsAboutTabBtn = document.getElementById('settingsAboutTabBtn');
   const settingsProfilePanel = document.getElementById('settingsProfilePanel');
   const settingsSecurityPanel = document.getElementById('settingsSecurityPanel');
+  const settingsNotifPanel = document.getElementById('settingsNotifPanel');
   const settingsDataPanel = document.getElementById('settingsDataPanel');
   const settingsAboutPanel = document.getElementById('settingsAboutPanel');
   const settingsAvatarTrigger = document.getElementById('settingsAvatarTrigger');
@@ -1253,6 +1255,7 @@
       const isGuestLocal = isStandaloneOfflineApp();
       settingsProfileTabBtn.classList.toggle('hidden', isGuestLocal);
       settingsSecurityTabBtn.classList.toggle('hidden', isGuestLocal);
+      if (settingsNotifTabBtn) settingsNotifTabBtn.classList.toggle('hidden', isAdmin);
       settingsDataTabBtn.classList.toggle('hidden', isAdmin);
       logoutBtn.classList.toggle('hidden', isGuestLocal);
       const deactivateRow = document.getElementById('deactivateAccountRow');
@@ -1280,12 +1283,15 @@
   function setSettingsTab(tab) {
     const isAdmin = isAdminRole(currentUser?.role);
     let nextTab = tab;
-    if ((!currentUser || isStandaloneOfflineApp()) && nextTab !== 'about') nextTab = 'data';
-    if (isAdmin && nextTab === 'data') nextTab = 'profile';
+    if ((!currentUser || isStandaloneOfflineApp()) && nextTab !== 'about' && nextTab !== 'notifications' && nextTab !== 'data') {
+      nextTab = 'notifications';
+    }
+    if (isAdmin && (nextTab === 'data' || nextTab === 'notifications')) nextTab = 'profile';
     settingsTab = nextTab;
 
     const isProfile = settingsTab === 'profile';
     const isSecurity = settingsTab === 'security';
+    const isNotif = settingsTab === 'notifications';
     const isData = settingsTab === 'data';
     const isAbout = settingsTab === 'about';
 
@@ -1293,6 +1299,10 @@
     settingsProfileTabBtn.setAttribute('aria-selected', String(isProfile));
     settingsSecurityTabBtn.classList.toggle('active', isSecurity);
     settingsSecurityTabBtn.setAttribute('aria-selected', String(isSecurity));
+    if (settingsNotifTabBtn) {
+      settingsNotifTabBtn.classList.toggle('active', isNotif);
+      settingsNotifTabBtn.setAttribute('aria-selected', String(isNotif));
+    }
     settingsDataTabBtn.classList.toggle('active', isData);
     settingsDataTabBtn.setAttribute('aria-selected', String(isData));
     if (settingsAboutTabBtn) {
@@ -1302,6 +1312,7 @@
 
     settingsProfilePanel.classList.toggle('hidden', !isProfile);
     settingsSecurityPanel.classList.toggle('hidden', !isSecurity);
+    if (settingsNotifPanel) settingsNotifPanel.classList.toggle('hidden', !isNotif);
     settingsDataPanel.classList.toggle('hidden', !isData);
     if (settingsAboutPanel) settingsAboutPanel.classList.toggle('hidden', !isAbout);
 
@@ -3745,6 +3756,7 @@
 
   settingsProfileTabBtn.addEventListener('click', () => setSettingsTab('profile'));
   settingsSecurityTabBtn.addEventListener('click', () => setSettingsTab('security'));
+  if (settingsNotifTabBtn) settingsNotifTabBtn.addEventListener('click', () => setSettingsTab('notifications'));
   settingsDataTabBtn.addEventListener('click', () => setSettingsTab('data'));
   if (settingsAboutTabBtn) settingsAboutTabBtn.addEventListener('click', () => setSettingsTab('about'));
 

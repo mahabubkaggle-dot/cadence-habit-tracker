@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.2.2",
-  "apkVersionCode": 6,
+  "version": "1.2.3",
+  "apkVersionCode": 7,
   "nativeVersionCode": 6,
-  "apkReleaseNotes": "Fixed in-app OTA SHA-256 checksum verification + removed Profile & Password tabs in Guest mode.",
+  "apkReleaseNotes": "Added a dedicated Notifications & Reminders menu tab in Settings.",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {
