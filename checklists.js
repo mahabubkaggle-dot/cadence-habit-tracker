@@ -306,13 +306,13 @@
       });
       actions.appendChild(pinBtn);
 
-      // Export this single checklist
+      // Share / Export this single checklist
       const exportBtn = document.createElement('button');
       exportBtn.type = 'button';
       exportBtn.className = 'icon-btn checklist-action-btn';
-      exportBtn.title = `${tr('clExportBtn') || 'Export'}: ${cl.title}`;
+      exportBtn.title = `${tr('clShareBtn') || 'Share'}: ${cl.title}`;
       exportBtn.setAttribute('aria-label', exportBtn.title);
-      exportBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`;
+      exportBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>`;
       exportBtn.addEventListener('click', () => {
         openExportModal(cl);
       });
@@ -718,18 +718,20 @@
       return lastExportJson;
     }
 
+    let lastExportTitle = 'Eraday Checklists';
+
     function openExportModal(singleChecklist = null) {
       if (!singleChecklist && !checklistsData.length) {
         showToast(tr('clExportEmptyToast') || 'No checklists to export');
         return;
       }
-      const jsonText = buildExportPayload(singleChecklist);
+      buildExportPayload(singleChecklist);
+      lastExportTitle = singleChecklist ? singleChecklist.title : 'Eraday Checklists';
       if (clExportModalTitle) {
         clExportModalTitle.textContent = singleChecklist
-          ? `${tr('clExportBtn') || 'Export'}: ${singleChecklist.title}`
-          : (tr('clExportModalTitle') || 'Export Checklists');
+          ? `${tr('clShareBtn') || 'Share'}: ${singleChecklist.title}`
+          : (tr('clShareModalTitle') || 'Share Checklists');
       }
-      if (clExportTextarea) clExportTextarea.value = jsonText;
       if (clShareJsonBtn) {
         const canShareText = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
         clShareJsonBtn.classList.toggle('hidden', !canShareText);
@@ -762,16 +764,24 @@
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           await navigator.clipboard.writeText(lastExportJson);
           showToast(tr('clCopiedToast') || 'Checklists JSON copied to clipboard');
+          closeExportModal();
           return;
         }
       } catch { /* fallback below */ }
       try {
-        if (clExportTextarea) {
-          clExportTextarea.focus();
-          clExportTextarea.select();
-          document.execCommand('copy');
-          showToast(tr('clCopiedToast') || 'Checklists JSON copied to clipboard');
-        }
+        const tmp = document.createElement('textarea');
+        tmp.value = lastExportJson;
+        tmp.setAttribute('readonly', '');
+        tmp.style.position = 'fixed';
+        tmp.style.top = '-9999px';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.focus();
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+        showToast(tr('clCopiedToast') || 'Checklists JSON copied to clipboard');
+        closeExportModal();
       } catch {
         showToast(tr('clExportFailedToast') || 'Could not copy checklists');
       }
@@ -781,9 +791,10 @@
       if (!lastExportJson || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
       try {
         await navigator.share({
-          title: 'Eraday Checklists',
+          title: lastExportTitle,
           text: lastExportJson,
         });
+        closeExportModal();
       } catch (err) {
         if (err && err.name !== 'AbortError') {
           showToast(tr('clExportFailedToast') || 'Could not share checklists');

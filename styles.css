@@ -11489,3 +11489,77 @@ body.view-tasks-active .toast {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.cl-share-modal {
+  max-width: 400px;
+  width: calc(100% - 28px);
+}
+
+.cl-share-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cl-share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cl-share-option-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cl-share-option-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.cl-share-option-btn.is-primary {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+}
+
+.cl-share-option-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cl-share-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cl-share-option-copy strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cl-share-option-copy small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}

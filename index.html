@@ -2133,29 +2133,48 @@
     </div>
   </div>
 
-  <!-- Checklists Export / Import Modal -->
+  <!-- Checklists Share / Export Sheet Modal -->
   <div id="clExportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clExportModalTitle">
-    <div class="modal cl-io-modal">
+    <div class="modal cl-share-modal">
       <div class="modal-header">
-        <h3 id="clExportModalTitle" data-i18n="clExportModalTitle">Export Checklists</h3>
+        <h3 id="clExportModalTitle" data-i18n="clShareModalTitle">Share Checklist</h3>
         <button type="button" id="closeClExportModalBtn" class="icon-btn" aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div class="modal-body cl-io-modal-body">
-        <p class="panel-subtitle" data-i18n="clExportModalSub">Copy or share your checklists JSON to back them up or move them to another device.</p>
-        <textarea id="clExportTextarea" class="cl-json-textarea" rows="8" readonly aria-label="Exported checklists JSON"></textarea>
-      </div>
-      <div class="modal-footer cl-io-modal-footer">
-        <button type="button" id="clDownloadJsonBtn" class="btn btn-ghost btn-sm">
-          <span data-i18n="clDownloadFileBtn">Download .json</span>
-        </button>
-        <button type="button" id="clShareJsonBtn" class="btn btn-ghost btn-sm hidden">
-          <span data-i18n="clShareBtn">Share</span>
-        </button>
-        <button type="button" id="clCopyJsonBtn" class="btn btn-primary btn-sm">
-          <span data-i18n="clCopyJsonBtn">Copy JSON</span>
-        </button>
+      <div class="modal-body cl-share-body">
+        <p class="panel-subtitle" data-i18n="clShareModalSub">Send this checklist to Notes, WhatsApp, Notion, Messenger, or copy its JSON.</p>
+        <div class="cl-share-actions">
+          <button type="button" id="clShareJsonBtn" class="cl-share-option-btn is-primary">
+            <span class="cl-share-option-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+            </span>
+            <span class="cl-share-option-copy">
+              <strong data-i18n="clShareViaAppsBtn">Share via Apps</strong>
+              <small data-i18n="clShareViaAppsSub">Notes, WhatsApp, Notion, Messenger &amp; more</small>
+            </span>
+          </button>
+
+          <button type="button" id="clCopyJsonBtn" class="cl-share-option-btn">
+            <span class="cl-share-option-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            </span>
+            <span class="cl-share-option-copy">
+              <strong data-i18n="clCopyJsonBtn">Copy JSON</strong>
+              <small data-i18n="clCopyJsonSub">Copy to clipboard to paste or import anywhere</small>
+            </span>
+          </button>
+
+          <button type="button" id="clDownloadJsonBtn" class="cl-share-option-btn">
+            <span class="cl-share-option-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            </span>
+            <span class="cl-share-option-copy">
+              <strong data-i18n="clDownloadFileBtn">Download .json</strong>
+              <small data-i18n="clDownloadFileSub">Save as a backup file on this device</small>
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
