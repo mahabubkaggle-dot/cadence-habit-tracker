@@ -883,10 +883,15 @@ app.get('/api/auth/providers', (req, res) => {
 
 app.get('/api/auth/google', (req, res) => {
   const g = getGoogleOAuthConfig(req);
+  const isMobile = String(req.query.mobile || '').trim() === '1';
   if (!g.configured) {
-    return res.redirect('/?auth_error=google_not_configured');
+    return res.redirect(
+      isMobile
+        ? 'eraday://auth-callback?auth_error=google_not_configured'
+        : '/?auth_error=google_not_configured'
+    );
   }
-  const stateVal = crypto.randomBytes(32).toString('hex');
+  const stateVal = `${isMobile ? 'm_' : 'w_'}${crypto.randomBytes(32).toString('hex')}`;
   setOAuthStateCookie(req, res, stateVal);
   const params = new URLSearchParams({
     client_id: g.clientId,
@@ -906,20 +911,27 @@ app.get('/api/auth/google/callback', async (req, res) => {
   const code = String(req.query.code || '').trim();
   const stateParam = String(req.query.state || '').trim();
   const stateCookie = parseCookieValue(req, 'cadence_oauth_state');
+  const isMobile = stateParam.startsWith('m_') || stateCookie.startsWith('m_');
+  const redirectError = (errCode) =>
+    res.redirect(
+      isMobile
+        ? `eraday://auth-callback?auth_error=${encodeURIComponent(errCode)}`
+        : `/?auth_error=${encodeURIComponent(errCode)}`
+    );
   clearOAuthStateCookie(req, res);
 
   if (!g.configured) {
-    return res.redirect('/?auth_error=google_not_configured');
+    return redirectError('google_not_configured');
   }
   if (returnedError) {
-    return res.redirect('/?auth_error=google_cancelled');
+    return redirectError('google_cancelled');
   }
   if (!code || !stateParam || !stateCookie || stateParam.length !== stateCookie.length) {
-    return res.redirect('/?auth_error=google_state_mismatch');
+    return redirectError('google_state_mismatch');
   }
   const stateOk = crypto.timingSafeEqual(Buffer.from(stateParam), Buffer.from(stateCookie));
   if (!stateOk) {
-    return res.redirect('/?auth_error=google_state_mismatch');
+    return redirectError('google_state_mismatch');
   }
 
   try {
@@ -936,12 +948,12 @@ app.get('/api/auth/google/callback', async (req, res) => {
       }),
     });
     if (!tokenRes.ok) {
-      return res.redirect('/?auth_error=google_token_failed');
+      return redirectError('google_token_failed');
     }
     const tokenData = await tokenRes.json();
     const accessToken = tokenData.access_token;
     if (!accessToken) {
-      return res.redirect('/?auth_error=google_token_failed');
+      return redirectError('google_token_failed');
     }
 
     // 2. Fetch verified user profile from Google OIDC UserInfo
@@ -949,7 +961,7 @@ app.get('/api/auth/google/callback', async (req, res) => {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!infoRes.ok) {
-      return res.redirect('/?auth_error=google_profile_failed');
+      return redirectError('google_profile_failed');
     }
     const profile = await infoRes.json();
     const googleId = String(profile.sub || '').trim();
@@ -959,7 +971,7 @@ app.get('/api/auth/google/callback', async (req, res) => {
     const picture = String(profile.picture || '').trim();
 
     if (!googleId || !email || !emailVerified) {
-      return res.redirect('/?auth_error=google_email_unverified');
+      return redirectError('google_email_unverified');
     }
 
     // 3. Find existing user by google_id or verified email, or create a new user
@@ -979,10 +991,10 @@ app.get('/api/auth/google/callback', async (req, res) => {
 
     if (user) {
       if (user.role !== 'user') {
-        return res.redirect('/?auth_error=google_admin_blocked');
+        return redirectError('google_admin_blocked');
       }
       if (!user.is_active) {
-        return res.redirect('/?auth_error=account_suspended');
+        return redirectError('account_suspended');
       }
       const nextAvatar = user.avatar_url || picture || null;
       await query(
@@ -1015,14 +1027,17 @@ app.get('/api/auth/google/callback', async (req, res) => {
       action: 'auth.google_login',
       targetId: user.id,
       targetLabel: user.username,
-      details: 'Signed in with Google OAuth 2.0',
+      details: isMobile ? 'Signed in with Google OAuth 2.0 (Android APK)' : 'Signed in with Google OAuth 2.0',
       ipAddress: ip,
     });
 
+    if (isMobile) {
+      return res.redirect(`eraday://auth-callback?token=${encodeURIComponent(token)}`);
+    }
     return res.redirect('/');
   } catch (err) {
     console.error('Google OAuth callback error:', err);
-    return res.redirect('/?auth_error=google_failed');
+    return redirectError('google_failed');
   }
 });
 

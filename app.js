@@ -1050,6 +1050,56 @@
   }
 
   const googleAuthSection = document.getElementById('googleAuthSection');
+  const googleLoginBtn = document.getElementById('googleLoginBtn');
+
+  if (googleLoginBtn && isMobileApk()) {
+    googleLoginBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const oauthUrl = resolveApiUrl('/api/auth/google?mobile=1');
+      try {
+        const browserPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+        if (browserPlugin && typeof browserPlugin.open === 'function') {
+          await browserPlugin.open({ url: oauthUrl, presentationStyle: 'popover' });
+        } else {
+          window.open(oauthUrl, '_system');
+        }
+      } catch {
+        window.location.href = oauthUrl;
+      }
+    });
+  }
+
+  if (isMobileApk()) {
+    const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (appPlugin && typeof appPlugin.addListener === 'function') {
+      appPlugin.addListener('appUrlOpen', async (event) => {
+        const rawUrl = String(event?.url || '').trim();
+        if (!rawUrl.startsWith('eraday://auth-callback')) return;
+        try {
+          const browserPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+          if (browserPlugin && typeof browserPlugin.close === 'function') {
+            browserPlugin.close().catch(() => {});
+          }
+        } catch { /* ignore */ }
+
+        try {
+          const parsed = new URL(rawUrl);
+          const token = parsed.searchParams.get('token') || '';
+          const authError = parsed.searchParams.get('auth_error') || '';
+          if (token) {
+            setApkToken(token);
+            setApkMode('cloud');
+            await hydrateFromApi();
+            showToast(tr('signedInWithGoogle') || 'Signed in with Google!');
+          } else if (authError) {
+            showAuthScreen(getOAuthErrorMessage(authError) || 'Google Sign-In failed. Please try again.');
+          }
+        } catch {
+          showAuthScreen('Could not complete Google Sign-In. Please try again.');
+        }
+      }).catch(() => {});
+    }
+  }
 
   function getOAuthErrorMessage(code) {
     const map = {
