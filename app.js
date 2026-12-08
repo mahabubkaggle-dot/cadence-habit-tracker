@@ -1070,35 +1070,41 @@
   }
 
   if (isMobileApk()) {
-    const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-    if (appPlugin && typeof appPlugin.addListener === 'function') {
-      appPlugin.addListener('appUrlOpen', async (event) => {
-        const rawUrl = String(event?.url || '').trim();
-        if (!rawUrl.startsWith('eraday://auth-callback')) return;
-        try {
-          const browserPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
-          if (browserPlugin && typeof browserPlugin.close === 'function') {
-            browserPlugin.close().catch(() => {});
-          }
-        } catch { /* ignore */ }
+    try {
+      const appPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (appPlugin && typeof appPlugin.addListener === 'function') {
+        const listenerHandle = appPlugin.addListener('appUrlOpen', async (event) => {
+          const rawUrl = String(event?.url || '').trim();
+          if (!rawUrl.startsWith('eraday://auth-callback')) return;
+          try {
+            const browserPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+            if (browserPlugin && typeof browserPlugin.close === 'function') {
+              const closeRes = browserPlugin.close();
+              if (closeRes && typeof closeRes.catch === 'function') closeRes.catch(() => {});
+            }
+          } catch { /* ignore */ }
 
-        try {
-          const parsed = new URL(rawUrl);
-          const token = parsed.searchParams.get('token') || '';
-          const authError = parsed.searchParams.get('auth_error') || '';
-          if (token) {
-            setApkToken(token);
-            setApkMode('cloud');
-            await hydrateFromApi();
-            showToast(tr('signedInWithGoogle') || 'Signed in with Google!');
-          } else if (authError) {
-            showAuthScreen(getOAuthErrorMessage(authError) || 'Google Sign-In failed. Please try again.');
+          try {
+            const parsed = new URL(rawUrl);
+            const token = parsed.searchParams.get('token') || '';
+            const authError = parsed.searchParams.get('auth_error') || '';
+            if (token) {
+              setApkToken(token);
+              setApkMode('cloud');
+              await hydrateFromApi();
+              showToast(tr('signedInWithGoogle') || 'Signed in with Google!');
+            } else if (authError) {
+              showAuthScreen(getOAuthErrorMessage(authError) || 'Google Sign-In failed. Please try again.');
+            }
+          } catch {
+            showAuthScreen('Could not complete Google Sign-In. Please try again.');
           }
-        } catch {
-          showAuthScreen('Could not complete Google Sign-In. Please try again.');
+        });
+        if (listenerHandle && typeof listenerHandle.catch === 'function') {
+          listenerHandle.catch(() => {});
         }
-      }).catch(() => {});
-    }
+      }
+    } catch { /* ignore native listener setup error */ }
   }
 
   function getOAuthErrorMessage(code) {
@@ -1814,7 +1820,17 @@
         return;
       }
       try {
-        const res = await fetch(resolveApiUrl('/api/auth/me'), { headers: getAuthHeaders() });
+        const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const fetchTimeout = abortCtrl ? setTimeout(() => abortCtrl.abort(), 12000) : null;
+        let res;
+        try {
+          res = await fetch(resolveApiUrl('/api/auth/me'), {
+            headers: getAuthHeaders(),
+            signal: abortCtrl ? abortCtrl.signal : undefined,
+          });
+        } finally {
+          if (fetchTimeout) clearTimeout(fetchTimeout);
+        }
         if (res.status === 401) {
           clearCachedUser();
           setApkToken('');
@@ -5807,18 +5823,22 @@
       })
     : { loadFromApi: async () => {}, render: () => {}, getBlocks: () => [] };
 
-  remindersModule = window.EradayReminders
-    ? window.EradayReminders.init({
-        tr,
-        showToast,
-        getRoutineBlocks: () => (routineModule.getBlocks ? routineModule.getBlocks() : []),
-        onNavigate: (target) => {
-          if (target === 'routine' || target === 'habits') {
-            setActiveView(target);
-          }
-        },
-      })
-    : { syncAllSchedules: () => {}, updateUi: () => {} };
+  try {
+    remindersModule = window.EradayReminders
+      ? window.EradayReminders.init({
+          tr,
+          showToast,
+          getRoutineBlocks: () => (routineModule.getBlocks ? routineModule.getBlocks() : []),
+          onNavigate: (target) => {
+            if (target === 'routine' || target === 'habits') {
+              setActiveView(target);
+            }
+          },
+        })
+      : { syncAllSchedules: () => {}, updateUi: () => {} };
+  } catch {
+    remindersModule = { syncAllSchedules: () => {}, updateUi: () => {} };
+  }
 
   function loadRoutineFromApi() {
     return routineModule.loadFromApi();

@@ -514,12 +514,17 @@
     // Native notification tap routing
     const plugin = getNativePlugin();
     if (plugin && typeof plugin.addListener === 'function') {
-      plugin.addListener('localNotificationActionPerformed', (event) => {
-        const target = event?.notification?.extra?.targetView;
-        if (target === 'routine' || target === 'habits') {
-          onNavigate(target);
+      try {
+        const listenerHandle = plugin.addListener('localNotificationActionPerformed', (event) => {
+          const target = event?.notification?.extra?.targetView;
+          if (target === 'routine' || target === 'habits') {
+            onNavigate(target);
+          }
+        });
+        if (listenerHandle && typeof listenerHandle.catch === 'function') {
+          listenerHandle.catch(() => {});
         }
-      }).catch(() => {});
+      } catch { /* ignore native listener setup error */ }
     }
 
     // Web fallback minute ticker
