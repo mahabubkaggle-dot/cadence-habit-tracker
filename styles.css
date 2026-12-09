@@ -11785,3 +11785,211 @@ body.view-tasks-active .toast {
     margin-top: 2px;
   }
 }
+
+/* ============================================================
+   NATIVE MOBILE & APK APP SHELL REDESIGN (v1.4.0)
+   Thumb-Zone Bottom Navigation + Slim Frosted Top App Bar
+   ============================================================ */
+@media (max-width: 768px) {
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-shell {
+    padding: 0 12px calc(152px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Slim sticky mobile app header (no backdrop-filter on .topbar so fixed #workspaceTabs stays anchored to viewport bottom) */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 0 -12px 12px !important;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px !important;
+    background: var(--bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+  }
+
+  .topbar .brand {
+    gap: 9px !important;
+    min-width: 0;
+  }
+
+  .topbar .brand-mark {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9px !important;
+  }
+
+  .topbar .brand-title {
+    font-size: 1.08rem !important;
+    line-height: 1.15 !important;
+  }
+
+  .topbar .brand-sub {
+    display: none !important;
+  }
+
+  .topbar .topbar-actions {
+    gap: 6px !important;
+    flex-shrink: 0;
+  }
+
+  /* Native Fixed Bottom Tab Bar (Thumb-Zone Ergonomics) */
+  #workspaceTabs.workspace-tabs {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    z-index: 60 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-top: 1px solid var(--border) !important;
+    background: color-mix(in srgb, var(--surface) 92%, transparent) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06) !important;
+    overflow: visible !important;
+  }
+
+  [data-theme="dark"] #workspaceTabs.workspace-tabs {
+    background: color-mix(in srgb, var(--surface) 90%, transparent) !important;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35) !important;
+  }
+
+  #workspaceTabs.workspace-tabs.hidden {
+    display: none !important;
+  }
+
+  #workspaceTabs .workspace-tab {
+    position: relative !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    height: 52px !important;
+    padding: 4px 2px !important;
+    border-radius: 13px !important;
+    font-size: 0.68rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
+    color: var(--text-muted) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.1s ease !important;
+  }
+
+  #workspaceTabs .workspace-tab:active {
+    transform: scale(0.95);
+  }
+
+  #workspaceTabs .workspace-tab svg {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0;
+  }
+
+  #workspaceTabs .workspace-tab.active {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+  }
+
+  #workspaceTabs .workspace-tab-badge {
+    position: absolute !important;
+    top: 4px !important;
+    right: calc(50% - 22px) !important;
+    min-width: 17px !important;
+    height: 17px !important;
+    padding: 0 4px !important;
+    font-size: 0.62rem !important;
+    line-height: 17px !important;
+    border-radius: 999px !important;
+    background: var(--accent) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+  }
+
+  [data-theme="dark"] #workspaceTabs .workspace-tab-badge {
+    color: #071715 !important;
+  }
+
+  /* Elevate FABs cleanly above the 64px Bottom Tab Bar */
+  .mobile-fab,
+  .routine-add-trigger {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 16px !important;
+    width: 52px !important;
+    height: 52px !important;
+    z-index: 55 !important;
+  }
+
+  /* Elevate Tasks Quick-Add Dock cleanly above the Bottom Tab Bar */
+  .task-dock-wrap {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 6px 12px 10px !important;
+    z-index: 52 !important;
+  }
+
+  /* Keep Toasts cleanly above Bottom Tab Bar */
+  #toast {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 90 !important;
+  }
+
+  /* Native horizontal pill bar for Settings navigation */
+  .settings-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .settings-nav {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding: 6px !important;
+    border-radius: 14px !important;
+  }
+
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-nav-item {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+    font-size: 0.8rem !important;
+    white-space: nowrap !important;
+  }
+
+  /* Cleaner card radii & comfortable spacing on mobile */
+  .card {
+    border-radius: 16px;
+  }
+
+  .habits-subbar {
+    margin-bottom: 10px !important;
+  }
+}
