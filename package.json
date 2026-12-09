@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.4.1",
-  "apkVersionCode": 20,
+  "version": "1.4.2",
+  "apkVersionCode": 21,
   "nativeVersionCode": 12,
-  "apkReleaseNotes": "Upgraded workspace navigation icons: Flame/Streak for Habits, Check-Square for Tasks, List-Checks for Checklists, and Clock for Routine.",
+  "apkReleaseNotes": "Fixed mobile bottom tab bar icons hidden by legacy CSS rule (display: none).",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {

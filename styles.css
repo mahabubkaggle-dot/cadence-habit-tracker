@@ -10542,7 +10542,7 @@ body.view-tasks-active .toast {
   }
 
   .workspace-tab svg {
-    display: none;
+    display: block;
   }
 
   .workspace-tab-badge {
@@ -11901,6 +11901,7 @@ body.view-tasks-active .toast {
   }
 
   #workspaceTabs .workspace-tab svg {
+    display: block !important;
     width: 20px !important;
     height: 20px !important;
     flex-shrink: 0;
