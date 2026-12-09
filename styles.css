@@ -12071,3 +12071,88 @@ textarea:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   Mobile UI / Visual Design Craft Polish (v1.5.0)
+   ============================================================ */
+
+/* Prevent any modal (especially Routine w/ expanded Clock/Wheel) from clipping off-screen */
+.modal-card {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Crisp mobile shell anti-overflow & visual rhythm */
+@media (max-width: 768px) {
+  html,
+  body,
+  .app-shell {
+    overflow-x: clip;
+  }
+
+  /* Refined Auth / Login & Create Account mobile card fit */
+  .auth-shell {
+    padding: 16px 14px;
+    align-items: center;
+  }
+
+  .auth-card {
+    padding: 20px 18px 18px !important;
+    border-radius: 18px !important;
+  }
+
+  .auth-brand {
+    margin-bottom: 14px !important;
+  }
+
+  .auth-tabs {
+    margin-bottom: 14px !important;
+  }
+
+  .auth-form {
+    gap: 10px !important;
+  }
+
+  .auth-legal-footer {
+    margin-top: 14px !important;
+  }
+
+  /* Native tactile active icon emphasis in Bottom Tab Bar */
+  #workspaceTabs .workspace-tab.active svg {
+    transform: scale(1.08);
+    stroke-width: 2.3;
+  }
+
+  #workspaceTabs .workspace-tab span:not(.workspace-tab-badge) {
+    line-height: 1.1;
+  }
+
+  /* Uniform 36px height on Checklists mobile search + Import controls */
+  .checklists-toolbar .task-search-input {
+    height: 36px;
+  }
+
+  .checklists-toolbar .cl-io-btn {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+  }
+
+  /* Tighter modal padding on phones so forms & pickers breathe without excess scroll */
+  .modal-backdrop {
+    padding: 14px;
+  }
+
+  .modal-card {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  /* Crisp dark-mode card edge definition */
+  [data-theme="dark"] .card,
+  [data-theme="dark"] .modal-card {
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+}
