@@ -875,7 +875,8 @@
 
       if (routineBadge) {
         if (remaining > 0) {
-          routineBadge.textContent = trNum ? trNum(remaining) : String(remaining);
+          const badgeStr = remaining > 99 ? `${trNum ? trNum(99) : '99'}+` : (trNum ? trNum(remaining) : String(remaining));
+          routineBadge.textContent = badgeStr;
           routineBadge.classList.remove('hidden');
         } else {
           routineBadge.classList.add('hidden');

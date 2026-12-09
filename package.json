@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.4.2",
-  "apkVersionCode": 21,
+  "version": "1.4.3",
+  "apkVersionCode": 22,
   "nativeVersionCode": 12,
-  "apkReleaseNotes": "Fixed mobile bottom tab bar icons hidden by legacy CSS rule (display: none).",
+  "apkReleaseNotes": "Redesigned tab count badges (M3/iOS cutout ring, 99+ cap, unified remaining-items semantics across Habits, Tasks, Checklists, and Routine).",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {

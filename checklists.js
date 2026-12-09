@@ -210,8 +210,8 @@
       const pct = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
 
       if (checklistsCountBadge) {
-        checklistsCountBadge.textContent = trNum(openItems > 0 ? openItems : totalLists);
-        checklistsCountBadge.classList.toggle('hidden', totalLists === 0);
+        checklistsCountBadge.textContent = openItems > 99 ? `${trNum(99)}+` : trNum(openItems);
+        checklistsCountBadge.classList.toggle('hidden', openItems === 0);
       }
       if (clTotalListsEl) clTotalListsEl.textContent = trNum(totalLists);
       if (clListsLabelEl) {

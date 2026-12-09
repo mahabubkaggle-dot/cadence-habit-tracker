@@ -428,6 +428,7 @@
   const progressRingFill = document.getElementById('progressRingFill');
   const progressPercent = document.getElementById('progressPercent');
   const mobileHabitsProgressBadge = document.getElementById('mobileHabitsProgressBadge');
+  const habitsRemainingBadge = document.getElementById('habitsRemainingBadge');
   const mobileHabitsProgressTrack = document.getElementById('mobileHabitsProgressTrack');
   const mobileHabitsProgressBarFill = document.getElementById('mobileHabitsProgressBarFill');
   const selectedDayLabel = document.getElementById('selectedDayLabel');
@@ -2275,10 +2276,15 @@
     }
 
     const todayKey = toDateKey(new Date());
+    const todayScheduled = state.habits.filter((h) => isHabitScheduledOnDate(h, todayKey));
+    const todayDone = todayScheduled.filter((h) => isHabitDone(h, todayKey)).length;
+    const todayRemaining = Math.max(0, todayScheduled.length - todayDone);
+    if (habitsRemainingBadge) {
+      habitsRemainingBadge.textContent = todayRemaining > 99 ? `${trNum(99)}+` : trNum(todayRemaining);
+      habitsRemainingBadge.classList.toggle('hidden', todayRemaining === 0);
+    }
     if (tasksHabitsGlanceBtn && tasksHabitsGlanceText) {
-      const todayScheduled = state.habits.filter((h) => isHabitScheduledOnDate(h, todayKey));
       if (todayScheduled.length > 0) {
-        const todayDone = todayScheduled.filter((h) => isHabitDone(h, todayKey)).length;
         tasksHabitsGlanceText.textContent = tr('habitsTodayGlance', { done: todayDone, total: todayScheduled.length });
         tasksHabitsGlanceBtn.classList.toggle('all-done', todayDone === todayScheduled.length);
         tasksHabitsGlanceBtn.classList.remove('hidden');

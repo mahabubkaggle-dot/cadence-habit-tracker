@@ -11914,21 +11914,42 @@ body.view-tasks-active .toast {
 
   #workspaceTabs .workspace-tab-badge {
     position: absolute !important;
-    top: 4px !important;
-    right: calc(50% - 22px) !important;
+    top: 3px !important;
+    left: calc(50% + 6px) !important;
+    right: auto !important;
+    z-index: 2 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     min-width: 17px !important;
     height: 17px !important;
-    padding: 0 4px !important;
-    font-size: 0.62rem !important;
-    line-height: 17px !important;
-    border-radius: 999px !important;
-    background: var(--accent) !important;
-    color: #ffffff !important;
+    padding: 0 4.5px !important;
+    box-sizing: border-box !important;
+    font-size: 0.6rem !important;
     font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+    line-height: 1 !important;
+    letter-spacing: -0.01em !important;
+    border-radius: 999px !important;
+    border: 2px solid var(--surface) !important;
+    background: var(--text-muted) !important;
+    color: var(--surface) !important;
+    pointer-events: none !important;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease !important;
   }
 
-  [data-theme="dark"] #workspaceTabs .workspace-tab-badge {
+  #workspaceTabs .workspace-tab.active .workspace-tab-badge {
+    background: var(--accent) !important;
+    color: #ffffff !important;
+    border-color: color-mix(in srgb, var(--accent-soft) 92%, var(--surface)) !important;
+  }
+
+  [data-theme="dark"] #workspaceTabs .workspace-tab.active .workspace-tab-badge {
     color: #071715 !important;
+  }
+
+  #workspaceTabs .workspace-tab-badge.hidden {
+    display: none !important;
   }
 
   /* Elevate FABs cleanly above the 64px Bottom Tab Bar */

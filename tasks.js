@@ -1037,7 +1037,7 @@
     const completionPct = totalCount > 0 ? Math.round((completedTasks.length / totalCount) * 100) : 0;
 
     if (tasksOpenBadge) {
-      tasksOpenBadge.textContent = trNum(openTasks.length);
+      tasksOpenBadge.textContent = openTasks.length > 99 ? `${trNum(99)}+` : trNum(openTasks.length);
       tasksOpenBadge.classList.toggle('hidden', openTasks.length === 0);
     }
     if (tasksOpenCount) tasksOpenCount.textContent = trNum(openTasks.length);
