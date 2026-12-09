@@ -1311,6 +1311,11 @@
       settingsAboutTabBtn.setAttribute('aria-selected', String(isAbout));
     }
 
+    const activeSettingsBtn = document.querySelector('.settings-nav-item.active');
+    if (activeSettingsBtn && typeof activeSettingsBtn.scrollIntoView === 'function') {
+      activeSettingsBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+
     settingsProfilePanel.classList.toggle('hidden', !isProfile);
     settingsSecurityPanel.classList.toggle('hidden', !isSecurity);
     if (settingsNotifPanel) settingsNotifPanel.classList.toggle('hidden', !isNotif);
@@ -3799,8 +3804,8 @@
     } catch { /* ignore */ }
   }
 
-  const INSTALLED_APP_VERSION = String(window.ERADAY_APP_VERSION || '1.3.6');
-  const INSTALLED_APP_VERSION_CODE = Number(window.ERADAY_APP_VERSION_CODE) || 18;
+  const INSTALLED_APP_VERSION = String(window.ERADAY_APP_VERSION || '1.5.1');
+  const INSTALLED_APP_VERSION_CODE = Number(window.ERADAY_APP_VERSION_CODE) || 25;
   const INSTALLED_NATIVE_VERSION_CODE = Number(window.ERADAY_NATIVE_VERSION_CODE) || INSTALLED_APP_VERSION_CODE;
   let pendingUpdateInfo = null;
 
@@ -6243,12 +6248,24 @@
     });
   }
 
-  // Universal WCAG 2.1 AA Modal Focus Trap & Focus Restoration
+  // Universal WCAG 2.1 AA Modal Focus Trap & Reliable Focus Restoration
   (function initAccessibleModals() {
     const FOCUSABLE_SEL =
       'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     let activeDialog = null;
     let previousFocusEl = null;
+    let lastExternalTriggerEl = null;
+
+    function captureExternalTrigger(target) {
+      if (activeDialog) return;
+      const el = target instanceof HTMLElement ? target.closest('button, a, [tabindex]') : null;
+      if (el && !el.closest('[role="dialog"][aria-modal="true"]')) {
+        lastExternalTriggerEl = el;
+      }
+    }
+
+    document.addEventListener('pointerdown', (e) => captureExternalTrigger(e.target), true);
+    document.addEventListener('focusin', (e) => captureExternalTrigger(e.target), true);
 
     function getVisibleFocusable(container) {
       return [...container.querySelectorAll(FOCUSABLE_SEL)].filter((el) => {
@@ -6265,8 +6282,12 @@
       const topDialog = openDialogs.length ? openDialogs[openDialogs.length - 1] : null;
 
       if (topDialog && topDialog !== activeDialog) {
-        if (!activeDialog && document.activeElement instanceof HTMLElement) {
-          previousFocusEl = document.activeElement;
+        if (!activeDialog) {
+          const cur = document.activeElement;
+          previousFocusEl =
+            cur instanceof HTMLElement && !cur.closest('[role="dialog"][aria-modal="true"]') && cur !== document.body
+              ? cur
+              : lastExternalTriggerEl;
         }
         activeDialog = topDialog;
         requestAnimationFrame(() => {
@@ -6283,10 +6304,13 @@
         });
       } else if (!topDialog && activeDialog) {
         activeDialog = null;
-        if (previousFocusEl && previousFocusEl.isConnected && !previousFocusEl.closest('.hidden')) {
-          try { previousFocusEl.focus(); } catch { /* ignore */ }
-        }
+        const restoreTarget = previousFocusEl;
         previousFocusEl = null;
+        if (restoreTarget && restoreTarget.isConnected && !restoreTarget.closest('.hidden')) {
+          requestAnimationFrame(() => {
+            try { restoreTarget.focus(); } catch { /* ignore */ }
+          });
+        }
       }
     }
 
@@ -6314,6 +6338,71 @@
       });
     }
   })();
+
+  // Touch Swipe-Right-to-Complete on Habit Cards (Mobile & APK Ergonomics)
+  if (habitList) {
+    let swipeCard = null;
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeDx = 0;
+    let swipeLocked = false;
+
+    const resetHabitSwipe = () => {
+      if (swipeCard) {
+        swipeCard.classList.remove('is-swiping', 'is-swipe-ready');
+        swipeCard.style.transform = '';
+      }
+      swipeCard = null;
+      swipeDx = 0;
+      swipeLocked = false;
+    };
+
+    habitList.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      if (e.target.closest('button, input, textarea, select, a, .drag-handle')) return;
+      const card = e.target.closest('.habit-item');
+      if (!card) return;
+      swipeCard = card;
+      swipeStartX = e.touches[0].clientX;
+      swipeStartY = e.touches[0].clientY;
+      swipeDx = 0;
+      swipeLocked = false;
+    }, { passive: true });
+
+    habitList.addEventListener('touchmove', (e) => {
+      if (!swipeCard || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - swipeStartX;
+      const dy = e.touches[0].clientY - swipeStartY;
+      if (!swipeLocked) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+          resetHabitSwipe();
+          return;
+        }
+        if (dx > 14 && dx > Math.abs(dy) * 1.4) {
+          swipeLocked = true;
+          swipeCard.classList.add('is-swiping');
+        } else {
+          return;
+        }
+      }
+      swipeDx = Math.max(0, Math.min(dx, 92));
+      swipeCard.style.transform = `translateX(${swipeDx}px)`;
+      swipeCard.classList.toggle('is-swipe-ready', swipeDx >= 68);
+    }, { passive: true });
+
+    habitList.addEventListener('touchend', () => {
+      if (!swipeCard) return;
+      const card = swipeCard;
+      const shouldToggle = swipeLocked && swipeDx >= 68;
+      resetHabitSwipe();
+      if (shouldToggle) {
+        const btn = card.querySelector('.check-btn');
+        if (btn) btn.click();
+      }
+    }, { passive: true });
+
+    habitList.addEventListener('touchcancel', resetHabitSwipe, { passive: true });
+  }
 
   // Initial setup: keep #appView hidden until hydrateFromApi verifies authentication
   if (window.CadenceI18n) window.CadenceI18n.applyStaticTranslations();

@@ -527,9 +527,64 @@
         emptyHint.textContent = tr('checklistNoItemsHint');
         listEl.appendChild(emptyHint);
       } else {
-        for (const it of items) {
+        for (let itemIdx = 0; itemIdx < items.length; itemIdx++) {
+          const it = items[itemIdx];
           const row = document.createElement('div');
           row.className = `checklist-item-row${it.done ? ' done' : ''}`;
+          row.dataset.itemIdx = String(itemIdx);
+
+          if (items.length > 1) {
+            const grip = document.createElement('button');
+            grip.type = 'button';
+            grip.className = 'cl-item-drag-handle';
+            grip.setAttribute('aria-label', `Reorder ${it.text}`);
+            grip.title = 'Drag to reorder';
+            grip.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>`;
+            grip.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              const fromIdx = itemIdx;
+              let targetIdx = fromIdx;
+              row.classList.add('is-dragging');
+              const rows = [...listEl.querySelectorAll('.checklist-item-row')];
+
+              const onMove = (moveEvt) => {
+                const y = moveEvt.clientY;
+                rows.forEach((r) => r.classList.remove('is-drag-over'));
+                let nextIdx = fromIdx;
+                for (let k = 0; k < rows.length; k++) {
+                  const rect = rows[k].getBoundingClientRect();
+                  if (y < rect.top + rect.height / 2) {
+                    nextIdx = k;
+                    rows[k].classList.add('is-drag-over');
+                    break;
+                  }
+                  nextIdx = rows.length - 1;
+                }
+                targetIdx = nextIdx;
+              };
+
+              const onUp = () => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onUp);
+                row.classList.remove('is-dragging');
+                rows.forEach((r) => r.classList.remove('is-drag-over'));
+                if (targetIdx !== fromIdx && targetIdx >= 0 && targetIdx < items.length) {
+                  const [moved] = items.splice(fromIdx, 1);
+                  items.splice(targetIdx, 0, moved);
+                  cl.items = items;
+                  saveLocal();
+                  render();
+                  syncToApi(() => apiRequest(`/api/checklists/${encodeURIComponent(cl.id)}`, 'PUT', { items: cl.items }));
+                }
+              };
+
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+              window.addEventListener('pointercancel', onUp);
+            });
+            row.appendChild(grip);
+          }
 
           const label = document.createElement('label');
           label.className = 'checklist-item-label';

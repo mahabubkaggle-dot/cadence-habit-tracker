@@ -1973,6 +1973,71 @@
     });
   }
 
+  // Touch Swipe-Right-to-Complete on Task Cards (Mobile & APK Ergonomics)
+  if (tasksListEl) {
+    let swipeCard = null;
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeDx = 0;
+    let swipeLocked = false;
+
+    const resetTaskSwipe = () => {
+      if (swipeCard) {
+        swipeCard.classList.remove('is-swiping', 'is-swipe-ready');
+        swipeCard.style.transform = '';
+      }
+      swipeCard = null;
+      swipeDx = 0;
+      swipeLocked = false;
+    };
+
+    tasksListEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      if (e.target.closest('button, input, textarea, select, a, .task-card-menu')) return;
+      const card = e.target.closest('.task-item');
+      if (!card) return;
+      swipeCard = card;
+      swipeStartX = e.touches[0].clientX;
+      swipeStartY = e.touches[0].clientY;
+      swipeDx = 0;
+      swipeLocked = false;
+    }, { passive: true });
+
+    tasksListEl.addEventListener('touchmove', (e) => {
+      if (!swipeCard || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - swipeStartX;
+      const dy = e.touches[0].clientY - swipeStartY;
+      if (!swipeLocked) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+          resetTaskSwipe();
+          return;
+        }
+        if (dx > 14 && dx > Math.abs(dy) * 1.4) {
+          swipeLocked = true;
+          swipeCard.classList.add('is-swiping');
+        } else {
+          return;
+        }
+      }
+      swipeDx = Math.max(0, Math.min(dx, 92));
+      swipeCard.style.transform = `translateX(${swipeDx}px)`;
+      swipeCard.classList.toggle('is-swipe-ready', swipeDx >= 68);
+    }, { passive: true });
+
+    tasksListEl.addEventListener('touchend', () => {
+      if (!swipeCard) return;
+      const card = swipeCard;
+      const shouldToggle = swipeLocked && swipeDx >= 68;
+      resetTaskSwipe();
+      if (shouldToggle) {
+        const btn = card.querySelector('.task-check-btn');
+        if (btn) btn.click();
+      }
+    }, { passive: true });
+
+    tasksListEl.addEventListener('touchcancel', resetTaskSwipe, { passive: true });
+  }
+
     return {
       loadFromApi: loadTasksFromApi,
       render: renderTasksView,
