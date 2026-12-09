@@ -990,7 +990,7 @@
     }
 
     try {
-      const res = await fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`);
+      const res = await fetch(resolveApiUrl(`/api/auth/verify-email?token=${encodeURIComponent(token)}`));
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.user) {
         throw new Error(data.error || 'This verification link is invalid or has expired.');
@@ -1036,7 +1036,7 @@
     }
 
     try {
-      const res = await fetch(`/api/auth/reset-password/verify?token=${encodeURIComponent(activeResetToken)}`);
+      const res = await fetch(resolveApiUrl(`/api/auth/reset-password/verify?token=${encodeURIComponent(activeResetToken)}`));
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.valid) {
         throw new Error(data.error || 'This password reset link is invalid or has expired.');
@@ -2924,7 +2924,7 @@
       return;
     }
     try {
-      const res = await fetch(random ? '/api/quote?random=1' : '/api/quote');
+      const res = await fetch(resolveApiUrl(random ? '/api/quote?random=1' : '/api/quote'));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data?.quote?.text) {
@@ -3792,8 +3792,8 @@
     } catch { /* ignore */ }
   }
 
-  const INSTALLED_APP_VERSION = String(window.ERADAY_APP_VERSION || '1.2.0');
-  const INSTALLED_APP_VERSION_CODE = Number(window.ERADAY_APP_VERSION_CODE) || 4;
+  const INSTALLED_APP_VERSION = String(window.ERADAY_APP_VERSION || '1.3.6');
+  const INSTALLED_APP_VERSION_CODE = Number(window.ERADAY_APP_VERSION_CODE) || 18;
   const INSTALLED_NATIVE_VERSION_CODE = Number(window.ERADAY_NATIVE_VERSION_CODE) || INSTALLED_APP_VERSION_CODE;
   let pendingUpdateInfo = null;
 
@@ -3904,6 +3904,24 @@
         );
 
         if (appUpdateResultBox) appUpdateResultBox.classList.remove('hidden');
+
+        // On Web App, always check Service Worker refresh instead of offering Android APK downloads
+        if (!isMobileApk()) {
+          pendingUpdateInfo = null;
+          if (aboutVersionBadge) aboutVersionBadge.textContent = `v${remoteVersion}`;
+          if (appUpdateStatusText) {
+            appUpdateStatusText.className = 'about-update-status is-ok';
+            appUpdateStatusText.textContent =
+              tr('webUpToDate', { version: remoteVersion }) || `You are on the latest Web App (v${remoteVersion}).`;
+          }
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistration().then((reg) => {
+              if (reg) reg.update().catch(() => {});
+            }).catch(() => {});
+          }
+          return;
+        }
+
         if (hasNewer && (canOta || info.apkUrl)) {
           pendingUpdateInfo = {
             version: remoteVersion,
@@ -5637,15 +5655,65 @@
     }, 350);
   });
 
-  exportBtn.addEventListener('click', () => {
+  exportBtn.addEventListener('click', async () => {
     closeProfileDropdown();
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const readLocalArr = (key) => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    };
+    const fullBackup = {
+      type: 'eraday-backup',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      theme: state.theme,
+      habits: state.habits,
+      logs: state.logs,
+      tasks: readLocalArr('cadence_tasks_v1'),
+      checklists: readLocalArr('cadence_checklists_v1'),
+      routine: readLocalArr('cadence_routine_v1'),
+    };
+    const jsonText = JSON.stringify(fullBackup, null, 2);
+    const filename = `eraday-backup-${toDateKey(new Date())}.json`;
+
+    // On Android APK, use native Share Sheet or clipboard (WebView ignores blob: <a download>)
+    if (isMobileApk()) {
+      const capShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+      if (capShare && typeof capShare.share === 'function') {
+        try {
+          await capShare.share({
+            title: filename,
+            text: jsonText,
+            dialogTitle: 'Export Eraday Backup',
+          });
+          showToast('Backup ready to share');
+          return;
+        } catch (err) {
+          const msg = String(err?.message || '').toLowerCase();
+          if (msg.includes('cancel') || err?.name === 'AbortError') return;
+        }
+      }
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(jsonText);
+          showToast(tr('backupCopiedToast') || 'Full backup JSON copied to clipboard');
+          return;
+        }
+      } catch { /* fallback below */ }
+    }
+
+    const blob = new Blob([jsonText], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `eraday-habits-${toDateKey(new Date())}.json`;
+    a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast('Backup exported');
   });
 
@@ -5672,8 +5740,22 @@
         };
         saveState();
         renderAll();
-        showToast('Backup imported');
         syncToApi(() => apiRequest('/api/import', 'POST', state));
+
+        // Restore optional v2 workspace collections (tasks, checklists, routine)
+        if (Array.isArray(parsed.tasks)) {
+          try { localStorage.setItem('cadence_tasks_v1', JSON.stringify(parsed.tasks)); } catch { /* ignore */ }
+          if (tasksModule && tasksModule.render) tasksModule.render();
+        }
+        if (Array.isArray(parsed.checklists)) {
+          try { localStorage.setItem('cadence_checklists_v1', JSON.stringify(parsed.checklists)); } catch { /* ignore */ }
+          if (checklistsModule && checklistsModule.render) checklistsModule.render();
+        }
+        if (Array.isArray(parsed.routine)) {
+          try { localStorage.setItem('cadence_routine_v1', JSON.stringify(parsed.routine)); } catch { /* ignore */ }
+          if (routineModule && routineModule.render) routineModule.render();
+        }
+        showToast('Backup imported');
       } catch {
         showToast('Could not read JSON file');
       }

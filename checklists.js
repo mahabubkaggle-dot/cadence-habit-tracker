@@ -17,6 +17,7 @@
 
     const checklistsCountBadge = document.getElementById('checklistsCountBadge');
     const clTotalListsEl = document.getElementById('clTotalListsCount');
+    const clListsLabelEl = document.getElementById('clListsLabelEl');
     const clItemsProgressEl = document.getElementById('clItemsProgressText');
     const clCompletionPctEl = document.getElementById('clCompletionPct');
     const clCompletionBarFill = document.getElementById('clCompletionBarFill');
@@ -32,7 +33,6 @@
     const clEmptyTitle = document.getElementById('emptyChecklistsTitle');
     const clEmptySub = document.getElementById('emptyChecklistsSub');
     const clTemplatesWrap = document.getElementById('clStarterTemplates');
-    const clExportBtn = document.getElementById('clExportBtn');
     const clImportBtn = document.getElementById('clImportBtn');
     const clImportInput = document.getElementById('clImportInput');
     const settingsExportClBtn = document.getElementById('settingsExportClBtn');
@@ -40,7 +40,6 @@
     const clExportModal = document.getElementById('clExportModal');
     const clExportModalTitle = document.getElementById('clExportModalTitle');
     const closeClExportModalBtn = document.getElementById('closeClExportModalBtn');
-    const clExportTextarea = document.getElementById('clExportTextarea');
     const clCopyJsonBtn = document.getElementById('clCopyJsonBtn');
     const clShareJsonBtn = document.getElementById('clShareJsonBtn');
     const clDownloadJsonBtn = document.getElementById('clDownloadJsonBtn');
@@ -215,6 +214,9 @@
         checklistsCountBadge.classList.toggle('hidden', totalLists === 0);
       }
       if (clTotalListsEl) clTotalListsEl.textContent = trNum(totalLists);
+      if (clListsLabelEl) {
+        clListsLabelEl.textContent = totalLists === 1 ? (tr('clListSingular') || 'list') : (tr('clListsLabel') || 'lists');
+      }
       if (clItemsProgressEl) clItemsProgressEl.textContent = `${trNum(doneItems)}/${trNum(totalItems)}`;
       if (clCompletionPctEl) clCompletionPctEl.textContent = `${trNum(pct)}%`;
       if (clCompletionBarFill) clCompletionBarFill.style.width = `${pct}%`;

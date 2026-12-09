@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.3.5",
-  "apkVersionCode": 17,
+  "version": "1.3.6",
+  "apkVersionCode": 18,
   "nativeVersionCode": 12,
-  "apkReleaseNotes": "Fixed real-time SSE sync for Android APK (CORP header + auto-reconnect) and full tab/foreground refresh for Checklists, Tasks, and Routine.",
+  "apkReleaseNotes": "SQA Phase 1 fix pack: full-workspace JSON backup with Android Share, APK daily quote fix, Web update check fix, tablet navbar & mobile FAB polish, missing Bangla i18n keys, and accessibility labels.",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {

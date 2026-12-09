@@ -11707,3 +11707,81 @@ body.view-tasks-active .toast {
     display: inline-flex;
   }
 }
+
+/* ============================================================
+   SQA Phase 1 UX, Layout & Accessibility Polish
+   ============================================================ */
+
+/* BUG-11: Clearly dimmed disabled primary button (e.g. Routine conflict) */
+.btn-primary:disabled,
+#saveRoutineModalBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* BUG-14: Prevent double dropdown arrow on Habit category select */
+#habitCategoryInput {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+/* BUG-09: Keep toast above Tasks bottom quick-add dock on desktop */
+#toast {
+  bottom: 96px;
+}
+
+/* BUG-17: Keep Create Account card comfortably within 1280x800 desktop viewport */
+@media (min-width: 769px) {
+  .auth-card {
+    padding-top: 24px;
+    padding-bottom: 22px;
+  }
+
+  .auth-form {
+    gap: 10px;
+  }
+}
+
+/* BUG-06: Prevent tablet (900px-1180px) topbar & workspace-tabs double-wrap */
+@media (max-width: 1180px) and (min-width: 769px) {
+  .topbar {
+    gap: 10px;
+  }
+
+  .workspace-tabs {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+
+  .workspace-tab {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
+/* BUG-05 & BUG-16: Mobile Habits FAB clearance + Routine header Bell alignment */
+@media (max-width: 640px) {
+  .habits-layout {
+    padding-bottom: 84px;
+  }
+
+  .routine-header {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .routine-header-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .routine-header-actions {
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+}

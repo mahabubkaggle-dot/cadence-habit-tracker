@@ -23,7 +23,6 @@
   const TASKS_SORT_STORAGE_KEY = 'cadence_tasks_sort_v1';
   const tasksOpenBadge = document.getElementById('tasksOpenBadge');
   const tasksOpenCount = document.getElementById('tasksOpenCount');
-  const tasksDueTodayCount = document.getElementById('tasksDueTodayCount');
   const tasksDueTodayFoot = document.getElementById('tasksDueTodayFoot');
   const tasksCompletedCount = document.getElementById('tasksCompletedCount');
   const tasksCompletionPct = document.getElementById('tasksCompletionPct');
@@ -1042,7 +1041,6 @@
       tasksOpenBadge.classList.toggle('hidden', openTasks.length === 0);
     }
     if (tasksOpenCount) tasksOpenCount.textContent = trNum(openTasks.length);
-    if (tasksDueTodayCount) tasksDueTodayCount.textContent = trNum(dueTodayTasks.length);
     if (tasksDueTodayFoot) {
       if (overdueTasks.length > 0) {
         tasksDueTodayFoot.textContent = tr('overdueCountPill', { count: overdueTasks.length });
