@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eraday-shell-v96';
+const CACHE_NAME = 'eraday-shell-v97';
 const SHELL_ASSETS = [
   '/',
   '/styles.css',

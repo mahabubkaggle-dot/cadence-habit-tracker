@@ -1,9 +1,9 @@
 {
   "name": "eraday-habit-tracker",
-  "version": "1.4.3",
-  "apkVersionCode": 22,
+  "version": "1.4.4",
+  "apkVersionCode": 23,
   "nativeVersionCode": 12,
-  "apkReleaseNotes": "Redesigned tab count badges (M3/iOS cutout ring, 99+ cap, unified remaining-items semantics across Habits, Tasks, Checklists, and Routine).",
+  "apkReleaseNotes": "Accessibility (WCAG 2.1 AA) upgrade: universal modal focus trap & focus restoration, missing mobile aria-labels, keyboard focus-visible rings, 40px+ touch targets, and prefers-reduced-motion support.",
   "description": "Daily habit and progress journal web app backed by PostgreSQL",
   "main": "server.js",
   "scripts": {

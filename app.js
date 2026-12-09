@@ -2518,6 +2518,7 @@
       noteBtn.className = `note-toggle-btn${isNoteOpen ? ' active' : ''}${noteText.trim() ? ' has-note' : ''}`;
       noteBtn.setAttribute('aria-expanded', String(isNoteOpen));
       const noteBtnLabel = isNoteOpen ? tr('hideNote') : (noteText.trim() ? tr('note') : tr('addNote'));
+      noteBtn.setAttribute('aria-label', `${noteBtnLabel}: ${habit.name}`);
       noteBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${noteBtnLabel}</span>`;
       noteBtn.addEventListener('click', () => {
         openNoteHabitId = openNoteHabitId === habit.id ? null : habit.id;
@@ -2533,7 +2534,7 @@
       editBtn.className = 'icon-btn';
       editBtn.title = 'Edit habit';
       editBtn.setAttribute('aria-label', `Edit ${habit.name}`);
-      editBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>`;
+      editBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>`;
       editBtn.addEventListener('click', () => openHabitModal(habit));
 
       actions.append(noteBtn, editBtn);
@@ -6241,6 +6242,78 @@
       }
     });
   }
+
+  // Universal WCAG 2.1 AA Modal Focus Trap & Focus Restoration
+  (function initAccessibleModals() {
+    const FOCUSABLE_SEL =
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    let activeDialog = null;
+    let previousFocusEl = null;
+
+    function getVisibleFocusable(container) {
+      return [...container.querySelectorAll(FOCUSABLE_SEL)].filter((el) => {
+        if (el.closest('.hidden')) return false;
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && style.visibility !== 'hidden';
+      });
+    }
+
+    function syncActiveDialog() {
+      const openDialogs = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter(
+        (d) => !d.classList.contains('hidden')
+      );
+      const topDialog = openDialogs.length ? openDialogs[openDialogs.length - 1] : null;
+
+      if (topDialog && topDialog !== activeDialog) {
+        if (!activeDialog && document.activeElement instanceof HTMLElement) {
+          previousFocusEl = document.activeElement;
+        }
+        activeDialog = topDialog;
+        requestAnimationFrame(() => {
+          if (!activeDialog || activeDialog.classList.contains('hidden')) return;
+          if (!activeDialog.contains(document.activeElement)) {
+            const items = getVisibleFocusable(activeDialog);
+            if (items.length) {
+              items[0].focus();
+            } else {
+              activeDialog.setAttribute('tabindex', '-1');
+              activeDialog.focus();
+            }
+          }
+        });
+      } else if (!topDialog && activeDialog) {
+        activeDialog = null;
+        if (previousFocusEl && previousFocusEl.isConnected && !previousFocusEl.closest('.hidden')) {
+          try { previousFocusEl.focus(); } catch { /* ignore */ }
+        }
+        previousFocusEl = null;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || !activeDialog || activeDialog.classList.contains('hidden')) return;
+      const items = getVisibleFocusable(activeDialog);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !activeDialog.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !activeDialog.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
+    if (typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => syncActiveDialog());
+      document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach((dialog) => {
+        obs.observe(dialog, { attributes: true, attributeFilter: ['class'] });
+      });
+    }
+  })();
 
   // Initial setup: keep #appView hidden until hydrateFromApi verifies authentication
   if (window.CadenceI18n) window.CadenceI18n.applyStaticTranslations();
